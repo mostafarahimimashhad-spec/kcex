@@ -1,4 +1,4 @@
-"""Telegram notifications; sends alerts only, never places trades."""
+"""Telegram notifications for the signal scanner."""
 
 import json
 import urllib.parse
@@ -14,6 +14,7 @@ def send_message(text: str) -> None:
     payload = urllib.parse.urlencode({
         "chat_id": config.TELEGRAM_CHAT_ID,
         "text": text,
+        "parse_mode": "HTML",
         "disable_web_page_preview": "true",
     }).encode("utf-8")
     request = urllib.request.Request(url, data=payload, method="POST")
