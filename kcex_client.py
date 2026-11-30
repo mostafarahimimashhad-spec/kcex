@@ -1,6 +1,6 @@
 """Read-only public market-data client for KCEX futures.
 
-No API keys and no order endpoints are used.
+Only HTTP GET market-data routes are used. No order endpoints or API keys.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import config
 
 
 class KcexAPIError(RuntimeError):
-    pass
+    """Raised when a public KCEX market-data response cannot be used."""
 
 
 class KcexClient:
@@ -29,12 +29,11 @@ class KcexClient:
         for base in self.bases:
             url = base + path
             if params:
-                query = urllib.parse.urlencode(params)
-                url = f"{url}?{query}"
+                url = f"{url}?{urllib.parse.urlencode(params)}"
             request = urllib.request.Request(
                 url,
                 headers={
-                    "User-Agent": "KCEX-Futures-Signal-Scanner/1.0",
+                    "User-Agent": "KCEX-Futures-Signal-Scanner/2.0",
                     "Accept": "application/json",
                 },
                 method="GET",
@@ -43,12 +42,10 @@ class KcexClient:
                 with urllib.request.urlopen(
                     request, timeout=config.HTTP_TIMEOUT_SECONDS
                 ) as response:
-                    raw = response.read().decode("utf-8", "replace")
-                    payload = json.loads(raw)
+                    payload = json.loads(response.read().decode("utf-8", "replace"))
                 if isinstance(payload, dict) and payload.get("success") is False:
                     raise KcexAPIError(
-                        f"KCEX API rejected {path}: "
-                        f"code={payload.get('code')} "
+                        f"KCEX API rejected {path}: code={payload.get('code')} "
                         f"message={payload.get('message') or payload.get('msg')}"
                     )
                 self.last_base = base
@@ -56,9 +53,8 @@ class KcexClient:
             except urllib.error.HTTPError as exc:
                 body = exc.read().decode("utf-8", "replace")[:250]
                 errors.append(f"{base}{path}: HTTP {exc.code} {body}")
-                # A 404 can mean this gateway does not expose the route; try
-                # the next configured public gateway. Do not hide 403/429.
-                if exc.code not in (404,):
+                # 404 means this gateway may not expose the requested route.
+                if exc.code != 404:
                     raise KcexAPIError(errors[-1]) from exc
             except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
                 errors.append(f"{base}{path}: {type(exc).__name__}: {exc}")
@@ -66,42 +62,65 @@ class KcexClient:
 
     @staticmethod
     def _unwrap(payload: Any) -> Any:
-        if isinstance(payload, dict) and "data" in payload:
-            return payload["data"]
+        # Handle one or more common response envelopes without discarding rows.
+        for _ in range(4):
+            if not isinstance(payload, dict):
+                break
+            next_payload = None
+            for key in ("data", "result"):
+                if key in payload and payload[key] is not None:
+                    next_payload = payload[key]
+                    break
+            if next_payload is None or next_payload is payload:
+                break
+            payload = next_payload
         return payload
 
-    def get_contracts(self) -> list[dict[str, Any]]:
-        payload = self._unwrap(self._get("/contract/detail"))
+    @staticmethod
+    def _extract_rows(payload: Any, collection_keys: tuple[str, ...], label: str) -> list[dict[str, Any]]:
+        payload = KcexClient._unwrap(payload)
         if isinstance(payload, dict):
-            if isinstance(payload.get("list"), list):
-                payload = payload["list"]
-            elif isinstance(payload.get("contracts"), list):
-                payload = payload["contracts"]
+            for key in collection_keys:
+                if isinstance(payload.get(key), list):
+                    payload = payload[key]
+                    break
             else:
-                payload = [payload]
+                # Some ticker endpoints return {SYMBOL: {...}, ...}.
+                if "symbol" in payload:
+                    payload = [payload]
+                else:
+                    converted: list[dict[str, Any]] = []
+                    for symbol, value in payload.items():
+                        if isinstance(value, dict):
+                            item = dict(value)
+                            item.setdefault("symbol", symbol)
+                            converted.append(item)
+                    payload = converted
         if not isinstance(payload, list):
-            raise KcexAPIError(f"Unexpected contracts response: {str(payload)[:300]}")
-        return [row for row in payload if isinstance(row, dict)]
+            raise KcexAPIError(f"Unexpected {label} response: {str(payload)[:300]}")
+        rows = [row for row in payload if isinstance(row, dict)]
+        if not rows:
+            raise KcexAPIError(f"KCEX returned an empty or unrecognized {label} list")
+        return rows
+
+    def get_contracts(self) -> list[dict[str, Any]]:
+        payload = self._get("/contract/detail")
+        return self._extract_rows(
+            payload,
+            ("list", "contracts", "items", "rows", "symbols"),
+            "contracts",
+        )
 
     def get_tickers(self) -> list[dict[str, Any]]:
-        payload = self._unwrap(self._get("/contract/ticker"))
-        if isinstance(payload, dict):
-            if "symbol" in payload:
-                payload = [payload]
-            else:
-                converted = []
-                for symbol, value in payload.items():
-                    if isinstance(value, dict):
-                        item = dict(value)
-                        item.setdefault("symbol", symbol)
-                        converted.append(item)
-                payload = converted
-        if not isinstance(payload, list):
-            raise KcexAPIError(f"Unexpected ticker response: {str(payload)[:300]}")
-        return [row for row in payload if isinstance(row, dict)]
+        payload = self._get("/contract/ticker")
+        return self._extract_rows(
+            payload,
+            ("list", "tickers", "items", "rows"),
+            "tickers",
+        )
 
     def get_klines(self, symbol: str, interval: str, limit: int) -> list[dict[str, float]]:
-        """Fetch candles and normalize KCEX/MEXC-style columnar responses."""
+        """Fetch and normalize completed candles (5m, 15m or 1h)."""
         interval_seconds = {"Min5": 300, "Min15": 900, "Min60": 3600}[interval]
         now = int(time.time())
         start = now - interval_seconds * (limit + 3)
@@ -116,16 +135,19 @@ class KcexClient:
         ):
             arrays = [payload.get(key, []) for key in ("time", "open", "high", "low", "close")]
             volume = payload.get("vol", payload.get("volume", []))
-            count = min(len(a) for a in arrays)
+            count = min(len(values) for values in arrays)
             for i in range(count):
-                rows.append({
-                    "time": float(arrays[0][i]),
-                    "open": float(arrays[1][i]),
-                    "high": float(arrays[2][i]),
-                    "low": float(arrays[3][i]),
-                    "close": float(arrays[4][i]),
-                    "volume": float(volume[i]) if i < len(volume) else 0.0,
-                })
+                try:
+                    rows.append({
+                        "time": float(arrays[0][i]),
+                        "open": float(arrays[1][i]),
+                        "high": float(arrays[2][i]),
+                        "low": float(arrays[3][i]),
+                        "close": float(arrays[4][i]),
+                        "volume": float(volume[i]) if i < len(volume) else 0.0,
+                    })
+                except (TypeError, ValueError):
+                    continue
         elif isinstance(payload, list):
             for item in payload:
                 try:
@@ -140,12 +162,9 @@ class KcexClient:
                         }
                     elif isinstance(item, list) and len(item) >= 6:
                         row = {
-                            "time": float(item[0]),
-                            "open": float(item[1]),
-                            "high": float(item[2]),
-                            "low": float(item[3]),
-                            "close": float(item[4]),
-                            "volume": float(item[5]),
+                            "time": float(item[0]), "open": float(item[1]),
+                            "high": float(item[2]), "low": float(item[3]),
+                            "close": float(item[4]), "volume": float(item[5]),
                         }
                     else:
                         continue
@@ -153,15 +172,14 @@ class KcexClient:
                 except (TypeError, ValueError):
                     continue
         else:
-            raise KcexAPIError(f"Unexpected kline response for {symbol}: {str(payload)[:300]}")
+            raise KcexAPIError(
+                f"Unexpected kline response for {symbol}: {str(payload)[:300]}"
+            )
 
-        # KCEX/MEXC-style API timestamps are seconds. Convert ms if needed.
         for row in rows:
             if row["time"] > 10_000_000_000:
                 row["time"] /= 1000.0
         rows.sort(key=lambda row: row["time"])
-
-        # Drop the currently forming candle; only completed candles vote.
         rows = [row for row in rows if row["time"] + interval_seconds <= now]
         if len(rows) < 80:
             raise KcexAPIError(
@@ -182,35 +200,59 @@ def number(row: dict[str, Any], *keys: str, default: float | None = None) -> flo
     return default
 
 
+def normalize_symbol(value: Any) -> str:
+    """Normalize forms such as BTC_USDT, BTC/USDT and BTCUSDT/USDT."""
+    symbol = str(value or "").upper().strip().replace(" ", "")
+    if not symbol:
+        return ""
+    if symbol.endswith(":USDT"):
+        symbol = symbol[:-5]
+    for separator in ("_", "/", "-", ":"):
+        symbol = symbol.replace(separator, "")
+    # Some feeds report contract notation like APTUSDT/USDT.
+    while symbol.endswith("USDTUSDT"):
+        symbol = symbol[:-4]
+    return symbol
+
+
 def normalize_change_pct(ticker: dict[str, Any]) -> float | None:
-    value = number(ticker, "riseFallRate", "priceChangePercent", "changePercent")
-    if value is None:
-        return None
-    # KCEX/MEXC-style riseFallRate is a fraction (0.01 = 1%). Some gateways
-    # return percent values directly, so preserve values clearly in percent.
-    return value * 100.0 if abs(value) <= 2.0 else value
+    # KCEX/MEXC riseFallRate is a fraction; the explicit *Percent fields are
+    # already percentage values. Never guess based on magnitude: +1.0% must
+    # not accidentally become +100%.
+    for key in ("riseFallRate", "rise_fall_rate"):
+        value = number(ticker, key)
+        if value is not None:
+            return value * 100.0
+    return number(ticker, "priceChangePercent", "changePercent", "change_pct")
 
 
 def normalize_ticker(ticker: dict[str, Any]) -> dict[str, Any] | None:
-    symbol = str(ticker.get("symbol", "")).upper()
+    raw_symbol = str(ticker.get("symbol", "")).strip()
+    symbol = normalize_symbol(raw_symbol)
     if not symbol:
         return None
+
+    # amount24 is the quote-turnover field used by the existing KCEX route.
+    # Do not use volume24: that is contract/base quantity, not USDT turnover.
     turnover = number(
         ticker,
-        "amount24", "quoteVolume", "quote_volume", "turnover24", "turnover",
+        "amount24", "quoteVolume", "quote_volume", "quoteVolume24h",
+        "turnover24", "turnover", "quoteTurnover",
     )
-    # Do not substitute volume24: that field is contract quantity, not USDT.
     last = number(ticker, "lastPrice", "last", "price")
-    if turnover is None or last is None or last <= 0:
-        return None
+    if last is not None and last <= 0:
+        last = None
+
+    funding = number(ticker, "fundingRate", "funding_rate")
     return {
         "symbol": symbol,
+        "exchange_symbol": raw_symbol,
         "last_price": last,
         "change_pct": normalize_change_pct(ticker),
         "turnover_usdt": turnover,
         "high_24h": number(ticker, "high24Price", "high", "highPrice"),
         "low_24h": number(ticker, "lower24Price", "low", "lowPrice"),
-        "funding_rate": number(ticker, "fundingRate", "funding_rate"),
+        "funding_rate": funding,
         "open_interest": number(ticker, "holdVol", "openInterest", "open_interest"),
         "bid": number(ticker, "bid1", "bidPrice", "bid"),
         "ask": number(ticker, "ask1", "askPrice", "ask"),
