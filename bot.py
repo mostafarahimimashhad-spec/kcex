@@ -18,9 +18,10 @@ from kcex_client import (
 )
 from state_manager import (
     get_oi_change, load_state, mark_signal_sent, save_state,
-    signal_is_on_cooldown,
+    signal_is_on_cooldown, discovery_is_on_cooldown, mark_discovery_sent,
 )
-from telegram_sender import send_message
+from discovery_engine import analyze_extreme_mover, analyze_prebreakout
+from telegram_sender import send_message, send_signal_card
 
 
 def contract_symbol(contract: dict[str, Any]) -> str:
@@ -150,6 +151,7 @@ def build_signal_message(
     oi_change: float | None,
     priority: str,
 ) -> str:
+    """Build the primary consensus alert with a clean, consistent hierarchy."""
     direction = str(consensus["direction"])
     is_long = direction == LONG
     direction_emoji = "🟢" if is_long else "🔴"
@@ -189,40 +191,100 @@ def build_signal_message(
     vote_lines: list[str] = []
     for key, label in vote_names.items():
         vote = votes.get(key)
-        shown = "🟢 LONG" if vote == LONG else "🔴 SHORT" if vote == SHORT else "⚪ خنثی" if vote == NEUTRAL else "➖ بدون داده"
+        shown = (
+            "🟢 LONG" if vote == LONG else
+            "🔴 SHORT" if vote == SHORT else
+            "⚪ خنثی" if vote == NEUTRAL else "➖ بدون داده"
+        )
         vote_lines.append(f"{label}: {shown}")
 
-    lines = [
-        "━━━━━━━━━━━━━━━━━━━━",
-        f"{direction_emoji} <b>KCEX FUTURES | {direction}</b>",
-        f"💠 نماد: <b>{symbol}</b>",
-        f"📊 اجماع: <b>{consensus['long_pct']:.1f}% LONG</b>  |  <b>{consensus['short_pct']:.1f}% SHORT</b>",
+    rsi_text = f"{rsi_value:.1f}" if math.isfinite(rsi_value) else "ناموجود"
+    atr_text = f"{atr_pct:.2f}%" if math.isfinite(atr_pct) else "ناموجود"
+    leverage_returns = [signed_pct(value * leverage) for value in (sl_return, *tp_returns)]
+
+    return "\n".join([
+        "━━━━━━━━━━━━━━━━━━━━━━",
+        f"{direction_emoji} <b>KCEX FUTURES  |  سیگنال {direction}</b>",
+        f"💠 <b>{symbol}</b>  ·  {priority}",
+        "",
+        "<b>📊 قدرت اجماع</b>",
+        f"🟢 خرید: <b>{consensus['long_pct']:.1f}%</b>     🔴 فروش: <b>{consensus['short_pct']:.1f}%</b>",
         f"🧮 پوشش آرای معتبر: <b>{consensus['coverage_pct']:.0f}%</b>",
-        f"🚦 وضعیت بازار: {priority}",
-        f"📈 تغییر ۲۴ساعته: <b>{change_text}</b>",
-        f"💵 گردش مالی ۲۴ساعته: <b>{fmt_money(ticker.get('turnover_usdt'))} USDT</b>",
+        f"📈 تغییر ۲۴ساعته: <b>{change_text}</b>  |  💵 گردش مالی: <b>{fmt_money(ticker.get('turnover_usdt'))} USDT</b>",
         "",
-        "<b>📍 برنامه قیمت</b>",
-        f"ورود مرجع: <code>{fmt_price(entry)}</code>",
-        f"🛑 حد ضرر: <code>{fmt_price(risk['sl'])}</code>  |  <b>{signed_pct(sl_return)}</b>",
-        f"🎯 هدف اول TP1: <code>{fmt_price(risk['tp1'])}</code>  |  <b>{signed_pct(tp_returns[0])}</b>",
-        f"🎯 هدف دوم TP2: <code>{fmt_price(risk['tp2'])}</code>  |  <b>{signed_pct(tp_returns[1])}</b>",
-        f"🏆 هدف سوم TP3: <code>{fmt_price(risk['tp3'])}</code>  |  <b>{signed_pct(tp_returns[2])}</b>",
+        "<b>🎯 نقشه معامله</b>",
+        f"ورود مرجع  │  <code>{fmt_price(entry)}</code>",
+        f"حد ضرر     │  <code>{fmt_price(risk['sl'])}</code>  <b>({signed_pct(sl_return)})</b>",
+        f"هدف اول    │  <code>{fmt_price(risk['tp1'])}</code>  <b>({signed_pct(tp_returns[0])})</b>",
+        f"هدف دوم    │  <code>{fmt_price(risk['tp2'])}</code>  <b>({signed_pct(tp_returns[1])})</b>",
+        f"هدف سوم    │  <code>{fmt_price(risk['tp3'])}</code>  <b>({signed_pct(tp_returns[2])})</b>",
         "",
-        f"⚡ لوریج پیشنهادی: <b>{leverage}×</b>",
-        "📊 بازده تقریبی با لوریج (قبل از هزینه‌ها):",
-        f"حد ضرر: <b>{signed_pct(sl_return * leverage)}</b>",
-        f"TP1: <b>{signed_pct(tp_returns[0] * leverage)}</b>  |  TP2: <b>{signed_pct(tp_returns[1] * leverage)}</b>  |  TP3: <b>{signed_pct(tp_returns[2] * leverage)}</b>",
+        "<b>⚙️ مدیریت ریسک</b>",
+        f"لوریج پیشنهادی: <b>{leverage}×</b>  ·  صرفاً پیشنهاد نمایشی",
+        f"بازده تقریبی با لوریج: حدضرر <b>{leverage_returns[0]}</b>  |  TP1 <b>{leverage_returns[1]}</b>",
+        f"TP2 <b>{leverage_returns[2]}</b>  |  TP3 <b>{leverage_returns[3]}</b>",
         "",
-        f"📐 RSI: {rsi_value:.1f}" if math.isfinite(rsi_value) else "📐 RSI: ناموجود",
-        f"📏 ATR (15m): {atr_pct:.2f}%" if math.isfinite(atr_pct) else "📏 ATR (15m): ناموجود",
-        f"💸 Funding: {funding_text}  |  تغییر OI: {oi_text}",
+        "<b>🧭 شاخص‌های کلیدی</b>",
+        f"RSI: <b>{rsi_text}</b>  |  ATR پانزده‌دقیقه: <b>{atr_text}</b>",
+        f"Funding: <b>{funding_text}</b>  |  تغییر Open Interest: <b>{oi_text}</b>",
         "",
-        "<b>🗳 آرای تحلیل</b>",
+        "<b>🗳 جزئیات آرای ۱۵گانه</b>",
         *[f"• {line}" for line in vote_lines],
-        "━━━━━━━━━━━━━━━━━━━━",
+        "━━━━━━━━━━━━━━━━━━━━━━",
+        "<i>تحلیل تکنیکال خطاپذیر است؛ پیش از ورود، قیمت و اندازه موقعیت را بررسی کن.</i>",
+    ])
+
+def build_discovery_message(setup: dict[str, Any]) -> str:
+    """Polished independent radar alert; its score is not a win probability."""
+    direction = str(setup["direction"])
+    long = direction == LONG
+    icon = "🟢" if long else "🔴"
+    if setup.get("kind") == "BREAKOUT":
+        label = "رادار شکست مقاومت" if long else "رادار شکست حمایت"
+        level_label = "مقاومت پیش‌رو" if long else "حمایت زیرین"
+    else:
+        label = "رادار برگشت از حمایت" if long else "رادار برگشت از مقاومت"
+        level_label = "حمایت معتبر" if long else "مقاومت معتبر"
+    trend_15m = "هم‌جهت ✅" if setup["trend_15m"] else "تأیید نشده ◻️"
+    trend_1h = "هم‌جهت ✅" if setup["trend_1h"] else "تأیید نشده ◻️"
+    checks = [
+        f"ساختار قیمت: {level_label} با {setup['touches']} برخورد",
+        f"روند ۱۵ دقیقه: {trend_15m}",
+        f"روند یک‌ساعته: {trend_1h}",
+        f"ایچیموکو: {'هم‌جهت ✅' if setup['ichimoku_ok'] else 'ترکیبی ◻️'}",
+        f"MACD: {'تأیید ✅' if setup['macd_ok'] else 'تأیید نشده ◻️'}",
+        f"کندل: {'تأیید ✅' if setup['candle_ok'] else 'تأیید نشده ◻️'}",
+        f"افزایش حجم: {'تأیید ✅' if setup['volume_ok'] else 'تأیید نشده ◻️'}",
     ]
-    return "\n".join(lines)
+    rsi_value = setup.get("rsi")
+    rsi_text = f"{rsi_value:.1f}" if rsi_value is not None else "ناموجود"
+    change = float(setup["change_pct"])
+    return "\n".join([
+        "━━━━━━━━━━━━━━━━━━━━━━",
+        f"{icon} <b>KCEX | {label}</b>",
+        f"💠 نماد: <b>{setup['symbol']}</b>  |  جهت بررسی: <b>{direction}</b>",
+        f"🏅 امتیاز فنی: <b>{setup['score']:.1f} از ۱۰۰</b>",
+        "<i>این امتیاز، احتمال آماری برد نیست؛ رتبه‌بندی شرایط تکنیکال است.</i>",
+        "",
+        "<b>📊 وضعیت بازار</b>",
+        f"قیمت آخرین کندل ۱۵m: <code>{fmt_price(float(setup['price']))}</code>",
+        f"تغییر ۲۴ساعته: <b>{signed_pct(change)}</b>",
+        f"گردش مالی: <b>{fmt_money(float(setup['turnover_usdt']))} USDT</b>",
+        f"RSI (۱۵m): <b>{rsi_text}</b>",
+        "",
+        "<b>🎯 نقشه احتمالی ورود</b>",
+        f"محدوده بررسی: <code>{fmt_price(float(setup['entry_low']))}</code> تا <code>{fmt_price(float(setup['entry_high']))}</code>",
+        f"محرک تأیید: <code>{fmt_price(float(setup['trigger']))}</code>",
+        f"ابطال سناریو: <code>{fmt_price(float(setup['invalidation']))}</code>",
+        f"هدف تحلیلی ۱: <code>{fmt_price(float(setup['tp1']))}</code>",
+        f"هدف تحلیلی ۲: <code>{fmt_price(float(setup['tp2']))}</code>",
+        "",
+        "<b>🧠 بررسی چندعاملی</b>",
+        *[f"• {line}" for line in checks],
+        "",
+        "⚠️ <b>هشدار:</b> این پیام رادار و واچ‌لیست مستقل است، نه سیگنال اجماع اصلی و نه دستور اجرای خودکار. ورود فقط پس از واکنش قیمت و مدیریت ریسک بررسی شود.",
+        "━━━━━━━━━━━━━━━━━━━━━━",
+    ])
 
 
 def test_api(client: KcexClient) -> None:
@@ -320,8 +382,10 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         priority = 1 if extreme else 0
         # All eligible contracts remain in the scan. Extreme movers are only
         # moved to the front of the queue, not auto-assigned a direction.
-        candidates.append((priority, abs(change), turnover, symbol, ticker, contract))
+        candidates.append((priority, turnover, abs(change), symbol, ticker, contract))
 
+    # Scan every eligible contract; order the queue by extreme-move priority,
+    # then real USDT turnover, then absolute 24h move. This is not a coin allowlist.
     candidates.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
     stats["candidates"] = len(candidates)
     print(
@@ -338,8 +402,9 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         f"change_missing={stats['change_missing']}"
     )
 
-    messages: list[tuple[str, str, str]] = []
-    for _priority, _abs_change, _turnover, symbol, ticker, contract in candidates:
+    messages: list[tuple[str, str, str, dict[str, Any], dict[str, Any], dict[str, Any], int]] = []
+    discovery_messages: list[dict[str, Any]] = []
+    for _priority, _turnover, _abs_change, symbol, ticker, contract in candidates:
         try:
             api_symbol = str(contract["_api_symbol"])
             candles_5m = client.get_klines(api_symbol, "Min5", config.KLINE_LIMIT)
@@ -348,6 +413,30 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             time.sleep(config.REQUEST_DELAY_SECONDS)
             candles_1h = client.get_klines(api_symbol, "Min60", config.KLINE_LIMIT)
             stats["analyzed"] += 1
+
+            # Independent opportunity radar: only analyzes liquid extreme movers.
+            # It uses the candles already downloaded for the consensus engine.
+            try:
+                radar_setups = analyze_extreme_mover(
+                    symbol, ticker, candles_5m, candles_15m, candles_1h
+                )
+                radar_setups.extend(analyze_prebreakout(
+                    symbol, ticker, candles_5m, candles_15m, candles_1h
+                ))
+                for setup in radar_setups:
+                    radar_direction = str(setup["direction"])
+                    if signal_is_on_cooldown(state, symbol, radar_direction):
+                        continue
+                    if discovery_is_on_cooldown(state, symbol, radar_direction):
+                        continue
+                    discovery_messages.append(setup)
+                    print(
+                        f"RADAR SETUP | {symbol} {radar_direction} "
+                        f"score={setup['score']:.1f}/100 "
+                        f"support_resistance={setup['level']:.10g}"
+                    )
+            except Exception as radar_exc:
+                print(f"RADAR ERROR | {symbol}: {type(radar_exc).__name__}: {radar_exc}")
 
             oi_change = get_oi_change(state, symbol, ticker.get("open_interest"))
             votes, metrics = build_votes(
@@ -388,11 +477,12 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 or change <= config.SHORT_EXTREME_CHANGE_PCT
             )
             priority_text = "🔥 حرکت ۲۴ساعته بسیار شدید" if extreme else "💧 گردش مالی بالاتر از حداقل"
+            leverage = recommended_leverage(change, atr_pct)
             message = build_signal_message(
                 symbol, ticker, consensus, votes, metrics, risk,
                 oi_change, priority_text,
             )
-            messages.append((symbol, direction, message))
+            messages.append((symbol, direction, message, consensus, ticker, risk, leverage))
             stats["signals_found"] += 1
             print(f"SIGNAL FOUND | {symbol} {direction} consensus={score:.1f}% coverage={consensus['coverage_pct']:.0f}%")
 
@@ -401,6 +491,19 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             print(f"ANALYSIS ERROR | {symbol}: {type(exc).__name__}: {exc}")
         finally:
             time.sleep(config.REQUEST_DELAY_SECONDS)
+
+    # Keep one best direction per symbol to avoid contradictory radar notices.
+    best_by_symbol: dict[str, dict[str, Any]] = {}
+    for setup in discovery_messages:
+        old = best_by_symbol.get(setup["symbol"])
+        if old is None or setup["score"] > old["score"]:
+            best_by_symbol[setup["symbol"]] = setup
+    discovery_messages = sorted(
+        best_by_symbol.values(),
+        key=lambda item: (item["score"], item["turnover_usdt"]),
+        reverse=True,
+    )
+    stats["radar_setups"] = len(discovery_messages)
 
     # Persist updated OI snapshots even when no signal is sent.
     save_state(state)
@@ -413,8 +516,13 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             print(f"TELEGRAM CAP | {omitted} qualified signals were not sent because MAX_SIGNALS_PER_SCAN={config.MAX_SIGNALS_PER_SCAN}; all candidates were still analyzed")
 
     sent = 0
-    for symbol, direction, message in signals_to_send:
+    for symbol, direction, message, signal_consensus, signal_ticker, signal_risk, signal_leverage in signals_to_send:
         try:
+            # Deliver the high-resolution visual card, followed by full analysis details.
+            send_signal_card(
+                symbol, direction, signal_consensus, signal_ticker, signal_risk,
+                signal_leverage,
+            )
             send_message(message)
             mark_signal_sent(state, symbol, direction)
             save_state(state)
@@ -425,11 +533,55 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             stats["errors"] += 1
             print(f"TELEGRAM ERROR | {symbol}: {type(exc).__name__}: {exc}")
 
+    # Send the best independent radar alerts; the rest were still analyzed.
+    radar_to_send = discovery_messages
+    if config.MAX_DISCOVERY_ALERTS_PER_SCAN > 0:
+        radar_to_send = radar_to_send[:config.MAX_DISCOVERY_ALERTS_PER_SCAN]
+    for setup in radar_to_send:
+        symbol = setup["symbol"]
+        direction = setup["direction"]
+        # If the primary consensus signal for this direction was sent above,
+        # it already carries priority and suppresses a duplicate radar alert.
+        if signal_is_on_cooldown(state, symbol, direction):
+            continue
+        if discovery_is_on_cooldown(state, symbol, direction):
+            continue
+        try:
+            # Reuse the text-free green/eagle or red/bull visual identity.
+            score = float(setup["score"])
+            visual_consensus = {
+                "direction": direction,
+                "long_pct": score if direction == LONG else 100.0 - score,
+                "short_pct": score if direction == SHORT else 100.0 - score,
+            }
+            visual_risk = {
+                "entry": (float(setup["entry_low"]) + float(setup["entry_high"])) / 2.0,
+                "sl": float(setup["invalidation"]),
+                "tp1": float(setup["tp1"]),
+                "tp2": float(setup["tp2"]),
+                "tp3": float(setup["tp2"]),
+            }
+            radar_ticker = {
+                "change_pct": setup["change_pct"],
+                "turnover_usdt": setup["turnover_usdt"],
+            }
+            send_signal_card(symbol, direction, visual_consensus, radar_ticker, visual_risk, 2)
+            send_message(build_discovery_message(setup))
+            mark_discovery_sent(state, symbol, direction)
+            save_state(state)
+            sent += 1
+            print(f"RADAR TELEGRAM SENT | {symbol} {direction} score={score:.1f}")
+            time.sleep(config.TELEGRAM_SEND_DELAY_SECONDS)
+        except Exception as exc:
+            stats["errors"] += 1
+            print(f"RADAR TELEGRAM ERROR | {symbol}: {type(exc).__name__}: {exc}")
+
     print(
         "SCAN COMPLETE | "
         f"active_USDT={stats['contracts_active_usdt']} "
         f"matched={stats['ticker_matched']} candidates={stats['candidates']} "
-        f"analyzed={stats['analyzed']} found={stats['signals_found']} sent={sent} "
+        f"analyzed={stats['analyzed']} found={stats['signals_found']} "
+        f"radar_setups={stats.get('radar_setups', 0)} sent={sent} "
         f"coverage_rejected={stats['coverage_rejected']} "
         f"consensus_rejected={stats['consensus_rejected']} "
         f"volatility_rejected={stats['volatility_rejected']} "
