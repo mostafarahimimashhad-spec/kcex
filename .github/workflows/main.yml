@@ -15,17 +15,18 @@ concurrency:
 
 jobs:
   scan:
+    name: KCEX Market Scanner
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -47,15 +48,14 @@ jobs:
           test -f analysis_engine.py
           test -f kcex_client.py
           test -f telegram_sender.py
-          echo "Required files verified."
+          echo "All required files found."
 
-      - name: Run KCEX Futures Scanner
+      - name: Run KCEX Scanner
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
 
           MIN_24H_TURNOVER_USDT: "1000000"
-
           MIN_CONSENSUS_PCT: "80"
           MIN_VOTE_COVERAGE_PCT: "70"
 
@@ -87,12 +87,12 @@ jobs:
             git add state.json
 
             if ! git diff --cached --quiet; then
-              git commit -m "Update KCEX futures scanner state"
+              git commit -m "Update KCEX scanner state"
               git pull --rebase origin "$GITHUB_REF_NAME"
               git push origin "HEAD:$GITHUB_REF_NAME"
             else
               echo "No state changes."
             fi
           else
-            echo "state.json not found."
+            echo "No state file found."
           fi
