@@ -18,10 +18,11 @@ def load_state() -> dict[str, Any]:
             state.setdefault("open_interest", {})
             state.setdefault("signals", {})
             state.setdefault("discovery_signals", {})
+            state.setdefault("tracked_signals", [])
             return state
     except (OSError, json.JSONDecodeError):
         pass
-    return {"open_interest": {}, "signals": {}, "discovery_signals": {}}
+    return {"open_interest": {}, "signals": {}, "discovery_signals": {}, "tracked_signals": []}
 
 
 def save_state(state: dict[str, Any]) -> None:
