@@ -11,6 +11,9 @@ REQUIRED_FILES = (
     "kcex_client.py",
     "analysis_engine.py",
     "telegram_sender.py",
+    "state_manager.py",
+    "discovery_engine.py",
+    "trade_tracker.py",
 )
 
 
