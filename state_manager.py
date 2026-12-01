@@ -17,10 +17,11 @@ def load_state() -> dict[str, Any]:
         if isinstance(state, dict):
             state.setdefault("open_interest", {})
             state.setdefault("signals", {})
+            state.setdefault("discovery_signals", {})
             return state
     except (OSError, json.JSONDecodeError):
         pass
-    return {"open_interest": {}, "signals": {}}
+    return {"open_interest": {}, "signals": {}, "discovery_signals": {}}
 
 
 def save_state(state: dict[str, Any]) -> None:
@@ -53,3 +54,17 @@ def signal_is_on_cooldown(state: dict[str, Any], symbol: str, direction: str) ->
 def mark_signal_sent(state: dict[str, Any], symbol: str, direction: str) -> None:
     key = f"{symbol}:{direction}"
     state.setdefault("signals", {})[key] = time.time()
+
+
+def discovery_is_on_cooldown(state: dict[str, Any], symbol: str, direction: str) -> bool:
+    key = f"{symbol}:{direction}"
+    previous = state.get("discovery_signals", {}).get(key)
+    if previous is None:
+        return False
+    age_minutes = (time.time() - float(previous)) / 60.0
+    return age_minutes < config.DISCOVERY_COOLDOWN_MINUTES
+
+
+def mark_discovery_sent(state: dict[str, Any], symbol: str, direction: str) -> None:
+    key = f"{symbol}:{direction}"
+    state.setdefault("discovery_signals", {})[key] = time.time()
