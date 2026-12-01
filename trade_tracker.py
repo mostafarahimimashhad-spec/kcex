@@ -1,0 +1,361 @@
+"""Track sent KCEX signal levels using completed 5-minute candles.
+
+This module is observational only: it never places, modifies, or closes orders.
+It reports when market candles touch the signal's stop/targets. The reported
+levels are not proof of an executed position or realized P&L.
+"""
+
+from __future__ import annotations
+
+import time
+from typing import Any, Callable
+
+import config
+
+CANDLE_SECONDS = 300
+MAX_TRACKING_AGE_SECONDS = 7 * 24 * 60 * 60
+
+
+def create_tracking_record(
+    *,
+    symbol: str,
+    api_symbol: str,
+    direction: str,
+    entry: float,
+    stop: float,
+    targets: dict[str, float],
+    source: str = "CONSENSUS",
+    created_at: float | None = None,
+) -> dict[str, Any]:
+    """Build a persistent tracking record; first counted candle starts later."""
+    now = float(created_at if created_at is not None else time.time())
+    direction = str(direction).upper()
+    if direction not in {"LONG", "SHORT"}:
+        raise ValueError(f"Unsupported tracking direction: {direction}")
+    if not symbol or not api_symbol:
+        raise ValueError("symbol and api_symbol are required")
+
+    entry_value = float(entry)
+    stop_value = float(stop)
+    if entry_value <= 0 or stop_value <= 0:
+        raise ValueError("entry and stop must be positive")
+    if direction == "LONG" and not stop_value < entry_value:
+        raise ValueError("LONG stop must be below entry")
+    if direction == "SHORT" and not stop_value > entry_value:
+        raise ValueError("SHORT stop must be above entry")
+
+    cleaned_targets: dict[str, float] = {}
+    previous = entry_value
+    for name in ("TP1", "TP2", "TP3"):
+        raw = targets.get(name.lower(), targets.get(name))
+        if raw is None:
+            continue
+        price = float(raw)
+        if price <= 0:
+            continue
+        # Targets must progress away from the entry in trade direction.
+        valid = price > previous if direction == "LONG" else price < previous
+        if not valid:
+            continue
+        cleaned_targets[name] = price
+        previous = price
+
+    if not cleaned_targets:
+        raise ValueError("At least one valid target is required")
+
+    first_full_candle = (int(now) // CANDLE_SECONDS + 1) * CANDLE_SECONDS
+    record_id = f"{source}:{symbol}:{direction}:{time.time_ns()}"
+    return {
+        "id": record_id,
+        "symbol": str(symbol),
+        "api_symbol": str(api_symbol),
+        "direction": direction,
+        "source": str(source).upper(),
+        "entry": entry_value,
+        "stop": stop_value,
+        "targets": cleaned_targets,
+        "targets_hit": [],
+        "status": "OPEN",
+        "created_at": now,
+        "first_candle_time": first_full_candle,
+        "last_checked_candle_time": first_full_candle - CANDLE_SECONDS,
+        "pending_events": [],
+    }
+
+
+def register_tracking_record(state: dict[str, Any], record: dict[str, Any]) -> None:
+    records = state.setdefault("tracked_signals", [])
+    records.append(record)
+
+    # Keep active records and the latest 30 days of closed records.
+    cutoff = time.time() - 30 * 24 * 60 * 60
+    active = [item for item in records if item.get("status") == "OPEN"]
+    closed = [
+        item for item in records
+        if item.get("status") != "OPEN"
+        and float(item.get("closed_at", 0) or 0) >= cutoff
+    ]
+    state["tracked_signals"] = active + closed[-300:]
+
+
+def _is_stop_touched(direction: str, low: float, high: float, stop: float) -> bool:
+    return low <= stop if direction == "LONG" else high >= stop
+
+
+def _new_targets_touched(record: dict[str, Any], low: float, high: float) -> list[str]:
+    direction = record["direction"]
+    already = set(record.get("targets_hit", []))
+    result: list[str] = []
+    for name in ("TP1", "TP2", "TP3"):
+        if name in already or name not in record.get("targets", {}):
+            continue
+        price = float(record["targets"][name])
+        touched = high >= price if direction == "LONG" else low <= price
+        if touched:
+            result.append(name)
+    return result
+
+
+def _event(record: dict[str, Any], kind: str, candle: dict[str, float], **extra: Any) -> dict[str, Any]:
+    return {
+        "kind": kind,
+        "candle_time": int(candle["time"]),
+        "high": float(candle["high"]),
+        "low": float(candle["low"]),
+        **extra,
+    }
+
+
+def advance_tracking_record(
+    record: dict[str, Any], candles: list[dict[str, float]]
+) -> list[dict[str, Any]]:
+    """Apply new closed 5m candles to one record and return newly found events."""
+    if record.get("status") != "OPEN":
+        return []
+
+    now = time.time()
+    if now - float(record.get("created_at", now)) > MAX_TRACKING_AGE_SECONDS:
+        record["status"] = "EXPIRED"
+        record["closed_at"] = now
+        return [{"kind": "EXPIRED", "candle_time": int(now), "high": 0.0, "low": 0.0}]
+
+    cursor = int(record.get("last_checked_candle_time", 0))
+    first = int(record.get("first_candle_time", cursor + CANDLE_SECONDS))
+    events: list[dict[str, Any]] = []
+
+    if candles:
+        oldest_available = int(float(candles[0]["time"]))
+        expected_next = max(first, cursor + CANDLE_SECONDS)
+        if oldest_available > expected_next:
+            record["status"] = "DATA_GAP"
+            record["closed_at"] = now
+            return [{
+                "kind": "DATA_GAP",
+                "candle_time": now,
+                "high": 0.0,
+                "low": 0.0,
+                "missing_from": expected_next,
+                "available_from": oldest_available,
+            }]
+
+    for candle in candles:
+        candle_time = int(float(candle["time"]))
+        if candle_time < first or candle_time <= cursor:
+            continue
+        high = float(candle["high"])
+        low = float(candle["low"])
+        stop_touched = _is_stop_touched(
+            record["direction"], low, high, float(record["stop"])
+        )
+        new_targets = _new_targets_touched(record, low, high)
+
+        if stop_touched and new_targets:
+            # A 5m OHLC candle cannot reveal which level was touched first.
+            # Do not claim either a TP or a stop as the definitive result.
+            record["status"] = "AMBIGUOUS"
+            record["closed_at"] = candle_time + CANDLE_SECONDS
+            event = _event(
+                record, "AMBIGUOUS", candle,
+                possible_targets=new_targets,
+                stop=float(record["stop"]),
+            )
+            events.append(event)
+            cursor = candle_time
+            break
+
+        if stop_touched:
+            record["status"] = "STOP"
+            record["closed_at"] = candle_time + CANDLE_SECONDS
+            events.append(_event(
+                record, "STOP", candle,
+                stop=float(record["stop"]),
+                previous_targets=list(record.get("targets_hit", [])),
+            ))
+            cursor = candle_time
+            break
+
+        if new_targets:
+            record.setdefault("targets_hit", []).extend(new_targets)
+            if "TP3" in new_targets:
+                record["status"] = "TP3"
+                record["closed_at"] = candle_time + CANDLE_SECONDS
+                events.append(_event(
+                    record, "COMPLETED", candle,
+                    targets=new_targets,
+                    all_targets_hit=list(record["targets_hit"]),
+                ))
+                cursor = candle_time
+                break
+            events.append(_event(
+                record, "TARGET", candle,
+                targets=new_targets,
+                all_targets_hit=list(record["targets_hit"]),
+            ))
+
+        cursor = candle_time
+
+    record["last_checked_candle_time"] = cursor
+    return events
+
+
+def format_tracking_event(record: dict[str, Any], event: dict[str, Any]) -> str:
+    """Create a Telegram-ready HTML notification for a tracking event."""
+    symbol = str(record.get("symbol", "UNKNOWN"))
+    direction = str(record.get("direction", ""))
+    source = str(record.get("source", "CONSENSUS"))
+    source_label = "سیگنال اجماع" if source == "CONSENSUS" else "سناریوی رادار (سطوح تحلیلی)"
+    entry = float(record.get("entry", 0))
+    stop = float(record.get("stop", 0))
+    targets = record.get("targets", {})
+    hit_before = event.get("previous_targets", record.get("targets_hit", []))
+    hit_text = "، ".join(hit_before) if hit_before else "هیچ تارگتی قبلاً ثبت نشده"
+    high = float(event.get("high", 0))
+    low = float(event.get("low", 0))
+
+    def price(value: float) -> str:
+        return f"{value:.10f}".rstrip("0").rstrip(".") if value < 1 else f"{value:.6f}".rstrip("0").rstrip(".")
+
+    base = [
+        "━━━━━━━━━━━━━━━━━━━━━━",
+        f"💠 <b>{symbol}</b>  |  <b>{direction}</b>",
+        f"نوع پیگیری: <b>{source_label}</b>",
+        f"ورود مرجع: <code>{price(entry)}</code>  |  حدضرر: <code>{price(stop)}</code>",
+    ]
+
+    kind = event["kind"]
+    if kind == "TARGET":
+        names = "، ".join(event.get("targets", []))
+        target_values = " | ".join(
+            f"{name}: <code>{price(float(targets[name]))}</code>"
+            for name in event.get("targets", []) if name in targets
+        )
+        title = f"🎯 <b>برخورد قیمت با {names}</b>"
+        detail = [target_values, f"تارگت‌های تأییدشده قبلی/فعلی: <b>{'، '.join(event.get('all_targets_hit', []))}</b>"]
+    elif kind == "STOP":
+        title = "🛑 <b>حد ضرر لمس شد</b>"
+        detail = [f"تارگت‌های قبلاً لمس‌شده: <b>{hit_text}</b>"]
+    elif kind == "AMBIGUOUS":
+        possible = "، ".join(event.get("possible_targets", []))
+        title = "⚠️ <b>نتیجه این کندل قطعی نیست</b>"
+        detail = [
+            f"در یک کندل ۵ دقیقه‌ای هم حدضرر و هم سطح {possible} لمس شده‌اند.",
+            "ترتیب برخورد از اطلاعات OHLC مشخص نیست؛ بنابراین برد یا باخت قطعی اعلام نمی‌شود.",
+        ]
+    elif kind == "COMPLETED":
+        title = "🏁 <b>هر سه هدف لمس شدند</b>"
+        detail = [f"اهداف ثبت‌شده: <b>{'، '.join(event.get('all_targets_hit', []))}</b>"]
+    elif kind == "DATA_GAP":
+        title = "⚠️ <b>وقفه در داده‌های پیگیری</b>"
+        detail = [
+            "بخشی از کندل‌های لازم در دسترس نبود؛ نمی‌توان با اطمینان گفت حدضرر یا تارگت لمس شده است.",
+            "این پیگیری برای جلوگیری از اعلام نتیجه اشتباه متوقف شد.",
+        ]
+    elif kind == "EXPIRED":
+        title = "⌛ <b>پایش سیگنال منقضی شد</b>"
+        detail = ["پس از ۷ روز نتیجه نهایی ثبت نشده بود؛ پیگیری خودکار متوقف شد."]
+    else:
+        title = "ℹ️ <b>به‌روزرسانی پیگیری سیگنال</b>"
+        detail = []
+
+    # A radar message is an analysis scenario, not an executed position.
+    if source == "RADAR":
+        detail.append("این گزارش فقط لمس سطوح سناریوی رادار را نشان می‌دهد و سود/زیان معامله واقعی نیست.")
+    else:
+        detail.append("این گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.")
+
+    if kind not in {"EXPIRED", "DATA_GAP"}:
+        detail.append(f"بازه کندل ۵ دقیقه‌ای: کف <code>{price(low)}</code> تا سقف <code>{price(high)}</code>")
+    return "\n".join([*base[:3], title, *base[3:], *detail, "━━━━━━━━━━━━━━━━━━━━━━"])
+
+
+def monitor_tracked_signals(
+    client: Any,
+    state: dict[str, Any],
+    contracts: dict[str, dict[str, Any]],
+    send_message: Callable[[str], None],
+) -> tuple[int, int]:
+    """Update open trackers using completed 5m candles; return (events, errors)."""
+    records = state.setdefault("tracked_signals", [])
+    open_symbols = sorted({
+        str(item.get("symbol")) for item in records
+        if item.get("status") == "OPEN" and item.get("symbol")
+    })
+    candles_by_symbol: dict[str, list[dict[str, float]]] = {}
+    errors = 0
+
+    for symbol in open_symbols:
+        contract = contracts.get(symbol)
+        stored_symbol = next(
+            (str(item.get("api_symbol")) for item in records
+             if item.get("status") == "OPEN" and item.get("symbol") == symbol and item.get("api_symbol")),
+            symbol,
+        )
+        # Use the stored exchange symbol as a fallback if a contract is no longer
+        # present in the active-contract inventory.
+        api_symbol = str((contract or {}).get("_api_symbol", stored_symbol))
+        try:
+            candles_by_symbol[symbol] = client.get_klines(
+                api_symbol, "Min5", max(80, int(config.KLINE_LIMIT))
+            )
+            time.sleep(config.REQUEST_DELAY_SECONDS)
+        except Exception as exc:
+            errors += 1
+            print(f"TRACKER ERROR | {symbol}: {type(exc).__name__}: {exc}")
+
+    event_count = 0
+    for record in records:
+        if record.get("status") != "OPEN":
+            continue
+        candles = candles_by_symbol.get(str(record.get("symbol")))
+        if not candles:
+            continue
+        found = advance_tracking_record(record, candles)
+        for event in found:
+            record.setdefault("pending_events", []).append({
+                "event": event,
+                "message": format_tracking_event(record, event),
+            })
+            event_count += 1
+
+    # Persisted pending messages are retried on later runs if Telegram is down.
+    for record in records:
+        pending = record.setdefault("pending_events", [])
+        for item in list(pending):
+            try:
+                send_message(str(item["message"]))
+                pending.remove(item)
+                print(
+                    f"TRACKER NOTIFICATION SENT | {record.get('symbol')} "
+                    f"{record.get('direction')} event={item['event'].get('kind')}"
+                )
+            except Exception as exc:
+                errors += 1
+                print(
+                    f"TRACKER TELEGRAM ERROR | {record.get('symbol')}: "
+                    f"{type(exc).__name__}: {exc}"
+                )
+                break
+
+    if event_count or any(item.get("pending_events") for item in records):
+        print(f"TRACKER UPDATE | new_events={event_count} open={sum(r.get('status') == 'OPEN' for r in records)}")
+    return event_count, errors
