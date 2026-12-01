@@ -1,1 +1,1 @@
-# No third-party packages required.
+Pillow>=10.3.0,<13
