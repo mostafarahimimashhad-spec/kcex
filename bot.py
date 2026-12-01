@@ -22,6 +22,9 @@ from state_manager import (
 )
 from discovery_engine import analyze_extreme_mover, analyze_prebreakout
 from telegram_sender import send_message, send_signal_card
+from trade_tracker import (
+    create_tracking_record, register_tracking_record, monitor_tracked_signals,
+)
 
 
 def contract_symbol(contract: dict[str, Any]) -> str:
@@ -230,6 +233,7 @@ def build_signal_message(
         "",
         "<b>🗳 جزئیات آرای ۱۵گانه</b>",
         *[f"• {line}" for line in vote_lines],
+        "📡 پیگیری خودکار لمس حدضرر و اهداف: <b>فعال</b> (کندل بسته‌شده ۵ دقیقه‌ای)",
         "━━━━━━━━━━━━━━━━━━━━━━",
         "<i>تحلیل تکنیکال خطاپذیر است؛ پیش از ورود، قیمت و اندازه موقعیت را بررسی کن.</i>",
     ])
@@ -282,6 +286,7 @@ def build_discovery_message(setup: dict[str, Any]) -> str:
         "<b>🧠 بررسی چندعاملی</b>",
         *[f"• {line}" for line in checks],
         "",
+        "📡 پیگیری خودکار لمس سطوح سناریو: <b>فعال</b> (کندل بسته‌شده ۵ دقیقه‌ای)",
         "⚠️ <b>هشدار:</b> این پیام رادار و واچ‌لیست مستقل است، نه سیگنال اجماع اصلی و نه دستور اجرای خودکار. ورود فقط پس از واکنش قیمت و مدیریت ریسک بررسی شود.",
         "━━━━━━━━━━━━━━━━━━━━━━",
     ])
@@ -338,6 +343,18 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         # Prefer the newest ticker when duplicate aliases are returned.
         if existing is None or (normalized.get("timestamp") or 0) >= (existing.get("timestamp") or 0):
             tickers_by_symbol[normalized["symbol"]] = normalized
+
+    # Track levels from previously sent alerts before scanning for new signals.
+    # This module is read-only and does not interact with order endpoints.
+    tracker_events, tracker_errors = monitor_tracked_signals(
+        client, state, contracts, send_message
+    )
+    save_state(state)
+    if tracker_events or tracker_errors:
+        print(
+            f"TRACKER SUMMARY | events={tracker_events} errors={tracker_errors} "
+            f"open={sum(item.get('status') == 'OPEN' for item in state.get('tracked_signals', []))}"
+        )
 
     stats = {
         "contracts_active_usdt": len(contracts),
@@ -524,6 +541,20 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 signal_leverage,
             )
             send_message(message)
+            tracking = create_tracking_record(
+                symbol=symbol,
+                api_symbol=str(contracts[symbol]["_api_symbol"]),
+                direction=direction,
+                entry=float(signal_risk["entry"]),
+                stop=float(signal_risk["sl"]),
+                targets={
+                    "tp1": float(signal_risk["tp1"]),
+                    "tp2": float(signal_risk["tp2"]),
+                    "tp3": float(signal_risk["tp3"]),
+                },
+                source="CONSENSUS",
+            )
+            register_tracking_record(state, tracking)
             mark_signal_sent(state, symbol, direction)
             save_state(state)
             sent += 1
@@ -567,6 +598,20 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             }
             send_signal_card(symbol, direction, visual_consensus, radar_ticker, visual_risk, 2)
             send_message(build_discovery_message(setup))
+            radar_entry = (float(setup["entry_low"]) + float(setup["entry_high"])) / 2.0
+            radar_tracking = create_tracking_record(
+                symbol=symbol,
+                api_symbol=str(contracts[symbol]["_api_symbol"]),
+                direction=direction,
+                entry=radar_entry,
+                stop=float(setup["invalidation"]),
+                targets={
+                    "tp1": float(setup["tp1"]),
+                    "tp2": float(setup["tp2"]),
+                },
+                source="RADAR",
+            )
+            register_tracking_record(state, radar_tracking)
             mark_discovery_sent(state, symbol, direction)
             save_state(state)
             sent += 1
