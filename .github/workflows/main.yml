@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: kcex-market-scanner
+  group: kcex-state-sync
   cancel-in-progress: false
 
 jobs:
