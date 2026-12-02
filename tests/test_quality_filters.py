@@ -85,12 +85,19 @@ class EntryQualityFilterTests(unittest.TestCase):
 
     def test_default_profile_is_balanced_not_overly_strict(self):
         import config
-        self.assertEqual(config.MIN_CONSENSUS_PCT, 74.0)
-        self.assertEqual(config.MIN_VOTE_COVERAGE_PCT, 58.0)
+        self.assertEqual(config.MIN_CONSENSUS_PCT, 70.0)
+        self.assertEqual(config.MIN_VOTE_COVERAGE_PCT, 50.0)
+        self.assertEqual(config.MIN_FINAL_CONFIDENCE_PCT, 61.0)
+        self.assertEqual(config.MIN_BASE_COVERAGE_FOR_SIGNAL, 50.0)
+        self.assertEqual(config.BASE_ENGINE_WEIGHT, 0.55)
+        self.assertEqual(config.PROFESSIONAL_ENGINE_WEIGHT, 0.45)
         self.assertFalse(config.REQUIRE_1H_TREND)
         self.assertFalse(config.REQUIRE_VOLUME_CONFIRMATION)
         self.assertFalse(config.REQUIRE_5M_CONFIRMATION)
-        self.assertEqual(config.MAX_EMA20_EXTENSION_ATR, 2.8)
+        self.assertEqual(config.MAX_EMA20_EXTENSION_ATR, 3.8)
+        self.assertEqual(config.MIN_STOP_ATR_MULT, 0.75)
+        self.assertEqual(config.MAX_STOP_ATR_MULT, 3.4)
+        self.assertEqual(config.MIN_TP1_ROOM_R, 0.85)
 
 
 
@@ -98,12 +105,12 @@ class StructuralStopBoundaryTests(unittest.TestCase):
     def test_stop_is_not_tighter_than_minimum_atr_buffer(self):
         risk = make_risk_levels(LONG, 100.0, 2.0, 99.9, 110.0)
         self.assertIsNotNone(risk)
-        self.assertGreaterEqual(risk["stop_atr"], 0.8 - 1e-9)
+        self.assertGreaterEqual(risk["stop_atr"], __import__("config").MIN_STOP_ATR_MULT - 1e-9)
 
     def test_short_stop_distance_is_capped_by_atr(self):
         risk = make_risk_levels(SHORT, 100.0, 2.0, 90.0, 100.1)
         self.assertIsNotNone(risk)
-        self.assertLessEqual(risk["stop_atr"], 2.8)
+        self.assertLessEqual(risk["stop_atr"], __import__("config").MAX_STOP_ATR_MULT)
 
 
 if __name__ == "__main__":

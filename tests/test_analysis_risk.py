@@ -1,5 +1,6 @@
 import unittest
 
+import config
 from analysis_engine import LONG, SHORT, make_risk_levels
 
 
@@ -8,18 +9,26 @@ class StructuralRiskTests(unittest.TestCase):
         risk = make_risk_levels(LONG, 100.0, 2.0, 97.0, 105.0)
         self.assertIsNotNone(risk)
         self.assertLess(risk["sl"], 97.0)
-        self.assertGreaterEqual(risk["stop_atr"], 0.8)
-        self.assertLessEqual(risk["stop_atr"], 2.8)
+        self.assertGreaterEqual(risk["stop_atr"], config.MIN_STOP_ATR_MULT)
+        self.assertLessEqual(risk["stop_atr"], config.MAX_STOP_ATR_MULT)
 
     def test_short_stop_is_above_swing_resistance_with_atr_buffer(self):
         risk = make_risk_levels(SHORT, 100.0, 2.0, 95.0, 103.0)
         self.assertIsNotNone(risk)
         self.assertGreater(risk["sl"], 103.0)
-        self.assertGreaterEqual(risk["stop_atr"], 0.8)
-        self.assertLessEqual(risk["stop_atr"], 2.8)
+        self.assertGreaterEqual(risk["stop_atr"], config.MIN_STOP_ATR_MULT)
+        self.assertLessEqual(risk["stop_atr"], config.MAX_STOP_ATR_MULT)
 
     def test_rejects_structural_stop_that_is_too_far(self):
         self.assertIsNone(make_risk_levels(LONG, 100.0, 2.0, 90.0, 115.0))
+
+    def test_missing_structure_does_not_invent_support_or_resistance(self):
+        long_risk = make_risk_levels(LONG, 100.0, 2.0, 0.0, float("inf"))
+        short_risk = make_risk_levels(SHORT, 100.0, 2.0, 0.0, float("inf"))
+        self.assertIsNotNone(long_risk)
+        self.assertIsNotNone(short_risk)
+        self.assertAlmostEqual(long_risk["stop_atr"], config.MIN_STOP_ATR_MULT)
+        self.assertAlmostEqual(short_risk["stop_atr"], config.MIN_STOP_ATR_MULT)
 
     def test_rejects_trade_when_opposing_level_blocks_tp1(self):
         self.assertIsNone(make_risk_levels(LONG, 100.0, 2.0, 97.0, 101.0))
