@@ -1,0 +1,110 @@
+import unittest
+
+from analysis_engine import LONG, SHORT, entry_quality_filters, make_risk_levels
+
+
+def rising_candles(count, start=100.0, step=0.1, volume=100.0, interval=300):
+    rows = []
+    for i in range(count):
+        close = start + i * step
+        open_price = close - step * 0.2
+        rows.append({
+            "time": float(i * interval),
+            "open": open_price,
+            "high": close + 0.3,
+            "low": open_price - 0.3,
+            "close": close,
+            "volume": volume,
+        })
+    return rows
+
+
+class EntryQualityFilterTests(unittest.TestCase):
+    def make_valid_long(self):
+        candles_5m = rising_candles(40, interval=300)
+        previous = candles_5m[-1]
+        candles_5m.append({
+            "time": 40 * 300,
+            "open": previous["close"],
+            "high": previous["close"] + 1.0,
+            "low": previous["close"] - 0.1,
+            "close": previous["close"] + 0.8,
+            "volume": 150.0,
+        })
+        candles_15m = rising_candles(100, interval=900)
+        candles_1h = rising_candles(80, interval=3600)
+        return candles_5m, candles_15m, candles_1h
+
+    def test_confirmed_long_passes_quality_filters(self):
+        c5, c15, c1h = self.make_valid_long()
+        ok, reasons, details = entry_quality_filters(
+            LONG, c5, c15, c1h, 1.0, support=108.0, resistance=115.0
+        )
+        self.assertTrue(ok, reasons)
+        self.assertGreaterEqual(details["volume_ratio"], 1.2)
+        self.assertLessEqual(details["ema20_extension_atr"], 1.5)
+        self.assertEqual(details["trend_1h_match"], 1.0)
+
+    def test_low_volume_rejects_entry(self):
+        c5, c15, c1h = self.make_valid_long()
+        c5[-1]["volume"] = 100.0
+        old_required = __import__("config").REQUIRE_VOLUME_CONFIRMATION
+        __import__("config").REQUIRE_VOLUME_CONFIRMATION = True
+        try:
+            ok, reasons, _ = entry_quality_filters(
+                LONG, c5, c15, c1h, 1.0, support=108.0, resistance=115.0
+            )
+        finally:
+            __import__("config").REQUIRE_VOLUME_CONFIRMATION = old_required
+        self.assertFalse(ok)
+        self.assertIn("5m_volume_not_confirmed", reasons)
+
+    def test_opposite_hourly_trend_rejects_entry(self):
+        c5, c15, _ = self.make_valid_long()
+        c1h = rising_candles(80, start=120.0, step=-0.1, interval=3600)
+        old_required = __import__("config").REQUIRE_1H_TREND
+        __import__("config").REQUIRE_1H_TREND = True
+        try:
+            ok, reasons, _ = entry_quality_filters(
+                LONG, c5, c15, c1h, 1.0, support=108.0, resistance=115.0
+            )
+        finally:
+            __import__("config").REQUIRE_1H_TREND = old_required
+        self.assertFalse(ok)
+        self.assertIn("1h_trend_mismatch", reasons)
+
+    def test_insufficient_5m_data_rejects_entry(self):
+        c5 = rising_candles(10)
+        c15 = rising_candles(100, interval=900)
+        c1h = rising_candles(80, interval=3600)
+        ok, reasons, _ = entry_quality_filters(
+            LONG, c5, c15, c1h, 1.0, support=108.0, resistance=115.0
+        )
+        self.assertFalse(ok)
+        self.assertIn("insufficient_5m_history", reasons)
+
+    def test_default_profile_is_balanced_not_overly_strict(self):
+        import config
+        self.assertEqual(config.MIN_CONSENSUS_PCT, 78.0)
+        self.assertEqual(config.MIN_VOTE_COVERAGE_PCT, 65.0)
+        self.assertFalse(config.REQUIRE_1H_TREND)
+        self.assertFalse(config.REQUIRE_VOLUME_CONFIRMATION)
+        self.assertTrue(config.REQUIRE_5M_CONFIRMATION)
+        self.assertEqual(config.MAX_EMA20_EXTENSION_ATR, 2.2)
+
+
+
+class StructuralStopBoundaryTests(unittest.TestCase):
+    def test_stop_is_not_tighter_than_minimum_atr_buffer(self):
+        risk = make_risk_levels(LONG, 100.0, 2.0, 99.9, 110.0)
+        self.assertIsNotNone(risk)
+        self.assertGreaterEqual(risk["stop_atr"], 0.8 - 1e-9)
+
+    def test_short_stop_distance_is_capped_by_atr(self):
+        risk = make_risk_levels(SHORT, 100.0, 2.0, 90.0, 100.1)
+        self.assertIsNotNone(risk)
+        self.assertLessEqual(risk["stop_atr"], 2.8)
+
+
+if __name__ == "__main__":
+    unittest.main()

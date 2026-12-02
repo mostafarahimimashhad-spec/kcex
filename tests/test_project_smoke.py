@@ -29,6 +29,22 @@ class ProjectSmokeTests(unittest.TestCase):
                 with self.subTest(file=name):
                     py_compile.compile(str(path), doraise=True)
 
+    def test_workflow_uses_balanced_signal_thresholds(self):
+        workflow = (ROOT / ".github/workflows/main.yml").read_text(encoding="utf-8")
+        expected = (
+            'MIN_CONSENSUS_PCT: "78"',
+            'MIN_VOTE_COVERAGE_PCT: "65"',
+            'MIN_5M_VOLUME_RATIO: "1.05"',
+            'MAX_EMA20_EXTENSION_ATR: "2.20"',
+            'REQUIRE_1H_TREND: "false"',
+            'REQUIRE_VOLUME_CONFIRMATION: "false"',
+        )
+        for setting in expected:
+            with self.subTest(setting=setting):
+                self.assertIn(setting, workflow)
+        self.assertNotIn('MIN_CONSENSUS_PCT: "83"', workflow)
+        self.assertNotIn('MIN_VOTE_COVERAGE_PCT: "80"', workflow)
+
 
 if __name__ == "__main__":
     unittest.main()

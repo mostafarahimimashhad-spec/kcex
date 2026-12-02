@@ -93,6 +93,22 @@ class TradeTrackerTests(unittest.TestCase):
         self.assertEqual(events, [])
         self.assertEqual(record["status"], "OPEN")
 
+    def test_reversal_warning_suggests_manual_close_without_closing_tracker(self):
+        record = self.make_long()
+        first = record["first_candle_time"]
+        candles = []
+        for i in range(20):
+            candles.append({"time": first + i * 300, "open": 100.0, "high": 101.0,
+                           "low": 99.0, "close": 100.0, "volume": 10.0})
+        candles.append({"time": first + 20 * 300, "open": 100.0, "high": 100.2,
+                        "low": 99.0, "close": 99.5, "volume": 12.0})
+        candles.append({"time": first + 21 * 300, "open": 99.5, "high": 99.7,
+                        "low": 98.0, "close": 98.5, "volume": 15.0})
+        events = advance_tracking_record(record, candles)
+        self.assertIn("REVERSAL_WARNING", [event["kind"] for event in events])
+        self.assertEqual(record["status"], "OPEN")
+        self.assertTrue(record["reversal_warning_sent"])
+
 
 if __name__ == "__main__":
     unittest.main()
