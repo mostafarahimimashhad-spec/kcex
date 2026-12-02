@@ -75,6 +75,8 @@ def create_tracking_record(
         "stop": stop_value,
         "targets": cleaned_targets,
         "targets_hit": [],
+        "reversal_warning_sent": False,
+        "reversal_streak": 0,
         "status": "OPEN",
         "created_at": now,
         "first_candle_time": first_full_candle,
@@ -126,6 +128,46 @@ def _event(record: dict[str, Any], kind: str, candle: dict[str, float], **extra:
     }
 
 
+
+def _ema_value(values: list[float], period: int = 20) -> float | None:
+    if len(values) < period:
+        return None
+    alpha = 2.0 / (period + 1.0)
+    value = sum(values[:period]) / period
+    for item in values[period:]:
+        value = alpha * item + (1.0 - alpha) * value
+    return value
+
+
+def _reversal_confirmed(
+    record: dict[str, Any], candles: list[dict[str, float]], index: int
+) -> bool:
+    """Two closes across 5m EMA20 plus a break of the prior candle structure."""
+    if index < 20:
+        return False
+    # Both confirming candles must be after the signal's tracking start.
+    first_candle_time = int(record.get("first_candle_time", 0))
+    if int(float(candles[index - 1]["time"])) < first_candle_time:
+        return False
+    closes = [float(c["close"]) for c in candles[:index + 1]]
+    ema_now = _ema_value(closes[-30:], 20)
+    ema_prev = _ema_value(closes[-31:-1], 20) if len(closes) >= 21 else None
+    if ema_now is None or ema_prev is None:
+        return False
+    current = candles[index]
+    previous = candles[index - 1]
+    if record.get("direction") == "LONG":
+        return (
+            float(current["close"]) < ema_now
+            and float(previous["close"]) < ema_prev
+            and float(current["close"]) < float(previous["low"])
+        )
+    return (
+        float(current["close"]) > ema_now
+        and float(previous["close"]) > ema_prev
+        and float(current["close"]) > float(previous["high"])
+    )
+
 def advance_tracking_record(
     record: dict[str, Any], candles: list[dict[str, float]]
 ) -> list[dict[str, Any]]:
@@ -158,7 +200,7 @@ def advance_tracking_record(
                 "available_from": oldest_available,
             }]
 
-    for candle in candles:
+    for candle_index, candle in enumerate(candles):
         candle_time = int(float(candle["time"]))
         if candle_time < first or candle_time <= cursor:
             continue
@@ -212,6 +254,14 @@ def advance_tracking_record(
                 all_targets_hit=list(record["targets_hit"]),
             ))
 
+        if not record.get("reversal_warning_sent", False):
+            if _reversal_confirmed(record, candles, candle_index):
+                record["reversal_warning_sent"] = True
+                events.append(_event(
+                    record, "REVERSAL_WARNING", candle,
+                    recommendation="CONSIDER_MANUAL_CLOSE",
+                ))
+
         cursor = candle_time
 
     record["last_checked_candle_time"] = cursor
@@ -264,6 +314,12 @@ def format_tracking_event(record: dict[str, Any], event: dict[str, Any]) -> str:
     elif kind == "COMPLETED":
         title = "🏁 <b>هر سه هدف لمس شدند</b>"
         detail = [f"اهداف ثبت‌شده: <b>{'، '.join(event.get('all_targets_hit', []))}</b>"]
+    elif kind == "REVERSAL_WARNING":
+        title = "🔄 <b>هشدار برگشت ساختار بازار</b>"
+        detail = [
+            "دو کندل بسته‌شده ۵ دقیقه‌ای خلاف جهت معامله، EMA20 و شکست ساختار کوتاه‌مدت را تأیید کرده‌اند.",
+            "پیشنهاد: بستن دستی معامله یا کاهش ریسک را بررسی کن؛ ربات هیچ سفارشی اجرا نمی‌کند.",
+        ]
     elif kind == "DATA_GAP":
         title = "⚠️ <b>وقفه در داده‌های پیگیری</b>"
         detail = [
@@ -296,9 +352,17 @@ def monitor_tracked_signals(
 ) -> tuple[int, int]:
     """Update open trackers using completed 5m candles; return (events, errors)."""
     records = state.setdefault("tracked_signals", [])
+    # Radar is informational only. Retire any legacy radar trackers from older
+    # state files so only actual consensus signals are monitored for TP/SL.
+    for item in records:
+        if item.get("status") == "OPEN" and str(item.get("source", "CONSENSUS")).upper() == "RADAR":
+            item["status"] = "RADAR_IGNORED"
+            item["closed_at"] = time.time()
     open_symbols = sorted({
         str(item.get("symbol")) for item in records
-        if item.get("status") == "OPEN" and item.get("symbol")
+        if item.get("status") == "OPEN"
+        and str(item.get("source", "CONSENSUS")).upper() == "CONSENSUS"
+        and item.get("symbol")
     })
     candles_by_symbol: dict[str, list[dict[str, float]]] = {}
     errors = 0
@@ -307,7 +371,9 @@ def monitor_tracked_signals(
         contract = contracts.get(symbol)
         stored_symbol = next(
             (str(item.get("api_symbol")) for item in records
-             if item.get("status") == "OPEN" and item.get("symbol") == symbol and item.get("api_symbol")),
+             if item.get("status") == "OPEN"
+             and str(item.get("source", "CONSENSUS")).upper() == "CONSENSUS"
+             and item.get("symbol") == symbol and item.get("api_symbol")),
             symbol,
         )
         # Use the stored exchange symbol as a fallback if a contract is no longer
@@ -324,7 +390,7 @@ def monitor_tracked_signals(
 
     event_count = 0
     for record in records:
-        if record.get("status") != "OPEN":
+        if record.get("status") != "OPEN" or str(record.get("source", "CONSENSUS")).upper() != "CONSENSUS":
             continue
         candles = candles_by_symbol.get(str(record.get("symbol")))
         if not candles:
@@ -339,6 +405,9 @@ def monitor_tracked_signals(
 
     # Persisted pending messages are retried on later runs if Telegram is down.
     for record in records:
+        if str(record.get("source", "CONSENSUS")).upper() != "CONSENSUS":
+            record["pending_events"] = []
+            continue
         pending = record.setdefault("pending_events", [])
         for item in list(pending):
             try:
