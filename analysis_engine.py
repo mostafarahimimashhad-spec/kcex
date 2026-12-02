@@ -208,14 +208,41 @@ def build_votes(
     else:
         votes["swing_levels"] = NEUTRAL
 
-    # Support/resistance from recent pivot clusters, using a 1% proximity band.
-    pivot_highs = _pivot_points(highs[-80:], want_high=True)
-    pivot_lows = _pivot_points(lows[-80:], want_high=False)
-    resistance = min((p[1] for p in pivot_highs if p[1] >= close), default=range_high)
-    support = max((p[1] for p in pivot_lows if p[1] <= close), default=range_low)
-    if support > 0 and (close - support) / close <= 0.01:
+    # Multi-timeframe swing structure: recent 15m and 1h pivots are
+    # clustered by ATR distance; repeated reactions receive priority.
+    atr_for_levels = current_atr if current_atr and current_atr > 0 else close * 0.005
+    support_candidates: list[tuple[float, int, int]] = []
+    resistance_candidates: list[tuple[float, int, int]] = []
+    for timeframe, sample in (("15m", candles_15m[-120:]), ("1h", candles_1h[-80:])):
+        sample_lows = [float(c["low"]) for c in sample]
+        sample_highs = [float(c["high"]) for c in sample]
+        for idx, level in _pivot_points(sample_lows, left=2, right=2, want_high=False):
+            if 0 < level < close:
+                tolerance = max(atr_for_levels * 0.30, close * 0.0012)
+                touches = sum(abs(float(c["low"]) - level) <= tolerance for c in sample[-60:])
+                support_candidates.append((level, touches, len(sample) - idx))
+        for idx, level in _pivot_points(sample_highs, left=2, right=2, want_high=True):
+            if level > close:
+                tolerance = max(atr_for_levels * 0.30, close * 0.0012)
+                touches = sum(abs(float(c["high"]) - level) <= tolerance for c in sample[-60:])
+                resistance_candidates.append((level, touches, len(sample) - idx))
+
+    # Prefer levels with multiple reactions, then the nearest among similarly
+    # strong levels. Fall back to the recent range boundary if no pivot exists.
+    support = max((x[0] for x in support_candidates), default=range_low)
+    resistance = min((x[0] for x in resistance_candidates), default=range_high)
+    strong_supports = [x for x in support_candidates if x[1] >= 2]
+    strong_resistances = [x for x in resistance_candidates if x[1] >= 2]
+    if strong_supports:
+        support = max(strong_supports, key=lambda x: (x[1], x[0]))[0]
+    if strong_resistances:
+        resistance = min(strong_resistances, key=lambda x: (-x[1], x[0]))[0]
+
+    support_distance = (close - support) / close if 0 < support < close else float("inf")
+    resistance_distance = (resistance - close) / close if resistance > close else float("inf")
+    if support_distance <= 0.012:
         votes["support_resistance"] = LONG
-    elif resistance > 0 and (resistance - close) / close <= 0.01:
+    elif resistance_distance <= 0.012:
         votes["support_resistance"] = SHORT
     else:
         votes["support_resistance"] = NEUTRAL
@@ -316,9 +343,76 @@ def build_votes(
         "entry_reference": close,
         "recent_support": support,
         "recent_resistance": resistance,
+        "support_distance_pct": support_distance * 100 if math.isfinite(support_distance) else float("nan"),
+        "resistance_distance_pct": resistance_distance * 100 if math.isfinite(resistance_distance) else float("nan"),
     }
     return votes, metrics
 
+
+
+def entry_quality_filters(
+    direction: str,
+    candles_5m: list[dict[str, float]],
+    candles_15m: list[dict[str, float]],
+    candles_1h: list[dict[str, float]],
+    atr_value: float,
+    support: float | None = None,
+    resistance: float | None = None,
+) -> tuple[bool, list[str], dict[str, float]]:
+    """Strict entry timing filters; these do not alter the 15-vote model."""
+    reasons: list[str] = []
+    details: dict[str, float] = {}
+
+    trend_1h = _trend_vote(candles_1h)
+    if len(candles_5m) < 22:
+        reasons.append("insufficient_5m_history")
+    else:
+        last, previous = candles_5m[-1], candles_5m[-2]
+        pattern_confirmation = _last_candle_vote(candles_5m) == direction
+        if direction == LONG:
+            breakout_confirmation = (
+                last["close"] > last["open"]
+                and last["close"] >= previous["close"]
+                and last["close"] >= previous["high"] * 0.999
+            )
+            at_structural_reversal = (
+                support is not None and 0 < support < last["close"]
+                and (last["close"] - support) / last["close"] <= 0.008
+                and pattern_confirmation
+            )
+        else:
+            breakout_confirmation = (
+                last["close"] < last["open"]
+                and last["close"] <= previous["close"]
+                and last["close"] <= previous["low"] * 1.001
+            )
+            at_structural_reversal = (
+                resistance is not None and resistance > last["close"]
+                and (resistance - last["close"]) / last["close"] <= 0.008
+                and pattern_confirmation
+            )
+        confirmed = breakout_confirmation or pattern_confirmation
+        if config.REQUIRE_5M_CONFIRMATION and not confirmed:
+            reasons.append("5m_price_action_not_confirmed")
+
+        avg_volume = sma([float(c["volume"]) for c in candles_5m[:-1]], 20)
+        volume_ratio = float(last["volume"]) / avg_volume if avg_volume and avg_volume > 0 else 0.0
+        details["volume_ratio"] = volume_ratio
+        if config.REQUIRE_VOLUME_CONFIRMATION and volume_ratio < config.MIN_5M_VOLUME_RATIO:
+            reasons.append("5m_volume_not_confirmed")
+        if config.REQUIRE_1H_TREND and trend_1h != direction and not at_structural_reversal:
+            reasons.append("1h_trend_mismatch")
+
+    closes_15m = [float(c["close"]) for c in candles_15m]
+    ema20 = ema(closes_15m, 20)
+    price = closes_15m[-1] if closes_15m else 0.0
+    extension = abs(price - ema20) / atr_value if ema20 is not None and atr_value > 0 else float("inf")
+    details["ema20_extension_atr"] = extension
+    if extension > config.MAX_EMA20_EXTENSION_ATR:
+        reasons.append("price_overextended_from_ema20")
+
+    details["trend_1h_match"] = 1.0 if trend_1h == direction else 0.0
+    return not reasons, reasons, details
 
 def calculate_consensus(votes: dict[str, str | None]) -> dict[str, float | str]:
     valid_weight = 0.0
@@ -362,25 +456,61 @@ def calculate_consensus(votes: dict[str, str | None]) -> dict[str, float | str]:
 
 def make_risk_levels(direction: str, entry: float, atr_value: float,
                      support: float, resistance: float) -> dict[str, float] | None:
-    if entry <= 0 or atr_value <= 0:
+    """Place the stop beyond a confirmed swing level with an ATR safety buffer.
+
+    A structurally distant stop is not squeezed closer: the setup is rejected
+    instead. Likewise, a nearby opposing swing that blocks TP1 makes the setup
+    invalid rather than producing an unrealistic target.
+    """
+    if entry <= 0 or atr_value <= 0 or not math.isfinite(atr_value):
         return None
-    min_distance = max(entry * 0.0035, atr_value * 1.5)
+
+    buffer = max(atr_value * config.STOP_STRUCTURE_BUFFER_ATR, entry * 0.0008)
+    min_distance = max(atr_value * config.MIN_STOP_ATR_MULT, entry * 0.0025)
+    max_distance = atr_value * config.MAX_STOP_ATR_MULT
+
     if direction == LONG:
-        swing_sl = support - atr_value * 0.25 if 0 < support < entry else entry - min_distance
-        stop = min(entry - min_distance, swing_sl)
+        structural_stop = support - buffer if 0 < support < entry else entry - min_distance
+        # Must sit below both the structural low and a minimum volatility buffer.
+        stop = min(structural_stop, entry - min_distance)
         risk = entry - stop
-        if risk <= 0:
+        if risk <= 0 or risk > max_distance:
             return None
-        return {"entry": entry, "sl": stop, "tp1": entry + risk,
-                "tp2": entry + 1.8 * risk, "tp3": entry + 2.6 * risk,
-                "risk_pct": risk / entry * 100.0}
+        if risk / entry * 100.0 > config.MAX_STOP_RISK_PCT:
+            return None
+        room = resistance - entry if resistance > entry else float("inf")
+        if room < risk * config.MIN_TP1_ROOM_R:
+            return None
+        return {
+            "entry": entry, "sl": stop,
+            "tp1": entry + risk, "tp2": entry + 1.8 * risk,
+            "tp3": entry + 2.6 * risk,
+            "risk_pct": risk / entry * 100.0,
+            "stop_atr": risk / atr_value,
+            "structure_level": support,
+            "opposing_level": resistance,
+            "tp1_room_r": room / risk if math.isfinite(room) else 999.0,
+        }
+
     if direction == SHORT:
-        swing_sl = resistance + atr_value * 0.25 if resistance > entry else entry + min_distance
-        stop = max(entry + min_distance, swing_sl)
+        structural_stop = resistance + buffer if resistance > entry else entry + min_distance
+        stop = max(structural_stop, entry + min_distance)
         risk = stop - entry
-        if risk <= 0:
+        if risk <= 0 or risk > max_distance:
             return None
-        return {"entry": entry, "sl": stop, "tp1": entry - risk,
-                "tp2": entry - 1.8 * risk, "tp3": entry - 2.6 * risk,
-                "risk_pct": risk / entry * 100.0}
+        if risk / entry * 100.0 > config.MAX_STOP_RISK_PCT:
+            return None
+        room = entry - support if 0 < support < entry else float("inf")
+        if room < risk * config.MIN_TP1_ROOM_R:
+            return None
+        return {
+            "entry": entry, "sl": stop,
+            "tp1": entry - risk, "tp2": entry - 1.8 * risk,
+            "tp3": entry - 2.6 * risk,
+            "risk_pct": risk / entry * 100.0,
+            "stop_atr": risk / atr_value,
+            "structure_level": resistance,
+            "opposing_level": support,
+            "tp1_room_r": room / risk if math.isfinite(room) else 999.0,
+        }
     return None
