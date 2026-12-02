@@ -162,7 +162,7 @@ def _score_direction(
     if level is None:
         return None
     distance_atr = abs(price - level) / atr_value
-    if distance_atr > 1.60:
+    if distance_atr > 1.35:
         return None
 
     # 25 points for a close reaction area, plus 10 for repeated retests.
@@ -307,7 +307,7 @@ def _score_prebreakout(
         return None
     distance_atr = abs(price - level) / atr_value
     # Focus on symbols approaching a level, not those already far beyond it.
-    if distance_atr > 1.05:
+    if distance_atr > 0.85:
         return None
 
     trend_15m = _trend_match(candles_15m, direction)
