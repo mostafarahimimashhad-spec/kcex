@@ -39,8 +39,9 @@ class ProjectSmokeTests(unittest.TestCase):
         expected = (
             'MONITOR_INTERVAL_SECONDS: "60"',
             'SCAN_INTERVAL_SECONDS: "1800"',
-            'MIN_SIGNAL_QUALITY_SCORE: "82"',
-            'MAX_SIGNALS_PER_SCAN: "1"',
+            'MAX_SIGNALS_PER_SCAN: "4"',
+            'MAX_DISCOVERY_ALERTS_PER_SCAN: "0"',
+            'MIN_COMPOSITE_COVERAGE_PCT: "70"',
             'MIN_24H_TURNOVER_USDT: "1000000"',
             'EXTERNAL_FLOW_ENABLED: "true"',
         )
@@ -49,6 +50,7 @@ class ProjectSmokeTests(unittest.TestCase):
                 self.assertIn(setting, compose)
         self.assertIn('MONITOR_INTERVAL_SECONDS", 60', config)
         self.assertIn('SCAN_INTERVAL_SECONDS", 1800', config)
+        self.assertIn('MAX_SIGNALS_PER_SCAN", 4', config)
         self.assertIn('python -m unittest discover -s tests -v', workflow)
         self.assertNotIn('cron:', workflow)
 

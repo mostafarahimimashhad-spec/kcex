@@ -87,6 +87,8 @@ class ScanIntegrationTests(unittest.TestCase):
         self.assertTrue(all(isinstance(message, str) for message in sent))
         self.assertTrue(all(len(message) <= 4096 for message in sent))
         self.assertIn("سیگنال مستقل موتور اصلی", sent[0])
+        self.assertIn("رأی نهایی همه بخش‌ها", sent[0])
+        self.assertIn("بخش‌های رأی‌دهنده", sent[0])
         self.assertTrue(all(record.get("source") == "CONSENSUS" for record in state["tracked_signals"]))
         self.assertTrue(all("entry" not in watch and "stop" not in watch for watch in state["radar_watchlist"].values()))
 
