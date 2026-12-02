@@ -1,1 +1,1 @@
-Pillow>=10.3.0,<13
+# No third-party Python packages are required.
