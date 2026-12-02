@@ -1,4 +1,4 @@
-"""Track sent KCEX signal levels using completed 5-minute candles.
+"""Track sent KCEX signal levels using live ticker prices and completed 5-minute candles.
 
 This module is observational only: it never places, modifies, or closes orders.
 It reports when market candles touch the signal's stop/targets. The reported
@@ -7,6 +7,7 @@ levels are not proof of an executed position or realized P&L.
 
 from __future__ import annotations
 
+import math
 import time
 from typing import Any, Callable
 
@@ -168,6 +169,80 @@ def _reversal_confirmed(
         and float(current["close"]) > float(previous["high"])
     )
 
+def advance_live_price(
+    record: dict[str, Any], price: float, checked_at: float | None = None
+) -> list[dict[str, Any]]:
+    """Check current exchange last-price once per monitor cycle.
+
+    This is a live snapshot, not proof of a fill. It can trigger an immediate
+    stop/target alert between completed 5-minute candles.
+    """
+    if record.get("status") != "OPEN":
+        return []
+    try:
+        current = float(price)
+    except (TypeError, ValueError):
+        return []
+    if not math.isfinite(current) or current <= 0:
+        return []
+
+    now = float(checked_at if checked_at is not None else time.time())
+    record["last_live_price"] = current
+    record["last_live_check_at"] = now
+    record["last_activity_at"] = now
+
+    if now - float(record.get("created_at", now)) > MAX_TRACKING_AGE_SECONDS:
+        record["status"] = "EXPIRED"
+        record["closed_at"] = now
+        return [{"kind": "EXPIRED", "candle_time": int(now), "high": 0.0, "low": 0.0}]
+
+    direction = str(record.get("direction", "")).upper()
+    stop = float(record["stop"])
+    stop_hit = current <= stop if direction == "LONG" else current >= stop
+    if stop_hit:
+        previous_targets = list(record.get("targets_hit", []))
+        record["status"] = "STOP"
+        record["closed_at"] = now
+        return [{
+            "kind": "STOP", "candle_time": int(now), "high": current,
+            "low": current, "price": current, "source": "LIVE_TICKER",
+            "stop": stop, "previous_targets": previous_targets,
+        }]
+
+    already = set(record.get("targets_hit", []))
+    newly_hit: list[str] = []
+    for name in ("TP1", "TP2", "TP3"):
+        if name in already or name not in record.get("targets", {}):
+            continue
+        target = float(record["targets"][name])
+        reached = current >= target if direction == "LONG" else current <= target
+        if reached:
+            newly_hit.append(name)
+
+    if not newly_hit:
+        return []
+
+    record.setdefault("targets_hit", []).extend(newly_hit)
+    all_hit = set(record.get("targets_hit", []))
+    configured = set(record.get("targets", {}))
+    event = {
+        "candle_time": int(now), "high": current, "low": current,
+        "price": current, "source": "LIVE_TICKER", "targets": newly_hit,
+        "all_targets_hit": list(record.get("targets_hit", [])),
+    }
+    if configured and configured.issubset(all_hit):
+        final_target = max(
+            (int(name[2:]) for name in configured if name.startswith("TP") and name[2:].isdigit()),
+            default=0,
+        )
+        record["status"] = f"TP{final_target}" if final_target else "COMPLETED"
+        record["closed_at"] = now
+        event["kind"] = "COMPLETED"
+    else:
+        event["kind"] = "TARGET"
+    return [event]
+
+
 def advance_tracking_record(
     record: dict[str, Any], candles: list[dict[str, float]]
 ) -> list[dict[str, Any]]:
@@ -259,17 +334,25 @@ def advance_tracking_record(
                 all_targets_hit=list(record["targets_hit"]),
             ))
 
-        if not record.get("reversal_warning_sent", False):
+        if not record.get("invalidation_sent", False):
             if _reversal_confirmed(record, candles, candle_index):
-                record["reversal_warning_sent"] = True
+                record["invalidation_sent"] = True
+                record["reversal_warning_sent"] = True  # legacy compatibility
+                record["status"] = "INVALIDATED"
+                record["closed_at"] = candle_time + CANDLE_SECONDS
                 events.append(_event(
-                    record, "REVERSAL_WARNING", candle,
-                    recommendation="CONSIDER_MANUAL_CLOSE",
+                    record, "INVALIDATED", candle,
+                    recommendation="EXIT_MANUALLY",
+                    reason="two_closed_5m_closes_against_ema20_and_structure_break",
+                    previous_targets=list(record.get("targets_hit", [])),
                 ))
+                cursor = candle_time
+                break
 
         cursor = candle_time
 
     record["last_checked_candle_time"] = cursor
+    record["last_activity_at"] = now
     return events
 
 
@@ -319,11 +402,18 @@ def format_tracking_event(record: dict[str, Any], event: dict[str, Any]) -> str:
     elif kind == "COMPLETED":
         title = "🏁 <b>تمام اهداف سناریو لمس شدند</b>"
         detail = [f"اهداف ثبت‌شده: <b>{'، '.join(event.get('all_targets_hit', []))}</b>"]
+    elif kind == "INVALIDATED":
+        title = "🚨 <b>سیگنال باطل شد — پیشنهاد خروج</b>"
+        detail = [
+            "دو کندل بسته‌شده ۵ دقیقه‌ای خلاف جهت معامله، عبور از EMA20 و شکست ساختار کوتاه‌مدت را تأیید کرده‌اند.",
+            "🔴 <b>پیشنهاد ربات: از معامله خارج شوید.</b>",
+            "این هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.",
+        ]
     elif kind == "REVERSAL_WARNING":
         title = "🔄 <b>هشدار برگشت ساختار بازار</b>"
         detail = [
-            "دو کندل بسته‌شده ۵ دقیقه‌ای خلاف جهت معامله، EMA20 و شکست ساختار کوتاه‌مدت را تأیید کرده‌اند.",
-            "پیشنهاد: بستن دستی معامله یا کاهش ریسک را بررسی کن؛ ربات هیچ سفارشی اجرا نمی‌کند.",
+            "شرایط برگشت بازار مشاهده شده است.",
+            "برای این هشدار، خروج خودکار یا اجرای سفارش انجام نمی‌شود.",
         ]
     elif kind == "DATA_GAP":
         title = "⚠️ <b>وقفه در داده‌های پیگیری</b>"
@@ -344,7 +434,9 @@ def format_tracking_event(record: dict[str, Any], event: dict[str, Any]) -> str:
     else:
         detail.append("این گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.")
 
-    if kind not in {"EXPIRED", "DATA_GAP"}:
+    if event.get("source") == "LIVE_TICKER" and event.get("price") is not None:
+        detail.append(f"قیمت لحظه‌ای مشاهده‌شده: <code>{price(float(event['price']))}</code>")
+    elif kind not in {"EXPIRED", "DATA_GAP"}:
         detail.append(f"بازه کندل ۵ دقیقه‌ای: کف <code>{price(low)}</code> تا سقف <code>{price(high)}</code>")
     return "\n".join([*base[:3], title, *base[3:], *detail, "━━━━━━━━━━━━━━━━━━━━━━"])
 
@@ -355,11 +447,14 @@ def monitor_tracked_signals(
     contracts: dict[str, dict[str, Any]],
     send_message: Callable[[str], None],
 ) -> tuple[int, int]:
-    """Update actual consensus-signal trackers from completed 5m candles.
+    """Monitor live prices every worker cycle and structure on each new 5m close.
 
-    Radar ideas are maintained in state_manager.radar_watchlist and are never
-    represented as hypothetical positions in this tracker.
+    Consensus signals only are treated as tracked trades. Current ticker prices
+    allow SL/TP notifications between 5-minute candle closes; closed 5m candles
+    validate structural invalidation. Radar watch ideas are excluded.
     """
+    from kcex_client import normalize_ticker
+
     records = state.setdefault("tracked_signals", [])
     tracked_sources = {"CONSENSUS"}
     open_records = [
@@ -369,18 +464,51 @@ def monitor_tracked_signals(
         and item.get("symbol")
     ]
     open_symbols = sorted({str(item["symbol"]) for item in open_records})
-    candles_by_symbol: dict[str, list[dict[str, float]]] = {}
     errors = 0
+    event_count = 0
+    now = time.time()
 
-    for symbol in open_symbols:
+    # One public ticker request supplies current last prices for every open symbol.
+    prices: dict[str, float] = {}
+    if open_symbols and hasattr(client, "get_tickers"):
+        try:
+            for raw in client.get_tickers():
+                item = normalize_ticker(raw)
+                if item and item.get("last_price") is not None:
+                    prices[item["symbol"]] = float(item["last_price"])
+        except Exception as exc:
+            errors += 1
+            print(f"TRACKER TICKER ERROR | {type(exc).__name__}: {exc}")
+
+    # First process real-time snapshots. A current price beyond SL/TP is alerted
+    # without waiting for the next 5-minute candle to close.
+    for record in open_records:
+        symbol = str(record.get("symbol"))
+        current = prices.get(symbol)
+        if current is None:
+            continue
+        for event in advance_live_price(record, current, now):
+            record.setdefault("pending_events", []).append({
+                "event": event,
+                "message": format_tracking_event(record, event),
+            })
+            event_count += 1
+
+    # Only download 5m candles when a new one is expected to be closed.
+    candles_by_symbol: dict[str, list[dict[str, float]]] = {}
+    expected_by_symbol: dict[str, int] = {}
+    active_after_live = [item for item in open_records if item.get("status") == "OPEN"]
+    for record in active_after_live:
+        symbol = str(record.get("symbol"))
+        cursor = int(record.get("last_checked_candle_time", 0))
+        first = int(record.get("first_candle_time", cursor + CANDLE_SECONDS))
+        expected_next = max(first, cursor + CANDLE_SECONDS)
+        if now < expected_next + CANDLE_SECONDS:
+            continue
         contract = contracts.get(symbol)
-        stored_symbol = next(
-            (str(item.get("api_symbol")) for item in open_records
-             if item.get("symbol") == symbol and item.get("api_symbol")),
-            symbol,
-        )
-        # Use the stored exchange symbol if the contract is absent from the current inventory.
+        stored_symbol = str(record.get("api_symbol") or symbol)
         api_symbol = str((contract or {}).get("_api_symbol", stored_symbol))
+        expected_by_symbol[symbol] = expected_next
         try:
             candles_by_symbol[symbol] = client.get_klines(
                 api_symbol, "Min5", max(80, int(config.KLINE_LIMIT))
@@ -388,12 +516,11 @@ def monitor_tracked_signals(
             time.sleep(config.REQUEST_DELAY_SECONDS)
         except Exception as exc:
             errors += 1
-            print(f"TRACKER ERROR | {symbol}: {type(exc).__name__}: {exc}")
+            print(f"TRACKER KLINE ERROR | {symbol}: {type(exc).__name__}: {exc}")
 
-    event_count = 0
-    for record in open_records:
+    for record in active_after_live:
         candles = candles_by_symbol.get(str(record.get("symbol")))
-        if not candles:
+        if not candles or record.get("status") != "OPEN":
             continue
         found = advance_tracking_record(record, candles)
         for event in found:
@@ -403,7 +530,7 @@ def monitor_tracked_signals(
             })
             event_count += 1
 
-    # Retry queued Telegram messages for both signal types.
+    # Retry queued Telegram notifications. Pending events survive process restarts.
     for record in records:
         source = str(record.get("source", "CONSENSUS")).upper()
         if source not in tracked_sources:
@@ -413,6 +540,7 @@ def monitor_tracked_signals(
             try:
                 send_message(str(item["message"]))
                 pending.remove(item)
+                record["last_activity_at"] = time.time()
                 print(
                     f"TRACKER NOTIFICATION SENT | {record.get('symbol')} "
                     f"{record.get('direction')} source={source} "
@@ -429,6 +557,7 @@ def monitor_tracked_signals(
     if event_count or any(item.get("pending_events") for item in records):
         print(
             f"TRACKER UPDATE | new_events={event_count} "
-            f"open={sum(r.get('status') == 'OPEN' for r in records)}"
+            f"open={sum(r.get('status') == 'OPEN' for r in records)} "
+            f"live_prices={len(prices)}"
         )
     return event_count, errors

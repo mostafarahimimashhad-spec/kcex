@@ -417,6 +417,72 @@ def entry_quality_filters(
     details["trend_1h_match"] = 1.0 if trend_1h == direction else 0.0
     return not reasons, reasons, details
 
+
+def score_signal_quality(
+    direction: str,
+    base_consensus: dict[str, Any],
+    professional: dict[str, Any],
+    decision: dict[str, Any],
+    entry_details: dict[str, float],
+    risk: dict[str, Any],
+) -> tuple[float, dict[str, float]]:
+    """Rank a qualified setup using independent evidence families.
+
+    This is a selection score, not a probability of profit. Missing optional
+    feeds receive a neutral contribution and never fabricate confirmation.
+    """
+    long_pct = float(base_consensus.get("long_pct", 0.0) or 0.0)
+    short_pct = float(base_consensus.get("short_pct", 0.0) or 0.0)
+    base_strength = long_pct if direction == LONG else short_pct
+    base_coverage = max(0.0, min(100.0, float(base_consensus.get("coverage_pct", 0.0) or 0.0)))
+    confidence = max(0.0, min(100.0, float(decision.get("confidence", 50.0) or 50.0)))
+    pro_coverage = max(0.0, min(100.0, float(professional.get("coverage_pct", 0.0) or 0.0)))
+
+    pro_direction = str(professional.get("direction", NEUTRAL))
+    pro_alignment = 100.0 if pro_direction == direction else 0.0 if pro_direction in (LONG, SHORT) else 50.0
+
+    groups = professional.get("groups", {}) or {}
+    group_scores: list[float] = []
+    sign = 1.0 if direction == LONG else -1.0
+    for group in groups.values():
+        if not isinstance(group, dict) or not group.get("available"):
+            continue
+        confidence_value = float(group.get("confidence", 0.0) or 0.0)
+        if confidence_value <= 0.05:
+            continue
+        bias = max(-1.0, min(1.0, float(group.get("bias", 0.0) or 0.0))) * sign
+        group_scores.append(100.0 if bias >= 0.20 else 0.0 if bias <= -0.20 else 50.0)
+    group_confluence = sum(group_scores) / len(group_scores) if group_scores else 50.0
+
+    trend_match = 100.0 if float(entry_details.get("trend_1h_match", 0.0) or 0.0) >= 0.5 else 50.0
+    volume_ratio = max(0.0, float(entry_details.get("volume_ratio", 1.0) or 0.0))
+    volume_score = min(100.0, volume_ratio / 1.50 * 100.0)
+    room_r = float(risk.get("tp1_room_r", 1.0) or 1.0)
+    room_score = min(100.0, max(0.0, room_r / 1.50 * 100.0))
+
+    score = (
+        confidence * 0.20
+        + base_strength * 0.15
+        + base_coverage * 0.10
+        + min(100.0, pro_coverage / 60.0 * 100.0) * 0.10
+        + pro_alignment * 0.15
+        + group_confluence * 0.15
+        + trend_match * 0.05
+        + volume_score * 0.05
+        + room_score * 0.05
+    )
+    if bool(decision.get("disagreement")):
+        score -= 8.0
+    score = max(0.0, min(100.0, score))
+    details = {
+        "quality_score": score, "base_strength": base_strength,
+        "base_coverage": base_coverage, "professional_coverage": pro_coverage,
+        "professional_alignment": pro_alignment,
+        "group_confluence": group_confluence, "trend_match": trend_match,
+        "volume_score": volume_score, "tp1_room_score": room_score,
+    }
+    return score, details
+
 def calculate_consensus(votes: dict[str, str | None]) -> dict[str, float | str]:
     valid_weight = 0.0
     long_weight = 0.0

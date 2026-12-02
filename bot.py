@@ -11,7 +11,7 @@ from typing import Any
 import config
 from analysis_engine import (
     LONG, SHORT, NEUTRAL,
-    build_votes, calculate_consensus, make_risk_levels, entry_quality_filters,
+    build_votes, calculate_consensus, make_risk_levels, entry_quality_filters, score_signal_quality,
 )
 from kcex_client import (
     KcexAPIError, KcexClient, normalize_symbol, normalize_ticker,
@@ -27,9 +27,7 @@ from discovery_engine import (
 from professional_engine import analyze_professional, blend_decision
 from external_flow import BinanceFuturesMarketData, build_kcex_flow_snapshot
 from telegram_sender import send_message
-from trade_tracker import (
-    create_tracking_record, register_tracking_record, monitor_tracked_signals,
-)
+from trade_tracker import create_tracking_record, register_tracking_record
 
 
 def contract_symbol(contract: dict[str, Any]) -> str:
@@ -249,7 +247,8 @@ def build_signal_message(
         radar_label,
         "",
         "<b>🧠 تصمیم چندعاملی</b>",
-        f"امتیاز فنی ترکیبی: <b>{confidence:.1f}/100</b>  ·  پوشش موتور حرفه‌ای: <b>{pro_coverage:.0f}%</b>",
+        f"امتیاز فنی ترکیبی: <b>{confidence:.1f}/100</b>  ·  کیفیت انتخاب: <b>{float(metrics.get('quality_score', 0.0)):.1f}/100</b>",
+        f"پوشش موتور حرفه‌ای: <b>{pro_coverage:.0f}%</b>",
         f"اجماع پایه: خرید <b>{consensus['long_pct']:.1f}%</b> | فروش <b>{consensus['short_pct']:.1f}%</b> | پوشش <b>{base_coverage:.0f}%</b>",
         f"رژیم بازار: <b>{'رونددار' if regime == 'TREND' else 'رنج/گذار'}</b>  ·  Order Flow: <b>{flow_sources}</b>",
         " | ".join(group_lines),
@@ -379,13 +378,6 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         old = tickers_by_symbol.get(normalized["symbol"])
         if old is None or (normalized.get("timestamp") or 0) >= (old.get("timestamp") or 0):
             tickers_by_symbol[normalized["symbol"]] = normalized
-
-    tracker_events, tracker_errors = monitor_tracked_signals(client, state, contracts, send_message)
-    if tracker_events or tracker_errors:
-        print(
-            f"TRACKER SUMMARY | events={tracker_events} errors={tracker_errors} "
-            f"open_consensus={sum(item.get('status') == 'OPEN' and item.get('source', 'CONSENSUS') == 'CONSENSUS' for item in state.get('tracked_signals', []))}"
-        )
 
     stats = {
         "contracts_active_usdt": len(contracts), "ticker_matched": 0,
@@ -596,6 +588,19 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             if not risk or risk["risk_pct"] > config.MAX_STOP_RISK_PCT:
                 stats["risk_rejected"] += 1
                 continue
+
+            quality_score, quality_components = score_signal_quality(
+                direction, base_consensus, professional, decision, metrics, risk
+            )
+            metrics.update(quality_components)
+            if quality_score < config.MIN_SIGNAL_QUALITY_SCORE:
+                stats["quality_rejected"] += 1
+                print(
+                    f"ELITE FILTER REJECTED | {symbol} {direction} "
+                    f"quality={quality_score:.1f}/{config.MIN_SIGNAL_QUALITY_SCORE:.1f} "
+                    f"components={quality_components}"
+                )
+                continue
             if signal_is_on_cooldown(state, symbol, direction):
                 stats["cooldown_suppressed"] += 1
                 continue
@@ -608,13 +613,14 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 "consensus": base_consensus, "votes": votes, "metrics": metrics,
                 "risk": risk, "oi_change": oi_change, "priority": priority_text,
                 "professional": professional, "decision": decision,
-                "api_symbol": api_symbol,
+                "quality_score": quality_score, "api_symbol": api_symbol,
             })
             stats["signals_found"] += 1
             print(
                 f"SIGNAL CANDIDATE | {symbol} {direction} "
                 f"composite={decision['confidence']:.1f}/100 "
-                f"base={base_strength:.1f}% pro_coverage={professional.get('coverage_pct', 0):.0f}%"
+                f"base={base_strength:.1f}% pro_coverage={professional.get('coverage_pct', 0):.0f}% "
+                f"quality={quality_score:.1f}/100"
             )
         except Exception as exc:
             stats["errors"] += 1
@@ -639,11 +645,22 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
 
     # A same-direction radar watch is consumed only after the actual Telegram
     # signal succeeds. Opposite-direction radar watches are cancelled then.
+    signal_candidates.sort(
+        key=lambda item: (
+            float(item.get("quality_score", 0.0)),
+            float(item["decision"].get("confidence", 0.0)),
+            float(item["ticker"].get("turnover_usdt") or 0.0),
+        ),
+        reverse=True,
+    )
     signals_to_send = signal_candidates
     if config.MAX_SIGNALS_PER_SCAN > 0:
         signals_to_send = signal_candidates[:config.MAX_SIGNALS_PER_SCAN]
         if len(signal_candidates) > len(signals_to_send):
-            print(f"TELEGRAM CAP | qualified signals not sent={len(signal_candidates) - len(signals_to_send)}")
+            print(
+                f"ELITE FILTER CAP | best_sent={len(signals_to_send)} "
+                f"qualified_held_back={len(signal_candidates) - len(signals_to_send)}"
+            )
 
     sent = 0
     for item in signals_to_send:
