@@ -32,10 +32,10 @@ class ProjectSmokeTests(unittest.TestCase):
     def test_workflow_uses_balanced_signal_thresholds(self):
         workflow = (ROOT / ".github/workflows/main.yml").read_text(encoding="utf-8")
         expected = (
-            'MIN_CONSENSUS_PCT: "78"',
-            'MIN_VOTE_COVERAGE_PCT: "65"',
+            'MIN_CONSENSUS_PCT: "74"',
+            'MIN_VOTE_COVERAGE_PCT: "58"',
             'MIN_5M_VOLUME_RATIO: "1.05"',
-            'MAX_EMA20_EXTENSION_ATR: "2.20"',
+            'MAX_EMA20_EXTENSION_ATR: "3.00"',
             'REQUIRE_1H_TREND: "false"',
             'REQUIRE_VOLUME_CONFIRMATION: "false"',
         )
@@ -44,6 +44,22 @@ class ProjectSmokeTests(unittest.TestCase):
                 self.assertIn(setting, workflow)
         self.assertNotIn('MIN_CONSENSUS_PCT: "83"', workflow)
         self.assertNotIn('MIN_VOTE_COVERAGE_PCT: "80"', workflow)
+
+    def test_workflow_uses_strict_radar_thresholds(self):
+        workflow = (ROOT / ".github/workflows/main.yml").read_text(encoding="utf-8")
+        expected = (
+            'DISCOVERY_MIN_SCORE: "76"',
+            'DISCOVERY_BREAKOUT_MIN_SCORE: "82"',
+            'DISCOVERY_MIN_CONFIRMATIONS: "4"',
+            'DISCOVERY_COOLDOWN_MINUTES: "120"',
+            'MAX_DISCOVERY_ALERTS_PER_SCAN: "4"',
+        )
+        for setting in expected:
+            with self.subTest(setting=setting):
+                self.assertIn(setting, workflow)
+        self.assertNotIn('DISCOVERY_MIN_SCORE: "65"', workflow)
+        self.assertNotIn('DISCOVERY_BREAKOUT_MIN_SCORE: "70"', workflow)
+        self.assertNotIn('DISCOVERY_MIN_CONFIRMATIONS: "2"', workflow)
 
 
 if __name__ == "__main__":
