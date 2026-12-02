@@ -12,7 +12,7 @@ import config
 from analysis_engine import (
     LONG, SHORT, NEUTRAL,
     build_votes, calculate_consensus, make_risk_levels, entry_quality_filters, score_signal_quality,
-    indicator_vote_gate, professional_confluence_gate,
+    calculate_master_vote_consensus, indicator_vote_gate, professional_confluence_gate,
 )
 from kcex_client import (
     KcexAPIError, KcexClient, normalize_symbol, normalize_ticker,
@@ -168,10 +168,12 @@ def build_signal_message(
     professional: dict[str, Any] | None = None,
     decision: dict[str, Any] | None = None,
     radar_confirmed: bool = False,
+    master_vote: dict[str, Any] | None = None,
 ) -> str:
     """Compose a concise actual-signal card with multi-factor context."""
     professional = professional or {}
     decision = decision or {}
+    master_vote = master_vote or {}
     direction = str(decision.get("direction") or consensus["direction"])
     is_long = direction == LONG
     direction_emoji = "🟢" if is_long else "🔴"
@@ -251,10 +253,18 @@ def build_signal_message(
         f"امتیاز فنی ترکیبی: <b>{confidence:.1f}/100</b>  ·  کیفیت انتخاب: <b>{float(metrics.get('quality_score', 0.0)):.1f}/100</b>",
         f"پوشش موتور حرفه‌ای: <b>{pro_coverage:.0f}%</b>",
         f"اجماع پایه: خرید <b>{consensus['long_pct']:.1f}%</b> | فروش <b>{consensus['short_pct']:.1f}%</b> | پوشش <b>{base_coverage:.0f}%</b>",
+        f"<b>🗳 رأی نهایی همه بخش‌ها: {float(master_vote.get('consensus_pct', 0.0)):.1f}% {direction}</b> · حد لازم {float(master_vote.get('threshold_pct', config.MIN_CONSENSUS_PCT)):.0f}% · پوشش داده {float(master_vote.get('coverage_pct', 0.0)):.1f}%",
+        f"LONG <b>{float(master_vote.get('long_pct', 0.0)):.1f}%</b> | SHORT <b>{float(master_vote.get('short_pct', 0.0)):.1f}%</b> | خنثی <b>{float(master_vote.get('neutral_pct', 0.0)):.1f}%</b>",
         f"رأی اندیکاتورها: تأیید هم‌جهت <b>{float(metrics.get('indicator_support_pct', 0.0)):.1f}%</b> · توافق رأی‌های جهت‌دار <b>{float(metrics.get('indicator_agreement_pct', 0.0)):.1f}%</b>",
         f"اندیکاتورهای موافق/مخالف: <b>{int(metrics.get('supporting_indicator_votes', 0))}</b> / <b>{int(metrics.get('opposing_indicator_votes', 0))}</b> · هم‌جهتی گروه حرفه‌ای <b>{float(metrics.get('professional_group_alignment_pct', 0.0)):.1f}%</b>",
         f"رژیم بازار: <b>{'رونددار' if regime == 'TREND' else 'رنج/گذار'}</b>  ·  Order Flow: <b>{flow_sources}</b>",
         " | ".join(group_lines),
+        "بخش‌های رأی‌دهنده: " + " | ".join(
+            f"{item.get('label', key)} {item.get('vote', 'UNAVAILABLE')} "
+            f"({float(item.get('effective_weight', 0.0)):.1f}وزن)"
+            for key, item in (master_vote.get("sections", {}) or {}).items()
+            if float(item.get("effective_weight", 0.0)) > 0
+        ),
         "",
         "<b>🎯 نقشه معامله</b>",
         f"ورود مرجع │ <code>{fmt_price(entry)}</code>",
@@ -312,6 +322,7 @@ def build_discovery_message(setup: dict[str, Any]) -> str:
         f"{icon} <b>KCEX | {label}</b>",
         f"💠 نماد: <b>{setup.get('symbol', 'N/A')}</b>  |  جهت زیرنظرگیری: <b>{direction}</b>",
         f"🏅 امتیاز فنی رادار: <b>{float(setup.get('score', 0.0)):.1f}/100</b>",
+        f"🗳 اجماع رأی همه بخش‌ها: <b>{float(setup.get('composite_consensus_pct', 0.0)):.1f}%</b>",
         "",
         "<b>📊 وضعیت بازار</b>",
         f"قیمت آخرین کندل ۱۵m: <code>{fmt_price(float(price))}</code>" if isinstance(price, (int, float)) else "قیمت: ناموجود",
@@ -389,7 +400,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         "consensus_rejected": 0, "coverage_rejected": 0,
         "volatility_rejected": 0, "risk_rejected": 0,
         "quality_rejected": 0, "indicator_rejected": 0,
-        "professional_rejected": 0, "cooldown_suppressed": 0,
+        "professional_rejected": 0, "composite_rejected": 0, "cooldown_suppressed": 0,
         "signals_found": 0, "errors": 0, "native_flow_symbols": 0,
         "external_flow_symbols": 0,
     }
@@ -442,6 +453,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
 
     signal_candidates: list[dict[str, Any]] = []
     radar_setups_all: list[dict[str, Any]] = []
+    passed_master_votes: dict[tuple[str, str], dict[str, Any]] = {}
     for _priority, _turnover, _abs_change, symbol, ticker, contract in candidates:
         try:
             api_symbol = str(contract["_api_symbol"])
@@ -545,39 +557,47 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             if base_consensus["coverage_pct"] < minimum_base_coverage:
                 stats["coverage_rejected"] += 1
                 continue
-            direction = str(decision.get("direction", NEUTRAL))
-            indicator_ok, indicator_reasons, indicator_details = indicator_vote_gate(direction, votes)
-            if not indicator_ok:
-                stats["indicator_rejected"] += 1
+
+            # One weighted ballot now governs every signal path. Each section
+            # contributes its real LONG/SHORT/neutral share; unavailable feeds
+            # reduce coverage and never become synthetic votes.
+            master_vote = calculate_master_vote_consensus(votes, professional)
+            direction = str(master_vote.get("direction", NEUTRAL))
+            if not master_vote.get("passed"):
+                stats["composite_rejected"] += 1
                 print(
-                    f"INDICATOR VOTE GATE REJECTED | {symbol} {direction} "
-                    f"reasons={','.join(indicator_reasons)} details={indicator_details}"
+                    f"MASTER VOTE REJECTED | {symbol} direction={direction} "
+                    f"long={master_vote.get('long_pct', 0.0):.1f}% "
+                    f"short={master_vote.get('short_pct', 0.0):.1f}% "
+                    f"neutral={master_vote.get('neutral_pct', 0.0):.1f}% "
+                    f"coverage={master_vote.get('coverage_pct', 0.0):.1f}% "
+                    f"required={master_vote.get('threshold_pct', config.MIN_CONSENSUS_PCT):.1f}%"
                 )
                 continue
-            professional_ok, professional_reasons, professional_details = professional_confluence_gate(
-                direction, professional
+            if direction not in (LONG, SHORT):
+                stats["consensus_rejected"] += 1
+                continue
+
+            # Master weighted votes decide direction. Keep the blended engine's
+            # technical confidence as a descriptive/ranking field only.
+            decision = dict(decision)
+            blended_direction = str(decision.get("direction", NEUTRAL))
+            decision["direction"] = direction
+            decision["master_consensus_pct"] = float(master_vote.get("consensus_pct", 0.0))
+            decision["master_coverage_pct"] = float(master_vote.get("coverage_pct", 0.0))
+            decision["disagreement"] = bool(decision.get("disagreement")) or (
+                blended_direction in (LONG, SHORT) and blended_direction != direction
             )
-            if not professional_ok:
-                stats["professional_rejected"] += 1
-                print(
-                    f"PROFESSIONAL CONFLUENCE REJECTED | {symbol} {direction} "
-                    f"reasons={','.join(professional_reasons)} details={professional_details}"
-                )
-                continue
+            passed_master_votes[(symbol, direction)] = master_vote
+
+            # Preserve familiar diagnostic fields in the signal card; these
+            # diagnostics no longer act as separate competing signal gates.
+            _, _, indicator_details = indicator_vote_gate(direction, votes)
+            _, _, professional_details = professional_confluence_gate(direction, professional)
             metrics.update(indicator_details)
             metrics.update(professional_details)
-            base_strength = max(float(base_consensus["long_pct"]), float(base_consensus["short_pct"]))
-            # A weaker legacy score is acceptable when the independent
-            # professional families supply enough additional evidence.
-            if (
-                base_strength < config.MIN_CONSENSUS_PCT
-                and float(professional.get("coverage_pct", 0.0)) < max(config.PRO_MIN_COVERAGE_PCT, 40.0)
-            ):
-                stats["consensus_rejected"] += 1
-                continue
-            if direction not in (LONG, SHORT) or float(decision.get("confidence", 50.0)) < config.MIN_FINAL_CONFIDENCE_PCT:
-                stats["consensus_rejected"] += 1
-                continue
+            metrics["master_consensus_pct"] = float(master_vote.get("consensus_pct", 0.0))
+            metrics["master_coverage_pct"] = float(master_vote.get("coverage_pct", 0.0))
 
             # Blend structural levels from the legacy pivot engine and the
             # new SMC swing engine; choose the nearest valid levels around price.
@@ -617,14 +637,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 direction, base_consensus, professional, decision, metrics, risk
             )
             metrics.update(quality_components)
-            if quality_score < config.MIN_SIGNAL_QUALITY_SCORE:
-                stats["quality_rejected"] += 1
-                print(
-                    f"ELITE FILTER REJECTED | {symbol} {direction} "
-                    f"quality={quality_score:.1f}/{config.MIN_SIGNAL_QUALITY_SCORE:.1f} "
-                    f"components={quality_components}"
-                )
-                continue
+            # Quality is retained for ranking; the single 80% master ballot is the vote gate.
             if signal_is_on_cooldown(state, symbol, direction):
                 stats["cooldown_suppressed"] += 1
                 continue
@@ -638,12 +651,14 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 "risk": risk, "oi_change": oi_change, "priority": priority_text,
                 "professional": professional, "decision": decision,
                 "quality_score": quality_score, "api_symbol": api_symbol,
+                "master_vote": master_vote,
             })
             stats["signals_found"] += 1
             print(
                 f"SIGNAL CANDIDATE | {symbol} {direction} "
                 f"composite={decision['confidence']:.1f}/100 "
-                f"base={base_strength:.1f}% pro_coverage={professional.get('coverage_pct', 0):.0f}% "
+                f"master_votes={master_vote.get('consensus_pct', 0.0):.1f}% "
+                f"pro_coverage={professional.get('coverage_pct', 0):.0f}% "
                 f"quality={quality_score:.1f}/100"
             )
         except Exception as exc:
@@ -653,38 +668,62 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             time.sleep(config.REQUEST_DELAY_SECONDS)
 
     # Deduplicate radar ideas and persist them as non-trading watchlist entries.
-    best_by_symbol: dict[str, dict[str, Any]] = {}
+    best_by_symbol: dict[tuple[str, str], dict[str, Any]] = {}
     for setup in radar_setups_all:
-        old = best_by_symbol.get(setup["symbol"])
+        setup_key = (str(setup.get("symbol", "")), str(setup.get("direction", "")))
+        old = best_by_symbol.get(setup_key)
         if old is None or float(setup.get("score", 0.0)) > float(old.get("score", 0.0)):
-            best_by_symbol[setup["symbol"]] = setup
-    radar_setups = sorted(
+            best_by_symbol[setup_key] = setup
+    # Keep all internally detected radar watches (the watchlist is not a
+    # Telegram alert); only the outgoing radar messages must pass the 80% ballot.
+    radar_watch_setups = sorted(
         best_by_symbol.values(),
         key=lambda item: (float(item.get("score", 0.0)), float(item.get("turnover_usdt", 0.0))),
         reverse=True,
     )
-    for setup in radar_setups:
+    for setup in radar_watch_setups:
         add_radar_watch(state, setup)
-    stats["radar_setups"] = len(radar_setups)
+    stats["radar_setups"] = len(radar_watch_setups)
+
+    qualified_radar: list[dict[str, Any]] = []
+    for setup in radar_watch_setups:
+        key = (str(setup.get("symbol", "")), str(setup.get("direction", "")))
+        master = passed_master_votes.get(key)
+        if not master or not master.get("passed"):
+            continue
+        setup["composite_consensus_pct"] = float(master.get("consensus_pct", 0.0))
+        qualified_radar.append(setup)
+    radar_setups = sorted(
+        qualified_radar,
+        key=lambda item: (
+            float(item.get("composite_consensus_pct", 0.0)),
+            float(item.get("score", 0.0)),
+            float(item.get("turnover_usdt", 0.0)),
+        ),
+        reverse=True,
+    )
 
     # A same-direction radar watch is consumed only after the actual Telegram
     # signal succeeds. Opposite-direction radar watches are cancelled then.
     signal_candidates.sort(
         key=lambda item: (
+            float(item.get("master_vote", {}).get("consensus_pct", 0.0)),
             float(item.get("quality_score", 0.0)),
             float(item["decision"].get("confidence", 0.0)),
             float(item["ticker"].get("turnover_usdt") or 0.0),
         ),
         reverse=True,
     )
-    signals_to_send = signal_candidates
-    if config.MAX_SIGNALS_PER_SCAN > 0:
-        signals_to_send = signal_candidates[:config.MAX_SIGNALS_PER_SCAN]
-        if len(signal_candidates) > len(signals_to_send):
-            print(
-                f"ELITE FILTER CAP | best_sent={len(signals_to_send)} "
-                f"qualified_held_back={len(signal_candidates) - len(signals_to_send)}"
-            )
+    # The configuration itself is clamped to 1..4, and this local hard cap
+    # protects the combined main-signal + radar output even if env is mis-set.
+    max_total_alerts = 4
+    main_signal_limit = min(max_total_alerts, config.MAX_SIGNALS_PER_SCAN)
+    signals_to_send = signal_candidates[:main_signal_limit]
+    if len(signal_candidates) > len(signals_to_send):
+        print(
+            f"MASTER VOTE TOP-4 | main_sent_limit={len(signals_to_send)} "
+            f"qualified_held_back={len(signal_candidates) - len(signals_to_send)}"
+        )
 
     sent = 0
     for item in signals_to_send:
@@ -698,7 +737,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             symbol, item["ticker"], item["consensus"], item["votes"],
             item["metrics"], item["risk"], item["oi_change"], item["priority"],
             professional=item["professional"], decision=item["decision"],
-            radar_confirmed=radar_confirmed,
+            radar_confirmed=radar_confirmed, master_vote=item["master_vote"],
         )
         try:
             send_message(message)
@@ -723,8 +762,10 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             stats["errors"] += 1
             print(f"TELEGRAM ERROR | {symbol}: {type(exc).__name__}: {exc}")
 
-    # Radar messages remain watchlist-only: no entry/SL/TP, no trade tracker.
-    radar_to_send = radar_setups[:max(0, config.MAX_DISCOVERY_ALERTS_PER_SCAN)]
+    # Radar messages remain watchlist-only and share the hard four-message cap.
+    remaining_slots = max(0, 4 - sent)
+    radar_limit = min(max(0, config.MAX_DISCOVERY_ALERTS_PER_SCAN), remaining_slots)
+    radar_to_send = radar_setups[:radar_limit]
     for setup in radar_to_send:
         symbol, direction = str(setup["symbol"]), str(setup["direction"])
         if signal_is_on_cooldown(state, symbol, direction):
@@ -751,7 +792,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         f"signals_found={stats['signals_found']} radar_setups={stats['radar_setups']} sent={sent} "
         f"native_flow={stats['native_flow_symbols']} external_flow={stats['external_flow_symbols']} "
         f"coverage_rejected={stats['coverage_rejected']} indicator_rejected={stats['indicator_rejected']} "
-        f"professional_rejected={stats['professional_rejected']} quality_rejected={stats['quality_rejected']} "
+        f"professional_rejected={stats['professional_rejected']} composite_rejected={stats['composite_rejected']} quality_rejected={stats['quality_rejected']} "
         f"consensus_rejected={stats['consensus_rejected']} volatility_rejected={stats['volatility_rejected']} "
         f"risk_rejected={stats['risk_rejected']} cooldown={stats['cooldown_suppressed']} "
         f"watchlist_active={len(state.get('radar_watchlist', {}))} errors={stats['errors']}"

@@ -614,6 +614,230 @@ def professional_confluence_gate(
     return not reasons, reasons, details
 
 
+
+def _clamp_bias(value: Any) -> float | None:
+    """Return a finite signed bias in [-1, 1], or None when unavailable."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    return max(-1.0, min(1.0, number))
+
+
+def _bias_vote_shares(bias: float) -> tuple[float, float, float]:
+    """Convert a signed section bias into LONG/SHORT/neutral vote shares."""
+    bias = max(-1.0, min(1.0, float(bias)))
+    return max(0.0, bias), max(0.0, -bias), 1.0 - abs(bias)
+
+
+def _professional_component(
+    professional: dict[str, Any], name: str, nominal_weight: float
+) -> tuple[float, float] | None:
+    groups = professional.get("groups", {}) or {}
+    group = groups.get(name)
+    if not isinstance(group, dict) or not group.get("available"):
+        return None
+    confidence = _clamp_bias(group.get("confidence"))
+    bias = _clamp_bias(group.get("bias"))
+    if confidence is None or bias is None or confidence <= 0.05:
+        return None
+    return nominal_weight * confidence, bias
+
+
+def calculate_master_vote_consensus(
+    votes: dict[str, str | None], professional: dict[str, Any]
+) -> dict[str, Any]:
+    """Aggregate every analysis section into one weighted 100-point ballot.
+
+    The 15 technical indicators collectively receive 30 points. Independent
+    professional sections receive the remaining 70 points. Neutral observations
+    remain in the denominator but add no LONG/SHORT support. Missing data is
+    removed proportionally from coverage instead of being fabricated as a vote.
+    """
+    sections: dict[str, dict[str, Any]] = {}
+    long_points = short_points = neutral_points = available_points = 0.0
+
+    def add_section(
+        name: str, label: str, nominal_weight: float,
+        effective_weight: float, bias: float | None,
+    ) -> None:
+        nonlocal long_points, short_points, neutral_points, available_points
+        effective_weight = max(0.0, min(float(nominal_weight), float(effective_weight)))
+        if effective_weight <= 1e-9 or bias is None:
+            sections[name] = {
+                "label": label, "nominal_weight": float(nominal_weight),
+                "effective_weight": 0.0, "vote": "UNAVAILABLE",
+                "bias": None, "long_points": 0.0, "short_points": 0.0,
+                "neutral_points": 0.0,
+            }
+            return
+        bias = max(-1.0, min(1.0, float(bias)))
+        long_share, short_share, neutral_share = _bias_vote_shares(bias)
+        l_points = effective_weight * long_share
+        s_points = effective_weight * short_share
+        n_points = effective_weight * neutral_share
+        long_points += l_points
+        short_points += s_points
+        neutral_points += n_points
+        available_points += effective_weight
+        if abs(bias) < config.COMPOSITE_BIAS_THRESHOLD:
+            vote = NEUTRAL
+        else:
+            vote = LONG if bias > 0 else SHORT
+        sections[name] = {
+            "label": label, "nominal_weight": float(nominal_weight),
+            "effective_weight": effective_weight, "vote": vote,
+            "bias": bias, "long_points": l_points,
+            "short_points": s_points, "neutral_points": n_points,
+        }
+
+    # A) The 15 base indicators vote proportionally, not as a single fabricated
+    # unanimous group. Neutral indicators remain in this section's denominator.
+    valid_weight = long_weight = short_weight = neutral_weight = 0.0
+    for indicator_name, weight in config.VOTE_WEIGHTS.items():
+        vote = votes.get(indicator_name)
+        if vote not in (LONG, SHORT, NEUTRAL):
+            continue
+        weight = float(weight)
+        valid_weight += weight
+        if vote == LONG:
+            long_weight += weight
+        elif vote == SHORT:
+            short_weight += weight
+        else:
+            neutral_weight += weight
+    indicator_nominal = float(config.COMPOSITE_SECTION_WEIGHTS["indicators"])
+    indicator_total_configured = sum(float(x) for x in config.VOTE_WEIGHTS.values())
+    if valid_weight > 0 and indicator_total_configured > 0:
+        effective = indicator_nominal * valid_weight / indicator_total_configured
+        # This bias is only used for the readable section badge. Point shares
+        # below preserve the true ratio of LONG, SHORT and neutral indicator votes.
+        indicator_bias = (long_weight - short_weight) / valid_weight
+        before = (long_points, short_points, neutral_points, available_points)
+        add_section("indicators", "۱۵ اندیکاتور", indicator_nominal, effective, indicator_bias)
+        # Replace the bias-derived split with the exact weighted indicator vote split.
+        long_points, short_points, neutral_points, available_points = before
+        l_points = effective * long_weight / valid_weight
+        s_points = effective * short_weight / valid_weight
+        n_points = effective * neutral_weight / valid_weight
+        long_points += l_points
+        short_points += s_points
+        neutral_points += n_points
+        available_points += effective
+        sections["indicators"].update({
+            "long_points": l_points, "short_points": s_points,
+            "neutral_points": n_points,
+            "long_vote_pct": long_weight / valid_weight * 100.0,
+            "short_vote_pct": short_weight / valid_weight * 100.0,
+            "neutral_vote_pct": neutral_weight / valid_weight * 100.0,
+            "coverage_pct": valid_weight / indicator_total_configured * 100.0,
+        })
+    else:
+        add_section("indicators", "۱۵ اندیکاتور", indicator_nominal, 0.0, None)
+
+    features = professional.get("features", {}) or {}
+
+    # B) 15m market structure: swing structure plus an explicitly confirmed BOS/CHoCH.
+    structure_15m = features.get("structure_15m")
+    structure_bias = None
+    if isinstance(structure_15m, dict) and "bias" in structure_15m:
+        base_bias = _clamp_bias(structure_15m.get("bias"))
+        if base_bias is not None:
+            parts = [(base_bias, 0.70)]
+            bos = str(structure_15m.get("bos", "NONE")).upper()
+            if bos.endswith("LONG"):
+                parts.append((1.0, 0.30))
+            elif bos.endswith("SHORT"):
+                parts.append((-1.0, 0.30))
+            structure_bias = sum(value * weight for value, weight in parts) / sum(weight for _, weight in parts)
+    add_section(
+        "market_structure", "ساختار ۱۵ دقیقه", config.COMPOSITE_SECTION_WEIGHTS["market_structure"],
+        config.COMPOSITE_SECTION_WEIGHTS["market_structure"] if structure_bias is not None else 0.0,
+        structure_bias,
+    )
+
+    # C) Higher-timeframe confirmation. Available 1h/4h structures share the
+    # section weight; disagreement naturally reduces the net directional vote.
+    mtf_values: list[float] = []
+    for key in ("structure_1h", "structure_4h"):
+        item = features.get(key)
+        if isinstance(item, dict) and "bias" in item:
+            value = _clamp_bias(item.get("bias"))
+            if value is not None:
+                mtf_values.append(value)
+    mtf_bias = sum(mtf_values) / len(mtf_values) if mtf_values else None
+    mtf_nominal = float(config.COMPOSITE_SECTION_WEIGHTS["multi_timeframe"])
+    mtf_effective = mtf_nominal * len(mtf_values) / 2.0
+    add_section("multi_timeframe", "چندتایم‌فریم ۱h/۴h", mtf_nominal, mtf_effective, mtf_bias)
+
+    # D-F) Independent SMC, order-flow and derivatives families.
+    for key, label in (
+        ("smc", "SMC/نقدینگی"),
+        ("flow", "حجم و Order Flow"),
+        ("derivatives", "Funding و Open Interest"),
+    ):
+        nominal = float(config.COMPOSITE_SECTION_WEIGHTS[key])
+        component = _professional_component(professional, key, nominal)
+        if component is None:
+            add_section(key, label, nominal, 0.0, None)
+        else:
+            effective, bias = component
+            add_section(key, label, nominal, effective, bias)
+
+    # G) Quant, momentum and regime cast a combined vote. Their internal weights
+    # are 40/40/20 and their confidence dynamically reduces missing/weak data.
+    quant_nominal = float(config.COMPOSITE_SECTION_WEIGHTS["quant_momentum"])
+    internal = (("quant", 0.40), ("momentum", 0.40), ("regime", 0.20))
+    internal_weight = weighted_bias = 0.0
+    for group_name, inner_weight in internal:
+        component = _professional_component(professional, group_name, inner_weight)
+        if component is None:
+            continue
+        component_weight, component_bias = component
+        internal_weight += component_weight
+        weighted_bias += component_weight * component_bias
+    if internal_weight > 0:
+        add_section("quant_momentum", "Quant و مومنتوم و رژیم", quant_nominal,
+                    quant_nominal * internal_weight, weighted_bias / internal_weight)
+    else:
+        add_section("quant_momentum", "Quant و مومنتوم و رژیم", quant_nominal, 0.0, None)
+
+    if available_points <= 0:
+        long_pct = short_pct = neutral_pct = coverage_pct = 0.0
+    else:
+        long_pct = long_points / available_points * 100.0
+        short_pct = short_points / available_points * 100.0
+        neutral_pct = neutral_points / available_points * 100.0
+        coverage_pct = available_points / 100.0 * 100.0
+
+    threshold = float(config.MIN_CONSENSUS_PCT)
+    direction = NEUTRAL
+    if long_pct >= threshold:
+        direction = LONG
+    elif short_pct >= threshold:
+        direction = SHORT
+    coverage_ok = coverage_pct >= float(config.MIN_COMPOSITE_COVERAGE_PCT)
+    passed = direction in (LONG, SHORT) and coverage_ok
+    winning_pct = long_pct if direction == LONG else short_pct if direction == SHORT else max(long_pct, short_pct)
+    return {
+        "direction": direction,
+        "passed": passed,
+        "threshold_pct": threshold,
+        "consensus_pct": winning_pct,
+        "long_pct": long_pct,
+        "short_pct": short_pct,
+        "neutral_pct": neutral_pct,
+        "coverage_pct": coverage_pct,
+        "coverage_ok": coverage_ok,
+        "available_weight": available_points,
+        "long_points": long_points,
+        "short_points": short_points,
+        "neutral_points": neutral_points,
+        "sections": sections,
+    }
+
 def make_risk_levels(direction: str, entry: float, atr_value: float,
                      support: float, resistance: float) -> dict[str, float] | None:
     """Place the stop beyond a confirmed swing level with an ATR safety buffer.

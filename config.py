@@ -44,7 +44,10 @@ KLINE_LIMIT = env_int("KLINE_LIMIT", 220)
 HTTP_TIMEOUT_SECONDS = env_int("HTTP_TIMEOUT_SECONDS", 18)
 REQUEST_DELAY_SECONDS = env_float("REQUEST_DELAY_SECONDS", 0.15)
 TELEGRAM_SEND_DELAY_SECONDS = env_float("TELEGRAM_SEND_DELAY_SECONDS", 0.35)
-MAX_SIGNALS_PER_SCAN = env_int("MAX_SIGNALS_PER_SCAN", 1)  # best-ranked signals only
+# Hard cap: one complete scan can never send more than four market alerts.
+# A legacy value of 0 previously meant unlimited; it now maps to the safe cap of 4.
+_raw_max_signals = env_int("MAX_SIGNALS_PER_SCAN", 4)
+MAX_SIGNALS_PER_SCAN = min(4, max(1, _raw_max_signals if _raw_max_signals > 0 else 4))
 SIGNAL_COOLDOWN_MINUTES = env_int("SIGNAL_COOLDOWN_MINUTES", 60)
 MONITOR_INTERVAL_SECONDS = max(30, env_int("MONITOR_INTERVAL_SECONDS", 60))
 SCAN_INTERVAL_SECONDS = max(300, env_int("SCAN_INTERVAL_SECONDS", 1800))
@@ -53,9 +56,21 @@ SCAN_INTERVAL_SECONDS = max(300, env_int("SCAN_INTERVAL_SECONDS", 1800))
 # sole gate. The composite engine dynamically renormalizes missing data.
 MIN_CONSENSUS_PCT = env_float("MIN_CONSENSUS_PCT", 80.0)
 MIN_VOTE_COVERAGE_PCT = env_float("MIN_VOTE_COVERAGE_PCT", 70.0)
-MIN_FINAL_CONFIDENCE_PCT = env_float("MIN_FINAL_CONFIDENCE_PCT", 67.0)
-MIN_SIGNAL_QUALITY_SCORE = env_float("MIN_SIGNAL_QUALITY_SCORE", 82.0)
 MIN_BASE_COVERAGE_FOR_SIGNAL = env_float("MIN_BASE_COVERAGE_FOR_SIGNAL", 65.0)
+MIN_COMPOSITE_COVERAGE_PCT = env_float("MIN_COMPOSITE_COVERAGE_PCT", 70.0)
+
+# One master ballot (weights sum to 100). The 15 legacy indicators share 30;
+# remaining vote weight is split across independent professional evidence families.
+COMPOSITE_SECTION_WEIGHTS = {
+    "indicators": 30.0,
+    "market_structure": 15.0,
+    "multi_timeframe": 15.0,
+    "smc": 15.0,
+    "flow": 10.0,
+    "derivatives": 5.0,
+    "quant_momentum": 10.0,
+}
+COMPOSITE_BIAS_THRESHOLD = env_float("COMPOSITE_BIAS_THRESHOLD", 0.20)
 # Explicit indicator-vote gate: directional support is measured against all valid
 # configured vote weight, while agreement excludes neutral votes.
 MIN_DIRECTIONAL_VOTE_WEIGHT_PCT = env_float("MIN_DIRECTIONAL_VOTE_WEIGHT_PCT", 50.0)
@@ -100,7 +115,7 @@ DISCOVERY_MIN_SCORE = env_float("DISCOVERY_MIN_SCORE", 78.0)
 DISCOVERY_BREAKOUT_MIN_SCORE = env_float("DISCOVERY_BREAKOUT_MIN_SCORE", 82.0)
 DISCOVERY_MIN_CONFIRMATIONS = env_int("DISCOVERY_MIN_CONFIRMATIONS", 4)
 DISCOVERY_COOLDOWN_MINUTES = env_int("DISCOVERY_COOLDOWN_MINUTES", 90)
-MAX_DISCOVERY_ALERTS_PER_SCAN = env_int("MAX_DISCOVERY_ALERTS_PER_SCAN", 1)
+MAX_DISCOVERY_ALERTS_PER_SCAN = max(0, env_int("MAX_DISCOVERY_ALERTS_PER_SCAN", 0))  # watch-only alerts; share the global four-message cap
 RADAR_WATCH_TTL_HOURS = env_float("RADAR_WATCH_TTL_HOURS", 36.0)
 MAX_RADAR_WATCHLIST = env_int("MAX_RADAR_WATCHLIST", 250)
 
@@ -145,3 +160,4 @@ VOTE_WEIGHTS = {
 
 assert abs(sum(VOTE_WEIGHTS.values()) - 100.0) < 1e-9
 assert abs(sum(PRO_GROUP_WEIGHTS.values()) - 100.0) < 1e-9
+assert abs(sum(COMPOSITE_SECTION_WEIGHTS.values()) - 100.0) < 1e-9
