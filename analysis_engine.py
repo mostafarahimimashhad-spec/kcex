@@ -408,8 +408,11 @@ def entry_quality_filters(
     price = closes_15m[-1] if closes_15m else 0.0
     extension = abs(price - ema20) / atr_value if ema20 is not None and atr_value > 0 else float("inf")
     details["ema20_extension_atr"] = extension
-    if extension > config.MAX_EMA20_EXTENSION_ATR:
-        reasons.append("price_overextended_from_ema20")
+    # Extension is primarily a quality penalty in the professional score.
+    # Only an exceptionally stretched move is a hard timing rejection.
+    hard_extension = config.MAX_EMA20_EXTENSION_ATR + 1.0
+    if extension > hard_extension:
+        reasons.append("price_extremely_overextended_from_ema20")
 
     details["trend_1h_match"] = 1.0 if trend_1h == direction else 0.0
     return not reasons, reasons, details
@@ -478,7 +481,7 @@ def make_risk_levels(direction: str, entry: float, atr_value: float,
             return None
         if risk / entry * 100.0 > config.MAX_STOP_RISK_PCT:
             return None
-        room = resistance - entry if resistance > entry else float("inf")
+        room = resistance - entry if math.isfinite(resistance) and resistance > entry else float("inf")
         if room < risk * config.MIN_TP1_ROOM_R:
             return None
         return {
@@ -489,11 +492,11 @@ def make_risk_levels(direction: str, entry: float, atr_value: float,
             "stop_atr": risk / atr_value,
             "structure_level": support,
             "opposing_level": resistance,
-            "tp1_room_r": room / risk if math.isfinite(room) else 999.0,
+            "tp1_room_r": room / risk if math.isfinite(room) else float("inf"),
         }
 
     if direction == SHORT:
-        structural_stop = resistance + buffer if resistance > entry else entry + min_distance
+        structural_stop = resistance + buffer if math.isfinite(resistance) and resistance > entry else entry + min_distance
         stop = max(structural_stop, entry + min_distance)
         risk = stop - entry
         if risk <= 0 or risk > max_distance:
@@ -511,7 +514,7 @@ def make_risk_levels(direction: str, entry: float, atr_value: float,
             "stop_atr": risk / atr_value,
             "structure_level": resistance,
             "opposing_level": support,
-            "tp1_room_r": room / risk if math.isfinite(room) else 999.0,
+            "tp1_room_r": room / risk if math.isfinite(room) else float("inf"),
         }
     return None
 

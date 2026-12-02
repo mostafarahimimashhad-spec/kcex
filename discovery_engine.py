@@ -162,7 +162,7 @@ def _score_direction(
     if level is None:
         return None
     distance_atr = abs(price - level) / atr_value
-    if distance_atr > 1.35:
+    if distance_atr > 1.60:
         return None
 
     # 25 points for a close reaction area, plus 10 for repeated retests.
@@ -307,7 +307,7 @@ def _score_prebreakout(
         return None
     distance_atr = abs(price - level) / atr_value
     # Focus on symbols approaching a level, not those already far beyond it.
-    if distance_atr > 0.85:
+    if distance_atr > 1.05:
         return None
 
     trend_15m = _trend_match(candles_15m, direction)
@@ -423,3 +423,88 @@ def analyze_prebreakout(
             result["turnover_usdt"] = float(turnover)
             results.append(result)
     return results
+
+
+def enrich_radar_with_professional(
+    setups: list[dict[str, Any]],
+    professional: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Use professional evidence as a bounded radar score adjustment.
+
+    It never converts a radar observation into an executable trade plan and
+    never suppresses a setup solely because an optional feed is unavailable.
+    """
+    if not setups or not isinstance(professional, dict):
+        return setups
+    groups = professional.get("groups", {})
+    if not isinstance(groups, dict):
+        return setups
+    weights = getattr(config, "PRO_GROUP_WEIGHTS", {})
+    weighted_sum = 0.0
+    active_weight = 0.0
+    available_notes: list[tuple[float, str, float]] = []
+    for name, weight in weights.items():
+        group = groups.get(name)
+        if not isinstance(group, dict) or not group.get("available"):
+            continue
+        try:
+            confidence = max(0.0, min(1.0, float(group.get("confidence", 0.0))))
+            bias = max(-1.0, min(1.0, float(group.get("bias", 0.0))))
+            group_weight = max(0.0, float(weight)) * confidence
+        except (TypeError, ValueError):
+            continue
+        if group_weight <= 0:
+            continue
+        active_weight += group_weight
+        weighted_sum += bias * group_weight
+        for note in group.get("notes", [])[:2]:
+            if note:
+                available_notes.append((group_weight, str(note), bias))
+    if active_weight <= 0:
+        for setup in setups:
+            setup.setdefault("professional_coverage_pct", 0.0)
+            setup.setdefault("professional_alignment", 0.0)
+            setup.setdefault("professional_adjustment", 0.0)
+        return setups
+
+    aggregate_bias = max(-1.0, min(1.0, weighted_sum / active_weight))
+    total_weight = sum(max(0.0, float(x)) for x in weights.values()) or 1.0
+    coverage_pct = min(100.0, active_weight / total_weight * 100.0)
+    # Cap the influence to +/-8 radar points. The existing radar rules still
+    # supply the majority of the score and no method is an absolute gate.
+    coverage_factor = min(1.0, coverage_pct / 45.0)
+    for setup in setups:
+        direction_sign = 1.0 if str(setup.get("direction", "")).upper() == "LONG" else -1.0
+        alignment = direction_sign * aggregate_bias
+        adjustment = max(-8.0, min(8.0, alignment * 8.0 * coverage_factor))
+        prior_score = float(setup.get("score", 0.0) or 0.0)
+        setup["score_before_professional"] = round(prior_score, 1)
+        setup["score"] = round(max(0.0, min(100.0, prior_score + adjustment)), 1)
+        setup["professional_coverage_pct"] = round(coverage_pct, 1)
+        setup["professional_alignment"] = round(alignment, 3)
+        setup["professional_adjustment"] = round(adjustment, 1)
+        setup["professional_status"] = (
+            "هم‌جهت" if alignment >= 0.20 else
+            "مخالف" if alignment <= -0.20 else "خنثی"
+        )
+        ranked_notes = sorted(
+            available_notes,
+            key=lambda item: (item[2] * direction_sign, item[0]),
+            reverse=True,
+        )
+        evidence = list(setup.get("evidence", []))
+        for _group_weight, note, _bias in ranked_notes[:3]:
+            if note not in evidence:
+                evidence.append(note)
+        fib = (professional.get("features") or {}).get("fib") or {}
+        if fib.get("levels"):
+            fib_bias = int(fib.get("bias", 0) or 0)
+            fib_note = (
+                "فیبوناچی با جهت رادار هم‌راستا است" if fib_bias == direction_sign else
+                "فیبوناچی جهت مخالف را تأیید نمی‌کند" if fib_bias == -direction_sign else
+                "سطوح فیبوناچی برای ارزیابی اصلاح موج محاسبه شد"
+            )
+            if fib_note not in evidence:
+                evidence.append(fib_note)
+        setup["evidence"] = evidence[:8]
+    return setups

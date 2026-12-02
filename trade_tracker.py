@@ -355,9 +355,13 @@ def monitor_tracked_signals(
     contracts: dict[str, dict[str, Any]],
     send_message: Callable[[str], None],
 ) -> tuple[int, int]:
-    """Update consensus and radar scenario trackers from completed 5m candles."""
+    """Update actual consensus-signal trackers from completed 5m candles.
+
+    Radar ideas are maintained in state_manager.radar_watchlist and are never
+    represented as hypothetical positions in this tracker.
+    """
     records = state.setdefault("tracked_signals", [])
-    tracked_sources = {"CONSENSUS", "RADAR"}
+    tracked_sources = {"CONSENSUS"}
     open_records = [
         item for item in records
         if item.get("status") == "OPEN"

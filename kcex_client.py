@@ -119,6 +119,22 @@ class KcexClient:
             "tickers",
         )
 
+    def get_orderbook(self, symbol: str, limit: int = 20) -> Any:
+        """Best-effort KCEX public depth snapshot; unsupported routes return None."""
+        encoded = urllib.parse.quote(str(symbol), safe="_")
+        try:
+            return self._unwrap(self._get(f"/contract/depth_commits/{encoded}/{int(limit)}"))
+        except KcexAPIError:
+            return None
+
+    def get_recent_trades(self, symbol: str) -> Any:
+        """Best-effort KCEX public recent-trades tape; unsupported routes return None."""
+        encoded = urllib.parse.quote(str(symbol), safe="_")
+        try:
+            return self._unwrap(self._get(f"/contract/deals/{encoded}"))
+        except KcexAPIError:
+            return None
+
     def get_klines(self, symbol: str, interval: str, limit: int) -> list[dict[str, float]]:
         """Fetch and normalize completed candles (5m, 15m or 1h)."""
         interval_seconds = {"Min5": 300, "Min15": 900, "Min60": 3600}[interval]
@@ -256,5 +272,7 @@ def normalize_ticker(ticker: dict[str, Any]) -> dict[str, Any] | None:
         "open_interest": number(ticker, "holdVol", "openInterest", "open_interest"),
         "bid": number(ticker, "bid1", "bidPrice", "bid"),
         "ask": number(ticker, "ask1", "askPrice", "ask"),
+        "bid_size": number(ticker, "bid1Vol", "bidQty", "bidVolume", "bid_size"),
+        "ask_size": number(ticker, "ask1Vol", "askQty", "askVolume", "ask_size"),
         "timestamp": number(ticker, "timestamp", "ts"),
     }
