@@ -838,6 +838,89 @@ def calculate_master_vote_consensus(
         "sections": sections,
     }
 
+def structural_direction_gate(
+    direction: str,
+    professional: dict[str, Any],
+    votes: dict[str, str | None],
+    metrics: dict[str, Any],
+) -> tuple[bool, list[str], dict[str, float]]:
+    """Hard gate: confirmed swing sequence and nearby S/R must agree with direction.
+
+    LONG requires higher swing highs AND higher swing lows, bullish 15m structure,
+    and price positioned at/near a confirmed support vote. SHORT requires the
+    inverse sequence and price at/near resistance. Missing pivots never pass.
+    """
+    reasons: list[str] = []
+    details: dict[str, float] = {}
+    if direction not in (LONG, SHORT):
+        return False, ["invalid_structural_direction"], details
+
+    features = professional.get("features", {}) or {}
+    structure = features.get("structure_15m", {}) or {}
+    highs = structure.get("pivot_highs", [])
+    lows = structure.get("pivot_lows", [])
+
+    def pivot_values(items: Any) -> list[float]:
+        result: list[float] = []
+        if not isinstance(items, (list, tuple)):
+            return result
+        for item in items[-4:]:
+            try:
+                value = float(item[1])
+            except (TypeError, ValueError, IndexError, KeyError):
+                continue
+            if math.isfinite(value) and value > 0:
+                result.append(value)
+        return result
+
+    high_values = pivot_values(highs)
+    low_values = pivot_values(lows)
+    if len(high_values) < 2 or len(low_values) < 2:
+        reasons.append("insufficient_confirmed_swing_pivots")
+    else:
+        higher_highs = high_values[-1] > high_values[-2]
+        higher_lows = low_values[-1] > low_values[-2]
+        lower_highs = high_values[-1] < high_values[-2]
+        lower_lows = low_values[-1] < low_values[-2]
+        structure_bias = float(structure.get("bias", 0.0) or 0.0)
+        if direction == LONG:
+            if not (higher_highs and higher_lows and structure_bias > 0):
+                reasons.append("swing_structure_not_bullish_HH_HL")
+        elif not (lower_highs and lower_lows and structure_bias < 0):
+            reasons.append("swing_structure_not_bearish_LH_LL")
+        details["swing_sequence_aligned"] = 1.0 if (
+            (direction == LONG and higher_highs and higher_lows and structure_bias > 0)
+            or (direction == SHORT and lower_highs and lower_lows and structure_bias < 0)
+        ) else 0.0
+
+    sr_vote = votes.get("support_resistance")
+    if sr_vote != direction:
+        reasons.append("support_resistance_not_aligned")
+    details["support_resistance_aligned"] = 1.0 if sr_vote == direction else 0.0
+
+    try:
+        price = float(metrics.get("entry_reference", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        price = 0.0
+    try:
+        support = float(metrics.get("recent_support", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        support = 0.0
+    try:
+        resistance = float(metrics.get("recent_resistance", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        resistance = 0.0
+
+    if direction == LONG and not (price > 0 and 0 < support < price):
+        reasons.append("valid_support_not_below_price")
+    if direction == SHORT and not (price > 0 and resistance > price):
+        reasons.append("valid_resistance_not_above_price")
+
+    details["support_level_valid"] = 1.0 if price > 0 and 0 < support < price else 0.0
+    details["resistance_level_valid"] = 1.0 if price > 0 and resistance > price else 0.0
+    return not reasons, reasons, details
+
+
 def make_risk_levels(direction: str, entry: float, atr_value: float,
                      support: float, resistance: float) -> dict[str, float] | None:
     """Place the stop beyond a confirmed swing level with an ATR safety buffer.

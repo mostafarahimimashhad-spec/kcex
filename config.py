@@ -49,12 +49,14 @@ TELEGRAM_SEND_DELAY_SECONDS = env_float("TELEGRAM_SEND_DELAY_SECONDS", 0.35)
 _raw_max_signals = env_int("MAX_SIGNALS_PER_SCAN", 4)
 MAX_SIGNALS_PER_SCAN = min(4, max(1, _raw_max_signals if _raw_max_signals > 0 else 4))
 SIGNAL_COOLDOWN_MINUTES = env_int("SIGNAL_COOLDOWN_MINUTES", 60)
-MONITOR_INTERVAL_SECONDS = max(30, env_int("MONITOR_INTERVAL_SECONDS", 60))
+MONITOR_INTERVAL_SECONDS = max(30, env_int("MONITOR_INTERVAL_SECONDS", 300))
 SCAN_INTERVAL_SECONDS = max(300, env_int("SCAN_INTERVAL_SECONDS", 1800))
+# Optional finite runtime for hosted runners; 0 means run continuously (VPS/Docker).
+WORKER_MAX_RUNTIME_SECONDS = max(0, env_int("WORKER_MAX_RUNTIME_SECONDS", 0))
 
 # Main engine: 15 legacy technical votes are retained as one input, not as the
 # sole gate. The composite engine dynamically renormalizes missing data.
-MIN_CONSENSUS_PCT = env_float("MIN_CONSENSUS_PCT", 75.0)
+MIN_CONSENSUS_PCT = env_float("MIN_CONSENSUS_PCT", 70.0)
 MIN_VOTE_COVERAGE_PCT = env_float("MIN_VOTE_COVERAGE_PCT", 70.0)
 MIN_BASE_COVERAGE_FOR_SIGNAL = env_float("MIN_BASE_COVERAGE_FOR_SIGNAL", 65.0)
 MIN_COMPOSITE_COVERAGE_PCT = env_float("MIN_COMPOSITE_COVERAGE_PCT", 70.0)
@@ -115,7 +117,7 @@ DISCOVERY_MIN_SCORE = env_float("DISCOVERY_MIN_SCORE", 78.0)
 DISCOVERY_BREAKOUT_MIN_SCORE = env_float("DISCOVERY_BREAKOUT_MIN_SCORE", 82.0)
 DISCOVERY_MIN_CONFIRMATIONS = env_int("DISCOVERY_MIN_CONFIRMATIONS", 4)
 DISCOVERY_COOLDOWN_MINUTES = env_int("DISCOVERY_COOLDOWN_MINUTES", 90)
-MAX_DISCOVERY_ALERTS_PER_SCAN = max(0, env_int("MAX_DISCOVERY_ALERTS_PER_SCAN", 0))  # watch-only alerts; share the global four-message cap
+MAX_DISCOVERY_ALERTS_PER_SCAN = max(0, env_int("MAX_DISCOVERY_ALERTS_PER_SCAN", 1))  # watch-only alerts; share the global four-message cap
 RADAR_WATCH_TTL_HOURS = env_float("RADAR_WATCH_TTL_HOURS", 36.0)
 MAX_RADAR_WATCHLIST = env_int("MAX_RADAR_WATCHLIST", 250)
 

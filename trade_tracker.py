@@ -140,10 +140,84 @@ def _ema_value(values: list[float], period: int = 20) -> float | None:
     return value
 
 
+def _rsi_value(values: list[float], period: int = 14) -> float | None:
+    """Calculate a compact RSI value from the most recent completed closes."""
+    if len(values) < period + 1:
+        return None
+    changes = [values[i] - values[i - 1] for i in range(len(values) - period, len(values))]
+    gains = sum(max(change, 0.0) for change in changes) / period
+    losses = sum(max(-change, 0.0) for change in changes) / period
+    if losses <= 1e-12:
+        return 100.0 if gains > 1e-12 else 50.0
+    relative_strength = gains / losses
+    return 100.0 - (100.0 / (1.0 + relative_strength))
+
+
+def _reversal_warning_factors(
+    record: dict[str, Any], candles: list[dict[str, float]], index: int
+) -> list[str]:
+    """Return independent early-reversal clues on a completed 5m candle.
+
+    This is deliberately an early warning, not a trade-closing rule. At least
+    two clues are needed, including an EMA20 breach or a micro-structure break.
+    """
+    if index < 20:
+        return []
+    sample = candles[:index + 1]
+    closes = [float(item["close"]) for item in sample]
+    current = sample[-1]
+    previous = sample[-4:-1]
+    if len(previous) < 3:
+        return []
+
+    ema_now = _ema_value(closes[-40:], 20)
+    rsi_now = _rsi_value(closes, 14)
+    if ema_now is None or rsi_now is None:
+        return []
+
+    direction = str(record.get("direction", "")).upper()
+    close = float(current["close"])
+    open_price = float(current["open"])
+    volume = max(0.0, float(current.get("volume", 0.0)))
+    previous_volumes = [max(0.0, float(item.get("volume", 0.0))) for item in sample[-21:-1]]
+    average_volume = (sum(previous_volumes) / len(previous_volumes)) if previous_volumes else 0.0
+
+    if direction == "LONG":
+        ema_breach = close < ema_now
+        rsi_weakness = rsi_now < 47.0
+        structure_break = close < min(float(item["low"]) for item in previous)
+        adverse_candle = close < open_price
+        momentum_flip = closes[-1] < closes[-2] < closes[-3]
+    elif direction == "SHORT":
+        ema_breach = close > ema_now
+        rsi_weakness = rsi_now > 53.0
+        structure_break = close > max(float(item["high"]) for item in previous)
+        adverse_candle = close > open_price
+        momentum_flip = closes[-1] > closes[-2] > closes[-3]
+    else:
+        return []
+
+    volume_pressure = bool(
+        average_volume > 0
+        and volume >= average_volume * 1.25
+        and adverse_candle
+    )
+    factors = {
+        "ema20_breach": ema_breach,
+        "rsi_weakness": rsi_weakness,
+        "micro_structure_break": structure_break,
+        "adverse_volume": volume_pressure,
+        "momentum_flip": momentum_flip,
+    }
+    active = [name for name, enabled in factors.items() if enabled]
+    has_core_break = ema_breach or structure_break
+    return active if has_core_break and len(active) >= 2 else []
+
+
 def _reversal_confirmed(
     record: dict[str, Any], candles: list[dict[str, float]], index: int
 ) -> bool:
-    """Two closes across 5m EMA20 plus a break of the prior candle structure."""
+    """Strong exit confirmation: two 5m closes beyond EMA20 and structure break."""
     if index < 20:
         return False
     # Both confirming candles must be after the signal's tracking start.
@@ -348,6 +422,16 @@ def advance_tracking_record(
                 ))
                 cursor = candle_time
                 break
+            if not record.get("reversal_warning_sent", False):
+                factors = _reversal_warning_factors(record, candles, candle_index)
+                if factors:
+                    record["reversal_warning_sent"] = True
+                    events.append(_event(
+                        record, "REVERSAL_WARNING", candle,
+                        recommendation="REVIEW_EXIT",
+                        factors=factors,
+                        previous_targets=list(record.get("targets_hit", [])),
+                    ))
 
         cursor = candle_time
 
@@ -403,17 +487,27 @@ def format_tracking_event(record: dict[str, Any], event: dict[str, Any]) -> str:
         title = "🏁 <b>تمام اهداف سناریو لمس شدند</b>"
         detail = [f"اهداف ثبت‌شده: <b>{'، '.join(event.get('all_targets_hit', []))}</b>"]
     elif kind == "INVALIDATED":
-        title = "🚨 <b>سیگنال باطل شد — پیشنهاد خروج</b>"
+        title = "🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>"
         detail = [
-            "دو کندل بسته‌شده ۵ دقیقه‌ای خلاف جهت معامله، عبور از EMA20 و شکست ساختار کوتاه‌مدت را تأیید کرده‌اند.",
-            "🔴 <b>پیشنهاد ربات: از معامله خارج شوید.</b>",
+            "دو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.",
+            "🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>",
             "این هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.",
         ]
     elif kind == "REVERSAL_WARNING":
-        title = "🔄 <b>هشدار برگشت ساختار بازار</b>"
+        title = "⚠️ <b>هشدار اولیه برگشت بازار</b>"
+        labels = {
+            "ema20_breach": "بسته‌شدن قیمت در سمت مخالف EMA20",
+            "rsi_weakness": "ضعف RSI در خلاف جهت سیگنال",
+            "micro_structure_break": "شکست کف/سقف کوتاه‌مدت",
+            "adverse_volume": "کندل مخالف با حجم بالاتر از میانگین",
+            "momentum_flip": "دو حرکت پیاپی مومنتوم در خلاف جهت",
+        }
+        reasons = [labels.get(str(item), str(item)) for item in event.get("factors", [])]
         detail = [
-            "شرایط برگشت بازار مشاهده شده است.",
-            "برای این هشدار، خروج خودکار یا اجرای سفارش انجام نمی‌شود.",
+            "نشانه‌های مشاهده‌شده: " + ("؛ ".join(reasons) if reasons else "ضعف هم‌زمان چند عامل کوتاه‌مدت"),
+            "🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>",
+            "این هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.",
+            "ربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.",
         ]
     elif kind == "DATA_GAP":
         title = "⚠️ <b>وقفه در داده‌های پیگیری</b>"
@@ -428,8 +522,10 @@ def format_tracking_event(record: dict[str, Any], event: dict[str, Any]) -> str:
         title = "ℹ️ <b>به‌روزرسانی پیگیری سیگنال</b>"
         detail = []
 
-    # A radar message is an analysis scenario, not an executed position.
-    if source == "RADAR":
+    # Distinguish price-level tracking from market-structure warnings.
+    if kind in {"REVERSAL_WARNING", "INVALIDATED"}:
+        detail.append("این هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.")
+    elif source == "RADAR":
         detail.append("این گزارش فقط لمس سطوح سناریوی رادار را نشان می‌دهد و سود/زیان معامله واقعی نیست.")
     else:
         detail.append("این گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.")
