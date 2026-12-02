@@ -11,7 +11,7 @@ from typing import Any
 import config
 from analysis_engine import (
     LONG, SHORT, NEUTRAL,
-    build_votes, calculate_consensus, make_risk_levels,
+    build_votes, calculate_consensus, make_risk_levels, entry_quality_filters,
 )
 from kcex_client import (
     KcexAPIError, KcexClient, normalize_symbol, normalize_ticker,
@@ -21,7 +21,7 @@ from state_manager import (
     signal_is_on_cooldown, discovery_is_on_cooldown, mark_discovery_sent,
 )
 from discovery_engine import analyze_extreme_mover, analyze_prebreakout
-from telegram_sender import send_message, send_signal_card
+from telegram_sender import send_message
 from trade_tracker import (
     create_tracking_record, register_tracking_record, monitor_tracked_signals,
 )
@@ -221,6 +221,10 @@ def build_signal_message(
         f"هدف اول    │  <code>{fmt_price(risk['tp1'])}</code>  <b>({signed_pct(tp_returns[0])})</b>",
         f"هدف دوم    │  <code>{fmt_price(risk['tp2'])}</code>  <b>({signed_pct(tp_returns[1])})</b>",
         f"هدف سوم    │  <code>{fmt_price(risk['tp3'])}</code>  <b>({signed_pct(tp_returns[2])})</b>",
+        f"کف ساختاری │  <code>{fmt_price(metrics.get('recent_support', 0.0))}</code>",
+        f"سقف ساختاری│  <code>{fmt_price(metrics.get('recent_resistance', 0.0))}</code>",
+        f"فاصله SL: <b>{risk.get('stop_atr', 0.0):.2f} ATR</b> · فضای TP1: <b>{risk.get('tp1_room_r', 0.0):.2f}R</b>",
+        "🧠 حدضرر پشت کف/سقف ساختاری با حاشیه ATR قرار گرفته؛ اگر بیش از حد دور باشد، سیگنال حذف می‌شود.",
         "",
         "<b>⚙️ مدیریت ریسک</b>",
         f"لوریج پیشنهادی: <b>{leverage}×</b>  ·  صرفاً پیشنهاد نمایشی",
@@ -286,7 +290,7 @@ def build_discovery_message(setup: dict[str, Any]) -> str:
         "<b>🧠 بررسی چندعاملی</b>",
         *[f"• {line}" for line in checks],
         "",
-        "📡 پیگیری خودکار لمس سطوح سناریو: <b>فعال</b> (کندل بسته‌شده ۵ دقیقه‌ای)",
+        "ℹ️ رادار فقط هشدار اطلاع‌رسانی است؛ TP/SL آن پیگیری نمی‌شود و سیگنال معاملاتی محسوب نمی‌شود.",
         "⚠️ <b>هشدار:</b> این پیام رادار و واچ‌لیست مستقل است، نه سیگنال اجماع اصلی و نه دستور اجرای خودکار. ورود فقط پس از واکنش قیمت و مدیریت ریسک بررسی شود.",
         "━━━━━━━━━━━━━━━━━━━━━━",
     ])
@@ -369,6 +373,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         "coverage_rejected": 0,
         "volatility_rejected": 0,
         "risk_rejected": 0,
+        "quality_rejected": 0,
         "cooldown_suppressed": 0,
         "signals_found": 0,
         "errors": 0,
@@ -470,6 +475,18 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 stats["consensus_rejected"] += 1
                 continue
 
+            atr_for_quality = metrics.get("atr", float("nan"))
+            quality_ok, quality_reasons, quality_details = entry_quality_filters(
+                direction, candles_5m, candles_15m, candles_1h,
+                atr_for_quality if math.isfinite(atr_for_quality) else 0.0,
+                metrics.get("recent_support"), metrics.get("recent_resistance"),
+            )
+            if not quality_ok:
+                stats["quality_rejected"] += 1
+                print(f"QUALITY REJECTED | {symbol} {direction} reasons={','.join(quality_reasons)} details={quality_details}")
+                continue
+            metrics.update(quality_details)
+
             atr_pct = metrics.get("atr_pct", float("nan"))
             if not math.isfinite(atr_pct) or atr_pct <= 0 or atr_pct > config.MAX_ATR_PCT:
                 stats["volatility_rejected"] += 1
@@ -535,11 +552,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
     sent = 0
     for symbol, direction, message, signal_consensus, signal_ticker, signal_risk, signal_leverage in signals_to_send:
         try:
-            # Deliver the high-resolution visual card, followed by full analysis details.
-            send_signal_card(
-                symbol, direction, signal_consensus, signal_ticker, signal_risk,
-                signal_leverage,
-            )
+            # Text-only delivery. Images are intentionally disabled.
             send_message(message)
             tracking = create_tracking_record(
                 symbol=symbol,
@@ -578,40 +591,10 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         if discovery_is_on_cooldown(state, symbol, direction):
             continue
         try:
-            # Reuse the text-free green/eagle or red/bull visual identity.
+            # Radar remains an informational text alert only. It is not a
+            # primary trade signal and is deliberately excluded from TP/SL tracking.
             score = float(setup["score"])
-            visual_consensus = {
-                "direction": direction,
-                "long_pct": score if direction == LONG else 100.0 - score,
-                "short_pct": score if direction == SHORT else 100.0 - score,
-            }
-            visual_risk = {
-                "entry": (float(setup["entry_low"]) + float(setup["entry_high"])) / 2.0,
-                "sl": float(setup["invalidation"]),
-                "tp1": float(setup["tp1"]),
-                "tp2": float(setup["tp2"]),
-                "tp3": float(setup["tp2"]),
-            }
-            radar_ticker = {
-                "change_pct": setup["change_pct"],
-                "turnover_usdt": setup["turnover_usdt"],
-            }
-            send_signal_card(symbol, direction, visual_consensus, radar_ticker, visual_risk, 2)
             send_message(build_discovery_message(setup))
-            radar_entry = (float(setup["entry_low"]) + float(setup["entry_high"])) / 2.0
-            radar_tracking = create_tracking_record(
-                symbol=symbol,
-                api_symbol=str(contracts[symbol]["_api_symbol"]),
-                direction=direction,
-                entry=radar_entry,
-                stop=float(setup["invalidation"]),
-                targets={
-                    "tp1": float(setup["tp1"]),
-                    "tp2": float(setup["tp2"]),
-                },
-                source="RADAR",
-            )
-            register_tracking_record(state, radar_tracking)
             mark_discovery_sent(state, symbol, direction)
             save_state(state)
             sent += 1
@@ -627,7 +610,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         f"matched={stats['ticker_matched']} candidates={stats['candidates']} "
         f"analyzed={stats['analyzed']} found={stats['signals_found']} "
         f"radar_setups={stats.get('radar_setups', 0)} sent={sent} "
-        f"coverage_rejected={stats['coverage_rejected']} "
+        f"coverage_rejected={stats['coverage_rejected']} quality_rejected={stats['quality_rejected']} "
         f"consensus_rejected={stats['consensus_rejected']} "
         f"volatility_rejected={stats['volatility_rejected']} "
         f"risk_rejected={stats['risk_rejected']} "
