@@ -1,6 +1,6 @@
 import unittest
 
-from analysis_engine import LONG, SHORT, entry_quality_filters, make_risk_levels
+from analysis_engine import LONG, SHORT, entry_quality_filters, make_risk_levels, score_signal_quality
 
 
 def rising_candles(count, start=100.0, step=0.1, volume=100.0, interval=300):
@@ -99,6 +99,44 @@ class EntryQualityFilterTests(unittest.TestCase):
         self.assertEqual(config.MAX_STOP_ATR_MULT, 3.4)
         self.assertEqual(config.MIN_TP1_ROOM_R, 0.85)
 
+
+
+class EliteSignalScoringTests(unittest.TestCase):
+    def test_independent_confluence_scores_above_conflicting_setup(self):
+        base = {"long_pct": 82.0, "short_pct": 18.0, "coverage_pct": 90.0}
+        decision = {"confidence": 82.0, "disagreement": False}
+        entry = {"trend_1h_match": 1.0, "volume_ratio": 1.6}
+        risk = {"tp1_room_r": 1.7}
+        strong = {
+            "direction": LONG, "coverage_pct": 65.0,
+            "groups": {
+                "structure": {"available": True, "confidence": 0.8, "bias": 0.8},
+                "smc": {"available": True, "confidence": 0.8, "bias": 0.6},
+                "flow": {"available": True, "confidence": 0.8, "bias": 0.5},
+            },
+        }
+        weak = {
+            "direction": SHORT, "coverage_pct": 30.0,
+            "groups": {
+                "structure": {"available": True, "confidence": 0.8, "bias": -0.6},
+                "smc": {"available": True, "confidence": 0.8, "bias": -0.5},
+            },
+        }
+        strong_score, _ = score_signal_quality(LONG, base, strong, decision, entry, risk)
+        weak_score, _ = score_signal_quality(LONG, base, weak, {**decision, "disagreement": True}, entry, risk)
+        self.assertGreater(strong_score, weak_score)
+        self.assertGreaterEqual(strong_score, 70.0)
+
+    def test_missing_professional_groups_are_neutral_not_fabricated(self):
+        base = {"long_pct": 75.0, "short_pct": 25.0, "coverage_pct": 80.0}
+        decision = {"confidence": 75.0}
+        score, details = score_signal_quality(
+            LONG, base, {"direction": "NEUTRAL", "coverage_pct": 0.0, "groups": {}},
+            decision, {"trend_1h_match": 0.0, "volume_ratio": 1.0}, {"tp1_room_r": 1.0}
+        )
+        self.assertEqual(details["professional_alignment"], 50.0)
+        self.assertEqual(details["group_confluence"], 50.0)
+        self.assertTrue(0.0 <= score <= 100.0)
 
 
 class StructuralStopBoundaryTests(unittest.TestCase):

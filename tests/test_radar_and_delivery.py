@@ -93,6 +93,31 @@ class RadarAndDeliveryTests(unittest.TestCase):
         self.assertEqual(len(sent), 1)
         self.assertIn("TP1", sent[0])
 
+
+    def test_monitor_uses_live_ticker_for_immediate_stop_alert(self):
+        import time
+        record = create_tracking_record(
+            symbol="BTCUSDT", api_symbol="BTC_USDT", direction="LONG",
+            entry=100.0, stop=95.0, targets={"tp1": 105.0},
+            created_at=time.time(),
+        )
+
+        class FakeClient:
+            def get_tickers(self):
+                return [{"symbol": "BTC_USDT", "lastPrice": "94.5"}]
+
+            def get_klines(self, symbol, interval, limit):
+                raise AssertionError("A future 5m close should not be fetched yet")
+
+        sent = []
+        state = {"tracked_signals": [record]}
+        with patch("trade_tracker.time.sleep", return_value=None):
+            events, errors = monitor_tracked_signals(FakeClient(), state, {}, sent.append)
+        self.assertEqual((events, errors), (1, 0))
+        self.assertEqual(record["status"], "STOP")
+        self.assertEqual(len(sent), 1)
+        self.assertIn("حد ضرر لمس شد", sent[0])
+
     def test_telegram_sender_uses_text_message_endpoint_only(self):
         with patch.object(config, "TELEGRAM_TOKEN", "test-token"), \
              patch.object(config, "TELEGRAM_CHAT_ID", "test-chat"), \

@@ -3,7 +3,7 @@
 import time
 import unittest
 
-from trade_tracker import create_tracking_record, advance_tracking_record
+from trade_tracker import create_tracking_record, advance_tracking_record, advance_live_price, format_tracking_event
 
 
 class TradeTrackerTests(unittest.TestCase):
@@ -86,6 +86,46 @@ class TradeTrackerTests(unittest.TestCase):
         self.assertEqual(events[0]["kind"], "STOP")
         self.assertEqual(record["status"], "STOP")
 
+
+    def test_live_price_triggers_stop_without_waiting_for_5m_close(self):
+        record = self.make_long()
+        events = advance_live_price(record, 89.5, checked_at=time.time())
+        self.assertEqual([event["kind"] for event in events], ["STOP"])
+        self.assertEqual(record["status"], "STOP")
+        self.assertEqual(events[0]["source"], "LIVE_TICKER")
+
+    def test_live_price_marks_reached_targets_and_does_not_repeat_them(self):
+        record = self.make_long()
+        first = advance_live_price(record, 111.0, checked_at=time.time())
+        self.assertEqual(first[0]["targets"], ["TP1"])
+        self.assertEqual(record["targets_hit"], ["TP1"])
+        second = advance_live_price(record, 111.5, checked_at=time.time() + 60)
+        self.assertEqual(second, [])
+
+    def test_legacy_warning_flag_does_not_block_new_invalidation_exit(self):
+        record = self.make_long()
+        record["reversal_warning_sent"] = True
+        record.pop("invalidation_sent", None)
+        first = record["first_candle_time"]
+        candles = []
+        for i in range(20):
+            candles.append({"time": first + i * 300, "open": 100.0, "high": 101.0,
+                           "low": 99.0, "close": 100.0, "volume": 10.0})
+        candles.append({"time": first + 20 * 300, "open": 100.0, "high": 100.2,
+                        "low": 99.0, "close": 99.5, "volume": 12.0})
+        candles.append({"time": first + 21 * 300, "open": 99.5, "high": 99.7,
+                        "low": 98.0, "close": 98.5, "volume": 15.0})
+        events = advance_tracking_record(record, candles)
+        self.assertIn("INVALIDATED", [event["kind"] for event in events])
+        self.assertEqual(record["status"], "INVALIDATED")
+
+    def test_invalidation_message_explicitly_recommends_exit(self):
+        record = self.make_long()
+        event = {"kind": "INVALIDATED", "high": 99.0, "low": 98.0, "candle_time": int(time.time())}
+        message = format_tracking_event(record, event)
+        self.assertIn("سیگنال باطل شد", message)
+        self.assertIn("از معامله خارج شوید", message)
+
     def test_candle_before_tracking_start_is_ignored(self):
         record = self.make_long()
         first = record["first_candle_time"]
@@ -93,7 +133,7 @@ class TradeTrackerTests(unittest.TestCase):
         self.assertEqual(events, [])
         self.assertEqual(record["status"], "OPEN")
 
-    def test_reversal_warning_suggests_manual_close_without_closing_tracker(self):
+    def test_confirmed_structure_break_invalidates_signal_and_recommends_exit(self):
         record = self.make_long()
         first = record["first_candle_time"]
         candles = []
@@ -105,9 +145,10 @@ class TradeTrackerTests(unittest.TestCase):
         candles.append({"time": first + 21 * 300, "open": 99.5, "high": 99.7,
                         "low": 98.0, "close": 98.5, "volume": 15.0})
         events = advance_tracking_record(record, candles)
-        self.assertIn("REVERSAL_WARNING", [event["kind"] for event in events])
-        self.assertEqual(record["status"], "OPEN")
+        self.assertIn("INVALIDATED", [event["kind"] for event in events])
+        self.assertEqual(record["status"], "INVALIDATED")
         self.assertTrue(record["reversal_warning_sent"])
+        self.assertTrue(record["invalidation_sent"])
 
 
 if __name__ == "__main__":

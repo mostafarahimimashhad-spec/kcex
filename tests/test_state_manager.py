@@ -8,7 +8,7 @@ import config
 from state_manager import (
     add_radar_watch, discovery_is_on_cooldown, expire_radar_watchlist,
     get_oi_change, load_state, radar_watch_for, resolve_radar_watch,
-    save_state, signal_is_on_cooldown,
+    save_state, signal_is_on_cooldown, _merge_state,
 )
 
 
@@ -77,6 +77,24 @@ class StateManagerTests(unittest.TestCase):
             self.assertAlmostEqual(change, 10.0)
             self.assertTrue(signal_is_on_cooldown(state, "BTCUSDT", "LONG"))
             self.assertTrue(discovery_is_on_cooldown(state, "BTCUSDT", "SHORT"))
+
+
+    def test_merge_keeps_terminal_tracker_status_over_stale_open_copy(self):
+        old = {"tracked_signals": [{
+            "id": "sig-1", "status": "INVALIDATED", "source": "CONSENSUS",
+            "created_at": 100, "last_activity_at": 200,
+            "targets_hit": ["TP1"], "pending_events": [],
+        }]}
+        stale = {"tracked_signals": [{
+            "id": "sig-1", "status": "OPEN", "source": "CONSENSUS",
+            "created_at": 100, "last_activity_at": 150,
+            "targets_hit": [], "pending_events": [{"message": "old"}],
+        }]}
+        merged = _merge_state(old, stale)
+        record = merged["tracked_signals"][0]
+        self.assertEqual(record["status"], "INVALIDATED")
+        self.assertEqual(record["targets_hit"], ["TP1"])
+        self.assertEqual(record["pending_events"], [])
 
     def test_new_same_direction_watch_supersedes_old_tombstone(self):
         state = {"radar_watchlist": {}, "radar_watchlist_tombstones": {"XRPUSDT:LONG": 100.0}}

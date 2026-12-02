@@ -69,7 +69,6 @@ class ScanIntegrationTests(unittest.TestCase):
         with (
             patch("bot.load_state", return_value=state),
             patch("bot.save_state", side_effect=lambda value: None),
-            patch("bot.monitor_tracked_signals", return_value=(0, 0)),
             patch("bot.send_message", side_effect=sent.append),
             patch("bot.time.sleep", return_value=None),
             patch.object(config, "NATIVE_FLOW_MAX_SYMBOLS_PER_SCAN", 0),

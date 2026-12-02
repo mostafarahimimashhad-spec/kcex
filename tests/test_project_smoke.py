@@ -16,6 +16,7 @@ REQUIRED_FILES = (
     "trade_tracker.py",
     "professional_engine.py",
     "external_flow.py",
+    "worker.py",
 )
 
 
@@ -31,26 +32,26 @@ class ProjectSmokeTests(unittest.TestCase):
                 with self.subTest(file=name):
                     py_compile.compile(str(path), doraise=True)
 
-    def test_workflow_uses_balanced_signal_thresholds(self):
+    def test_worker_deploy_config_uses_elite_thresholds_and_separate_schedules(self):
+        compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+        config = (ROOT / "config.py").read_text(encoding="utf-8")
         workflow = (ROOT / ".github/workflows/main.yml").read_text(encoding="utf-8")
         expected = (
-            'MIN_CONSENSUS_PCT: "70"',
-            'MIN_VOTE_COVERAGE_PCT: "50"',
-            'MIN_FINAL_CONFIDENCE_PCT: "61"',
-            'MIN_5M_VOLUME_RATIO: "1.05"',
-            'MAX_EMA20_EXTENSION_ATR: "3.80"',
-            'REQUIRE_1H_TREND: "false"',
-            'REQUIRE_5M_CONFIRMATION: "false"',
-            'REQUIRE_VOLUME_CONFIRMATION: "false"',
-            'PRO_ANALYSIS_ENABLED: "true"',
+            'MONITOR_INTERVAL_SECONDS: "60"',
+            'SCAN_INTERVAL_SECONDS: "1800"',
+            'MIN_SIGNAL_QUALITY_SCORE: "74"',
+            'MAX_SIGNALS_PER_SCAN: "2"',
+            'MIN_24H_TURNOVER_USDT: "1000000"',
             'EXTERNAL_FLOW_ENABLED: "true"',
-            'RADAR_WATCH_TTL_HOURS: "36"',
         )
         for setting in expected:
             with self.subTest(setting=setting):
-                self.assertIn(setting, workflow)
-        self.assertNotIn('MIN_CONSENSUS_PCT: "78"', workflow)
-        self.assertNotIn('MIN_VOTE_COVERAGE_PCT: "65"', workflow)
+                self.assertIn(setting, compose)
+        self.assertIn('MONITOR_INTERVAL_SECONDS", 60', config)
+        self.assertIn('SCAN_INTERVAL_SECONDS", 1800', config)
+        self.assertIn('python -m unittest discover -s tests -v', workflow)
+        self.assertNotIn('cron:', workflow)
+
 
 
 if __name__ == "__main__":
