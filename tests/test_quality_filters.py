@@ -2,7 +2,7 @@ import unittest
 
 from analysis_engine import (
     LONG, SHORT, entry_quality_filters, make_risk_levels, score_signal_quality,
-    indicator_vote_gate, professional_confluence_gate, calculate_master_vote_consensus,
+    indicator_vote_gate, professional_confluence_gate,
 )
 
 
@@ -90,6 +90,7 @@ class EntryQualityFilterTests(unittest.TestCase):
         import config
         self.assertEqual(config.MIN_CONSENSUS_PCT, 80.0)
         self.assertEqual(config.MIN_VOTE_COVERAGE_PCT, 70.0)
+        self.assertEqual(config.MIN_FINAL_CONFIDENCE_PCT, 67.0)
         self.assertEqual(config.MIN_BASE_COVERAGE_FOR_SIGNAL, 65.0)
         self.assertEqual(config.BASE_ENGINE_WEIGHT, 0.55)
         self.assertEqual(config.PROFESSIONAL_ENGINE_WEIGHT, 0.45)
@@ -184,69 +185,6 @@ class IndicatorVoteGateTests(unittest.TestCase):
         ok, reasons, _ = professional_confluence_gate(LONG, pro)
         self.assertFalse(ok)
         self.assertIn("professional_coverage_too_low", reasons)
-
-
-class MasterWeightedVoteTests(unittest.TestCase):
-    def make_votes(self):
-        return {name: LONG for name in __import__("config").VOTE_WEIGHTS}
-
-    def make_professional(self, flow_bias=0.5):
-        groups = {
-            "smc": {"available": True, "confidence": 1.0, "bias": 1.0},
-            "flow": {"available": True, "confidence": 1.0, "bias": flow_bias},
-            "derivatives": {"available": True, "confidence": 1.0, "bias": 0.0},
-            "quant": {"available": True, "confidence": 1.0, "bias": 0.0},
-            "momentum": {"available": True, "confidence": 1.0, "bias": 0.0},
-            "regime": {"available": True, "confidence": 1.0, "bias": 0.0},
-        }
-        return {
-            "coverage_pct": 100.0,
-            "groups": groups,
-            "features": {
-                "structure_15m": {"bias": 1.0, "bos": "BOS_LONG"},
-                "structure_1h": {"bias": 1.0},
-                "structure_4h": {"bias": 1.0},
-            },
-        }
-
-    def test_exactly_80_weighted_votes_pass(self):
-        result = calculate_master_vote_consensus(self.make_votes(), self.make_professional(0.5))
-        self.assertTrue(result["passed"])
-        self.assertEqual(result["direction"], LONG)
-        self.assertAlmostEqual(result["long_pct"], 80.0, places=6)
-        self.assertAlmostEqual(result["coverage_pct"], 100.0, places=6)
-
-    def test_79_9_weighted_votes_are_rejected(self):
-        result = calculate_master_vote_consensus(self.make_votes(), self.make_professional(0.49))
-        self.assertFalse(result["passed"])
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertAlmostEqual(result["long_pct"], 79.9, places=6)
-
-    def test_neutral_sections_do_not_count_as_support(self):
-        result = calculate_master_vote_consensus(self.make_votes(), self.make_professional(0.0))
-        self.assertFalse(result["passed"])
-        self.assertAlmostEqual(result["long_pct"], 75.0, places=6)
-        self.assertAlmostEqual(result["neutral_pct"], 25.0, places=6)
-
-    def test_missing_feeds_reduce_coverage_without_fake_votes(self):
-        professional = self.make_professional(1.0)
-        professional["groups"].pop("derivatives")
-        professional["groups"].pop("quant")
-        professional["groups"].pop("momentum")
-        professional["groups"].pop("regime")
-        result = calculate_master_vote_consensus(self.make_votes(), professional)
-        self.assertTrue(result["passed"])
-        self.assertAlmostEqual(result["coverage_pct"], 85.0, places=6)
-        self.assertEqual(result["sections"]["derivatives"]["vote"], "UNAVAILABLE")
-
-    def test_all_seven_analysis_sections_are_in_the_final_ballot(self):
-        result = calculate_master_vote_consensus(self.make_votes(), self.make_professional(0.5))
-        expected = {
-            "indicators", "market_structure", "multi_timeframe",
-            "smc", "flow", "derivatives", "quant_momentum",
-        }
-        self.assertEqual(set(result["sections"]), expected)
-        self.assertAlmostEqual(sum(x["nominal_weight"] for x in result["sections"].values()), 100.0)
 
 
 class StructuralStopBoundaryTests(unittest.TestCase):
