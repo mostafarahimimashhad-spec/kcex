@@ -514,3 +514,4 @@ def make_risk_levels(direction: str, entry: float, atr_value: float,
             "tp1_room_r": room / risk if math.isfinite(room) else 999.0,
         }
     return None
+

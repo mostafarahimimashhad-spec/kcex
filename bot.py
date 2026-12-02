@@ -290,7 +290,7 @@ def build_discovery_message(setup: dict[str, Any]) -> str:
         "<b>🧠 بررسی چندعاملی</b>",
         *[f"• {line}" for line in checks],
         "",
-        "ℹ️ رادار فقط هشدار اطلاع‌رسانی است؛ TP/SL آن پیگیری نمی‌شود و سیگنال معاملاتی محسوب نمی‌شود.",
+        "ℹ️ سطوح سناریوی رادار از ورود مرجعِ محدوده پیشنهادی برای TP/SL پیگیری می‌شود؛ این نتیجه، معامله واقعی یا سود تحقق‌یافته نیست.",
         "⚠️ <b>هشدار:</b> این پیام رادار و واچ‌لیست مستقل است، نه سیگنال اجماع اصلی و نه دستور اجرای خودکار. ورود فقط پس از واکنش قیمت و مدیریت ریسک بررسی شود.",
         "━━━━━━━━━━━━━━━━━━━━━━",
     ])
@@ -591,10 +591,28 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         if discovery_is_on_cooldown(state, symbol, direction):
             continue
         try:
-            # Radar remains an informational text alert only. It is not a
-            # primary trade signal and is deliberately excluded from TP/SL tracking.
+            # Radar setups are tracked as hypothetical scenarios from their
+            # reference entry (midpoint of the displayed entry zone). This is
+            # price-level monitoring only, never an executed-position claim.
             score = float(setup["score"])
             send_message(build_discovery_message(setup))
+            entry_reference = (float(setup["entry_low"]) + float(setup["entry_high"])) / 2.0
+            radar_tracking = create_tracking_record(
+                symbol=symbol,
+                api_symbol=str(contracts[symbol]["_api_symbol"]),
+                direction=direction,
+                entry=entry_reference,
+                stop=float(setup["invalidation"]),
+                targets={
+                    "tp1": float(setup["tp1"]),
+                    "tp2": float(setup["tp2"]),
+                },
+                source="RADAR",
+            )
+            radar_tracking["radar_kind"] = str(setup.get("kind", "REVERSAL"))
+            radar_tracking["radar_score"] = score
+            radar_tracking["entry_zone"] = [float(setup["entry_low"]), float(setup["entry_high"])]
+            register_tracking_record(state, radar_tracking)
             mark_discovery_sent(state, symbol, direction)
             save_state(state)
             sent += 1

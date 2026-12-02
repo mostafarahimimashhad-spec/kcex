@@ -238,8 +238,13 @@ def advance_tracking_record(
 
         if new_targets:
             record.setdefault("targets_hit", []).extend(new_targets)
-            if "TP3" in new_targets:
-                record["status"] = "TP3"
+            configured_targets = set(record.get("targets", {}))
+            if configured_targets and configured_targets.issubset(set(record["targets_hit"])):
+                final_target = max(
+                    (int(name[2:]) for name in configured_targets if name.startswith("TP") and name[2:].isdigit()),
+                    default=0,
+                )
+                record["status"] = f"TP{final_target}" if final_target else "COMPLETED"
                 record["closed_at"] = candle_time + CANDLE_SECONDS
                 events.append(_event(
                     record, "COMPLETED", candle,
@@ -312,7 +317,7 @@ def format_tracking_event(record: dict[str, Any], event: dict[str, Any]) -> str:
             "ترتیب برخورد از اطلاعات OHLC مشخص نیست؛ بنابراین برد یا باخت قطعی اعلام نمی‌شود.",
         ]
     elif kind == "COMPLETED":
-        title = "🏁 <b>هر سه هدف لمس شدند</b>"
+        title = "🏁 <b>تمام اهداف سناریو لمس شدند</b>"
         detail = [f"اهداف ثبت‌شده: <b>{'، '.join(event.get('all_targets_hit', []))}</b>"]
     elif kind == "REVERSAL_WARNING":
         title = "🔄 <b>هشدار برگشت ساختار بازار</b>"
@@ -350,34 +355,27 @@ def monitor_tracked_signals(
     contracts: dict[str, dict[str, Any]],
     send_message: Callable[[str], None],
 ) -> tuple[int, int]:
-    """Update open trackers using completed 5m candles; return (events, errors)."""
+    """Update consensus and radar scenario trackers from completed 5m candles."""
     records = state.setdefault("tracked_signals", [])
-    # Radar is informational only. Retire any legacy radar trackers from older
-    # state files so only actual consensus signals are monitored for TP/SL.
-    for item in records:
-        if item.get("status") == "OPEN" and str(item.get("source", "CONSENSUS")).upper() == "RADAR":
-            item["status"] = "RADAR_IGNORED"
-            item["closed_at"] = time.time()
-    open_symbols = sorted({
-        str(item.get("symbol")) for item in records
+    tracked_sources = {"CONSENSUS", "RADAR"}
+    open_records = [
+        item for item in records
         if item.get("status") == "OPEN"
-        and str(item.get("source", "CONSENSUS")).upper() == "CONSENSUS"
+        and str(item.get("source", "CONSENSUS")).upper() in tracked_sources
         and item.get("symbol")
-    })
+    ]
+    open_symbols = sorted({str(item["symbol"]) for item in open_records})
     candles_by_symbol: dict[str, list[dict[str, float]]] = {}
     errors = 0
 
     for symbol in open_symbols:
         contract = contracts.get(symbol)
         stored_symbol = next(
-            (str(item.get("api_symbol")) for item in records
-             if item.get("status") == "OPEN"
-             and str(item.get("source", "CONSENSUS")).upper() == "CONSENSUS"
-             and item.get("symbol") == symbol and item.get("api_symbol")),
+            (str(item.get("api_symbol")) for item in open_records
+             if item.get("symbol") == symbol and item.get("api_symbol")),
             symbol,
         )
-        # Use the stored exchange symbol as a fallback if a contract is no longer
-        # present in the active-contract inventory.
+        # Use the stored exchange symbol if the contract is absent from the current inventory.
         api_symbol = str((contract or {}).get("_api_symbol", stored_symbol))
         try:
             candles_by_symbol[symbol] = client.get_klines(
@@ -389,9 +387,7 @@ def monitor_tracked_signals(
             print(f"TRACKER ERROR | {symbol}: {type(exc).__name__}: {exc}")
 
     event_count = 0
-    for record in records:
-        if record.get("status") != "OPEN" or str(record.get("source", "CONSENSUS")).upper() != "CONSENSUS":
-            continue
+    for record in open_records:
         candles = candles_by_symbol.get(str(record.get("symbol")))
         if not candles:
             continue
@@ -403,10 +399,10 @@ def monitor_tracked_signals(
             })
             event_count += 1
 
-    # Persisted pending messages are retried on later runs if Telegram is down.
+    # Retry queued Telegram messages for both signal types.
     for record in records:
-        if str(record.get("source", "CONSENSUS")).upper() != "CONSENSUS":
-            record["pending_events"] = []
+        source = str(record.get("source", "CONSENSUS")).upper()
+        if source not in tracked_sources:
             continue
         pending = record.setdefault("pending_events", [])
         for item in list(pending):
@@ -415,7 +411,8 @@ def monitor_tracked_signals(
                 pending.remove(item)
                 print(
                     f"TRACKER NOTIFICATION SENT | {record.get('symbol')} "
-                    f"{record.get('direction')} event={item['event'].get('kind')}"
+                    f"{record.get('direction')} source={source} "
+                    f"event={item['event'].get('kind')}"
                 )
             except Exception as exc:
                 errors += 1
@@ -426,5 +423,8 @@ def monitor_tracked_signals(
                 break
 
     if event_count or any(item.get("pending_events") for item in records):
-        print(f"TRACKER UPDATE | new_events={event_count} open={sum(r.get('status') == 'OPEN' for r in records)}")
+        print(
+            f"TRACKER UPDATE | new_events={event_count} "
+            f"open={sum(r.get('status') == 'OPEN' for r in records)}"
+        )
     return event_count, errors
