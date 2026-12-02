@@ -54,7 +54,7 @@ SCAN_INTERVAL_SECONDS = max(300, env_int("SCAN_INTERVAL_SECONDS", 1800))
 
 # Main engine: 15 legacy technical votes are retained as one input, not as the
 # sole gate. The composite engine dynamically renormalizes missing data.
-MIN_CONSENSUS_PCT = env_float("MIN_CONSENSUS_PCT", 80.0)
+MIN_CONSENSUS_PCT = env_float("MIN_CONSENSUS_PCT", 75.0)
 MIN_VOTE_COVERAGE_PCT = env_float("MIN_VOTE_COVERAGE_PCT", 70.0)
 MIN_BASE_COVERAGE_FOR_SIGNAL = env_float("MIN_BASE_COVERAGE_FOR_SIGNAL", 65.0)
 MIN_COMPOSITE_COVERAGE_PCT = env_float("MIN_COMPOSITE_COVERAGE_PCT", 70.0)
