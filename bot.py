@@ -12,7 +12,8 @@ import config
 from analysis_engine import (
     LONG, SHORT, NEUTRAL,
     build_votes, calculate_consensus, make_risk_levels, entry_quality_filters, score_signal_quality,
-    indicator_vote_gate, professional_confluence_gate,
+    calculate_master_vote_consensus, indicator_vote_gate, professional_confluence_gate,
+    structural_direction_gate,
 )
 from kcex_client import (
     KcexAPIError, KcexClient, normalize_symbol, normalize_ticker,
@@ -168,163 +169,93 @@ def build_signal_message(
     professional: dict[str, Any] | None = None,
     decision: dict[str, Any] | None = None,
     radar_confirmed: bool = False,
+    master_vote: dict[str, Any] | None = None,
 ) -> str:
-    """Compose a concise actual-signal card with multi-factor context."""
+    """Compact Telegram signal card; only the unified vote is displayed."""
     professional = professional or {}
     decision = decision or {}
-    direction = str(decision.get("direction") or consensus["direction"])
+    master_vote = master_vote or {}
+    direction = str(decision.get("direction") or consensus.get("direction", NEUTRAL))
     is_long = direction == LONG
     direction_emoji = "🟢" if is_long else "🔴"
-    rsi_value = metrics.get("rsi", float("nan"))
-    atr_pct = metrics.get("atr_pct", float("nan"))
+    entry = float(risk["entry"])
     change = ticker.get("change_pct")
-    fund = ticker.get("funding_rate")
-    oi_text = signed_pct(oi_change) if oi_change is not None else "ناموجود"
-    funding_text = signed_pct(fund * 100.0) if fund is not None else "ناموجود"
-    change_text = signed_pct(change) if change is not None else "ناموجود"
-    entry = risk["entry"]
-    leverage = recommended_leverage(change, atr_pct if math.isfinite(atr_pct) else 99.0)
-    sl_return = directional_return_pct(direction, entry, risk["sl"])
-    tp_returns = [directional_return_pct(direction, entry, risk[f"tp{i}"]) for i in (1, 2, 3)]
-    vote_names = {
-        "swing_levels": "سقف و کف", "support_resistance": "حمایت و مقاومت",
-        "rsi": "RSI", "macd": "MACD", "ema": "EMA",
-        "bollinger": "Bollinger", "volume": "حجم معاملات",
-        "market_structure": "ساختار بازار", "multi_timeframe": "چندتایم‌فریم",
-        "divergence": "واگرایی", "candlestick": "کندل‌شناسی",
-        "funding": "Funding", "open_interest": "Open Interest",
-        "vwap": "VWAP", "momentum": "مومنتوم",
-    }
-    vote_lines: list[str] = []
-    for key, label in vote_names.items():
-        vote = votes.get(key)
-        shown = "🟢 LONG" if vote == LONG else "🔴 SHORT" if vote == SHORT else "⚪ خنثی" if vote == NEUTRAL else "➖ بدون داده"
-        vote_lines.append(f"{label}: {shown}")
-
-    group_labels = {
-        "regime": "رژیم", "structure": "ساختار", "smc": "SMC",
-        "quant": "Quant", "flow": "Order Flow", "derivatives": "مشتقات",
-        "momentum": "مومنتوم",
-    }
-    group_lines = []
-    for key, label in group_labels.items():
-        group = professional.get("groups", {}).get(key, {})
-        if not group.get("available"):
-            mark = "➖"
-        else:
-            bias = float(group.get("bias", 0.0))
-            mark = "🟢" if bias > 0.12 else "🔴" if bias < -0.12 else "⚪"
-        group_lines.append(f"{label}: {mark}")
-
-    features = professional.get("features", {})
-    profile = features.get("volume_profile") or {}
-    fib = features.get("fib") or {}
-    flow = features.get("flow") or {}
-    rsi_text = f"{rsi_value:.1f}" if math.isfinite(rsi_value) else "ناموجود"
-    atr_text = f"{atr_pct:.2f}%" if math.isfinite(atr_pct) else "ناموجود"
-    confidence = float(decision.get("confidence", 50.0))
-    base_coverage = float(decision.get("base_coverage_pct", consensus.get("coverage_pct", 0.0)))
-    pro_coverage = float(decision.get("professional_coverage_pct", professional.get("coverage_pct", 0.0)))
-    leverage_returns = [signed_pct(value * leverage) for value in (sl_return, *tp_returns)]
-    tp1_room_value = risk.get("tp1_room_r")
-    tp1_room_text = (
-        f"{float(tp1_room_value):.2f}R"
-        if isinstance(tp1_room_value, (int, float)) and math.isfinite(float(tp1_room_value))
-        else "سطح مخالف مشخص نشد"
+    atr_pct = metrics.get("atr_pct", float("nan"))
+    leverage = recommended_leverage(
+        change, atr_pct if isinstance(atr_pct, (int, float)) and math.isfinite(float(atr_pct)) else 99.0
     )
-    flow_sources = "+".join(flow.get("sources", [])) or "داده مستقیم ناموجود"
-    radar_label = "🎯 تأییدشده از واچ‌لیست رادار" if radar_confirmed else "📡 سیگنال مستقل موتور اصلی"
-    regime = str(features.get("regime", "نامشخص"))
-    fib_levels = fib.get("levels") or {}
-    fib_mid = fib_levels.get("0.5")
-    fib_ext = fib_levels.get("1.618")
-    liquidity_map = features.get("liquidity_map") or {}
-    squeeze = features.get("squeeze_context") or {}
+    vote_pct = float(master_vote.get("consensus_pct", decision.get("master_consensus_pct", 0.0)) or 0.0)
+    sl_pct = directional_return_pct(direction, entry, float(risk["sl"]))
+    tp_pct = [directional_return_pct(direction, entry, float(risk[f"tp{i}"])) for i in (1, 2, 3)]
+    change_text = signed_pct(float(change)) if isinstance(change, (int, float)) else "ناموجود"
+    radar_label = "🎯 تأییدشده از واچ‌لیست رادار" if radar_confirmed else "📡 سیگنال جدید"
+    evidence = [str(x) for x in professional.get("evidence", []) if x]
+    if not evidence:
+        evidence = [
+            f"ساختار ۱۵m: {'صعودی' if is_long else 'نزولی'}",
+            f"حمایت/مقاومت: {'هم‌جهت با لانگ' if is_long else 'هم‌جهت با شورت'}",
+        ]
+    reasons = "\n".join(f"• {item}" for item in evidence[:3])
+    tracker_text = "فعال · بررسی قیمت و کندل ۵ دقیقه‌ای"
 
     lines = [
         "━━━━━━━━━━━━━━━━━━━━━━",
-        f"{direction_emoji} <b>KCEX FUTURES | سیگنال {direction}</b>",
+        f"{direction_emoji} <b>KCEX FUTURES | {direction}</b>",
         f"💠 <b>{symbol}</b>  ·  {priority}",
         radar_label,
+        "⏱ سبک: کوتاه‌مدت | تحلیل اصلی: ۱۵m | پایش: ۵m",
         "",
-        "<b>🧠 تصمیم چندعاملی</b>",
-        f"امتیاز فنی ترکیبی: <b>{confidence:.1f}/100</b>  ·  کیفیت انتخاب: <b>{float(metrics.get('quality_score', 0.0)):.1f}/100</b>",
-        f"پوشش موتور حرفه‌ای: <b>{pro_coverage:.0f}%</b>",
-        f"اجماع پایه: خرید <b>{consensus['long_pct']:.1f}%</b> | فروش <b>{consensus['short_pct']:.1f}%</b> | پوشش <b>{base_coverage:.0f}%</b>",
-        f"رأی اندیکاتورها: تأیید هم‌جهت <b>{float(metrics.get('indicator_support_pct', 0.0)):.1f}%</b> · توافق رأی‌های جهت‌دار <b>{float(metrics.get('indicator_agreement_pct', 0.0)):.1f}%</b>",
-        f"اندیکاتورهای موافق/مخالف: <b>{int(metrics.get('supporting_indicator_votes', 0))}</b> / <b>{int(metrics.get('opposing_indicator_votes', 0))}</b> · هم‌جهتی گروه حرفه‌ای <b>{float(metrics.get('professional_group_alignment_pct', 0.0)):.1f}%</b>",
-        f"رژیم بازار: <b>{'رونددار' if regime == 'TREND' else 'رنج/گذار'}</b>  ·  Order Flow: <b>{flow_sources}</b>",
-        " | ".join(group_lines),
+        f"🗳 رأی نهایی وزنی: <b>{vote_pct:.1f}%</b>  |  حد لازم: <b>{config.MIN_CONSENSUS_PCT:.0f}%</b>",
         "",
-        "<b>🎯 نقشه معامله</b>",
+        "<b>🎯 سطوح سیگنال</b>",
         f"ورود مرجع │ <code>{fmt_price(entry)}</code>",
-        f"حد ضرر    │ <code>{fmt_price(risk['sl'])}</code> <b>({signed_pct(sl_return)})</b>",
-        f"هدف اول   │ <code>{fmt_price(risk['tp1'])}</code> <b>({signed_pct(tp_returns[0])})</b>",
-        f"هدف دوم   │ <code>{fmt_price(risk['tp2'])}</code> <b>({signed_pct(tp_returns[1])})</b>",
-        f"هدف سوم   │ <code>{fmt_price(risk['tp3'])}</code> <b>({signed_pct(tp_returns[2])})</b>",
-        f"کف/سقف ساختاری │ <code>{fmt_price(metrics.get('recent_support'))}</code> / <code>{fmt_price(metrics.get('recent_resistance'))}</code>",
-        f"فاصله SL: <b>{risk.get('stop_atr', 0.0):.2f} ATR</b> · فضای TP1: <b>{tp1_room_text}</b>",
+        f"حد ضرر    │ <code>{fmt_price(float(risk['sl']))}</code> <b>({signed_pct(sl_pct)})</b>",
+        f"هدف اول   │ <code>{fmt_price(float(risk['tp1']))}</code> <b>({signed_pct(tp_pct[0])})</b>",
+        f"هدف دوم   │ <code>{fmt_price(float(risk['tp2']))}</code> <b>({signed_pct(tp_pct[1])})</b>",
+        f"هدف سوم   │ <code>{fmt_price(float(risk['tp3']))}</code> <b>({signed_pct(tp_pct[2])})</b>",
         "",
-        "<b>📐 نقشه حرفه‌ای بازار</b>",
-        f"Volume Profile تقریبی │ POC <code>{fmt_price(profile.get('poc'))}</code> · VAH/VAL <code>{fmt_price(profile.get('vah'))}</code>/<code>{fmt_price(profile.get('val'))}</code>",
-        f"HVN/LVN <code>{fmt_price(profile.get('hvn'))}</code>/<code>{fmt_price(profile.get('lvn'))}</code> · Anchored VWAP <code>{fmt_price(features.get('anchored_vwap'))}</code>",
-        f"Fib ۵۰٪ <code>{fmt_price(fib_mid)}</code> · Extension ۱.۶۱۸ <code>{fmt_price(fib_ext)}</code> · ADX <b>{features.get('adx'):.1f}</b>" if isinstance(features.get("adx"), (int, float)) else f"Fib ۵۰٪ <code>{fmt_price(fib_mid)}</code> · Extension ۱.۶۱۸ <code>{fmt_price(fib_ext)}</code> · ADX ناموجود",
-        f"نقدینگی بالا/پایین: <code>{fmt_price(liquidity_map.get('buy_side_pool'))}</code>/<code>{fmt_price(liquidity_map.get('sell_side_pool'))}</code> · ریسک فشار لانگ/شورت: {'بله' if squeeze.get('long_squeeze_risk') else 'خیر'}/{ 'بله' if squeeze.get('short_squeeze_risk') else 'خیر' }",
-        f"RSI: <b>{rsi_text}</b>  ·  ATR ۱۵m: <b>{atr_text}</b>  ·  تغییر ۲۴h: <b>{change_text}</b>",
-        f"Funding: <b>{funding_text}</b>  ·  تغییر OI: <b>{oi_text}</b>",
-        f"CVD: <b>{signed_pct(float(flow.get('cvd_ratio') if flow.get('cvd_ratio') is not None else flow.get('native_cvd_ratio')) * 100.0) if flow.get('cvd_ratio') is not None or flow.get('native_cvd_ratio') is not None else 'ناموجود'}</b> · عدم‌تعادل دفتر سفارش: <b>{signed_pct(float(flow.get('depth_imbalance') if flow.get('depth_imbalance') is not None else flow.get('native_depth_imbalance')) * 100.0) if flow.get('depth_imbalance') is not None or flow.get('native_depth_imbalance') is not None else 'ناموجود'}</b>",
+        f"📊 تغییر ۲۴ساعته: <b>{change_text}</b>",
+        f"⚙️ اهرم پیشنهادی: <b>{leverage}×</b>",
         "",
-        "<b>🔎 مهم‌ترین شواهد</b>",
-        *[f"• {item}" for item in professional.get("evidence", [])[:6]],
+        "<b>🔎 شواهد اصلی</b>",
+        reasons,
         "",
-        "<b>⚙️ اهرم پیشنهادی</b>",
-        f"<b>{leverage}×</b>  ·  بازده تقریبی با اهرم: SL <b>{leverage_returns[0]}</b> | TP1 <b>{leverage_returns[1]}</b>",
-        f"TP2 <b>{leverage_returns[2]}</b> | TP3 <b>{leverage_returns[3]}</b>",
-        "",
-        "<b>🗳 رأی‌های موتور پایه</b>",
-        *[f"• {line}" for line in vote_lines],
-        "📡 پیگیری لمس TP/SL: فعال · بر اساس کندل‌های بسته‌شده ۵ دقیقه‌ای",
+        f"🔔 پیگیری TP/SL: <b>{tracker_text}</b>",
         "━━━━━━━━━━━━━━━━━━━━━━",
     ]
     return "\n".join(lines)
 
 def build_discovery_message(setup: dict[str, Any]) -> str:
-    """Build a watchlist-only radar message; never expose entry/SL/TP levels."""
+    """Build a concise radar watch alert; radar ideas are not trade records."""
     direction = str(setup.get("direction", "LONG"))
-    long = direction == LONG
-    icon = "🟢" if long else "🔴"
-    breakout = setup.get("kind") == "BREAKOUT"
-    label = ("رادار شکست مقاومت" if long else "رادار شکست حمایت") if breakout else ("رادار برگشت احتمالی" if long else "رادار برگشت احتمالی")
+    is_long = direction == LONG
+    icon = "🟢" if is_long else "🔴"
+    kind = str(setup.get("kind", "SETUP")).upper()
+    label = "رادار شکست" if kind == "BREAKOUT" else "رادار برگشت احتمالی"
     change = setup.get("change_pct")
     change_text = signed_pct(float(change)) if isinstance(change, (int, float)) else "ناموجود"
     price = setup.get("price")
-    rsi_value = setup.get("rsi")
-    evidence = list(setup.get("evidence", []))
+    evidence = [str(x) for x in setup.get("evidence", []) if x]
     if not evidence:
         evidence = [
-            f"ساختار قیمت: {'حمایت' if long else 'مقاومت'} با {setup.get('touches', 0)} برخورد",
-            f"روند ۱۵ دقیقه: {'هم‌جهت' if setup.get('trend_15m') else 'ترکیبی'}",
-            f"روند یک‌ساعته: {'هم‌جهت' if setup.get('trend_1h') else 'ترکیبی'}",
-            f"SMC/کندل: {'تأیید اولیه' if setup.get('candle_ok') else 'در حال بررسی'}",
+            f"ساختار قیمت در محدوده {'حمایت' if is_long else 'مقاومت'} قرار دارد",
+            f"روند ۱۵m: {'هم‌جهت' if setup.get('trend_15m') else 'ترکیبی'}",
+            f"کندل و مومنتوم: {'تأیید اولیه' if setup.get('candle_ok') else 'نیازمند تأیید'}",
         ]
     lines = [
         "━━━━━━━━━━━━━━━━━━━━━━",
         f"{icon} <b>KCEX | {label}</b>",
-        f"💠 نماد: <b>{setup.get('symbol', 'N/A')}</b>  |  جهت زیرنظرگیری: <b>{direction}</b>",
-        f"🏅 امتیاز فنی رادار: <b>{float(setup.get('score', 0.0)):.1f}/100</b>",
-        "",
-        "<b>📊 وضعیت بازار</b>",
+        f"💠 <b>{setup.get('symbol', 'N/A')}</b>  ·  جهت زیرنظرگیری: <b>{direction}</b>",
+        "📡 وضعیت: <b>واچ‌لیست رادار</b>",
         f"قیمت آخرین کندل ۱۵m: <code>{fmt_price(float(price))}</code>" if isinstance(price, (int, float)) else "قیمت: ناموجود",
         f"تغییر ۲۴ساعته: <b>{change_text}</b>",
         f"گردش مالی: <b>{fmt_money(float(setup.get('turnover_usdt', 0.0))) } USDT</b>",
-        f"تأیید حرفه‌ای: <b>{setup.get('professional_status', 'ناموجود')}</b> · پوشش {float(setup.get('professional_coverage_pct', 0.0)):.0f}% · تعدیل امتیاز {float(setup.get('professional_adjustment', 0.0)):+.1f}",
-        f"RSI: <b>{float(rsi_value):.1f}</b>" if isinstance(rsi_value, (int, float)) else "RSI: ناموجود",
         "",
-        "<b>🧠 دلایل زیرنظرگیری</b>",
-        *[f"• {item}" for item in evidence[:7]],
+        "<b>🔎 دلایل زیرنظرگیری</b>",
+        *[f"• {item}" for item in evidence[:4]],
         "",
-        f"⏳ واچ‌لیست تحلیلی تا {int(config.RADAR_WATCH_TTL_HOURS)} ساعت نگهداری می‌شود.",
-        "ℹ️ این پیام فقط هشدار فرصت احتمالی است؛ نقطه ورود، حد ضرر و تارگت ندارد و وارد ردیاب معاملات نمی‌شود. سیگنال واقعی فقط پس از تأیید موتور اصلی ارسال خواهد شد.",
+        f"⏳ زمان نگهداری در واچ‌لیست: حداکثر {int(config.RADAR_WATCH_TTL_HOURS)} ساعت",
+        "سطوح ورود، حد ضرر و تارگت فقط پس از تبدیل‌شدن به سیگنال واقعی تعیین می‌شوند.",
         "━━━━━━━━━━━━━━━━━━━━━━",
     ]
     return "\n".join(lines)
@@ -389,7 +320,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         "consensus_rejected": 0, "coverage_rejected": 0,
         "volatility_rejected": 0, "risk_rejected": 0,
         "quality_rejected": 0, "indicator_rejected": 0,
-        "professional_rejected": 0, "cooldown_suppressed": 0,
+        "professional_rejected": 0, "composite_rejected": 0, "structure_rejected": 0, "cooldown_suppressed": 0,
         "signals_found": 0, "errors": 0, "native_flow_symbols": 0,
         "external_flow_symbols": 0,
     }
@@ -442,6 +373,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
 
     signal_candidates: list[dict[str, Any]] = []
     radar_setups_all: list[dict[str, Any]] = []
+    passed_master_votes: dict[tuple[str, str], dict[str, Any]] = {}
     for _priority, _turnover, _abs_change, symbol, ticker, contract in candidates:
         try:
             api_symbol = str(contract["_api_symbol"])
@@ -538,46 +470,61 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             except Exception as radar_exc:
                 print(f"RADAR ERROR | {symbol}: {type(radar_exc).__name__}: {radar_exc}")
 
-            minimum_base_coverage = max(
-                config.MIN_VOTE_COVERAGE_PCT,
-                config.MIN_BASE_COVERAGE_FOR_SIGNAL,
-            )
-            if base_consensus["coverage_pct"] < minimum_base_coverage:
-                stats["coverage_rejected"] += 1
-                continue
-            direction = str(decision.get("direction", NEUTRAL))
-            indicator_ok, indicator_reasons, indicator_details = indicator_vote_gate(direction, votes)
-            if not indicator_ok:
-                stats["indicator_rejected"] += 1
+            # One weighted ballot now governs every signal path. Each section
+            # contributes its real LONG/SHORT/neutral share; unavailable feeds
+            # reduce coverage and never become synthetic votes.
+            master_vote = calculate_master_vote_consensus(votes, professional)
+            direction = str(master_vote.get("direction", NEUTRAL))
+            if not master_vote.get("passed"):
+                stats["composite_rejected"] += 1
                 print(
-                    f"INDICATOR VOTE GATE REJECTED | {symbol} {direction} "
-                    f"reasons={','.join(indicator_reasons)} details={indicator_details}"
+                    f"MASTER VOTE REJECTED | {symbol} direction={direction} "
+                    f"long={master_vote.get('long_pct', 0.0):.1f}% "
+                    f"short={master_vote.get('short_pct', 0.0):.1f}% "
+                    f"neutral={master_vote.get('neutral_pct', 0.0):.1f}% "
+                    f"coverage={master_vote.get('coverage_pct', 0.0):.1f}% "
+                    f"required={master_vote.get('threshold_pct', config.MIN_CONSENSUS_PCT):.1f}%"
                 )
                 continue
-            professional_ok, professional_reasons, professional_details = professional_confluence_gate(
-                direction, professional
+            if direction not in (LONG, SHORT):
+                stats["consensus_rejected"] += 1
+                continue
+            # A radar watch may still be useful when the master vote passes but
+            # the stricter trade-entry structure gate has not confirmed yet.
+            passed_master_votes[(symbol, direction)] = master_vote
+
+            structure_ok, structure_reasons, structure_details = structural_direction_gate(
+                direction, professional, votes, metrics
             )
-            if not professional_ok:
-                stats["professional_rejected"] += 1
+            if not structure_ok:
+                stats["structure_rejected"] += 1
                 print(
-                    f"PROFESSIONAL CONFLUENCE REJECTED | {symbol} {direction} "
-                    f"reasons={','.join(professional_reasons)} details={professional_details}"
+                    f"STRUCTURE REJECTED | {symbol} {direction} "
+                    f"reasons={','.join(structure_reasons)}"
                 )
                 continue
+            metrics.update(structure_details)
+
+            # Master weighted votes decide direction. Keep the blended engine's
+            # technical confidence as a descriptive/ranking field only.
+            decision = dict(decision)
+            blended_direction = str(decision.get("direction", NEUTRAL))
+            decision["direction"] = direction
+            decision["master_consensus_pct"] = float(master_vote.get("consensus_pct", 0.0))
+            decision["master_coverage_pct"] = float(master_vote.get("coverage_pct", 0.0))
+            decision["disagreement"] = bool(decision.get("disagreement")) or (
+                blended_direction in (LONG, SHORT) and blended_direction != direction
+            )
+            passed_master_votes[(symbol, direction)] = master_vote
+
+            # Preserve familiar diagnostic fields in the signal card; these
+            # diagnostics no longer act as separate competing signal gates.
+            _, _, indicator_details = indicator_vote_gate(direction, votes)
+            _, _, professional_details = professional_confluence_gate(direction, professional)
             metrics.update(indicator_details)
             metrics.update(professional_details)
-            base_strength = max(float(base_consensus["long_pct"]), float(base_consensus["short_pct"]))
-            # A weaker legacy score is acceptable when the independent
-            # professional families supply enough additional evidence.
-            if (
-                base_strength < config.MIN_CONSENSUS_PCT
-                and float(professional.get("coverage_pct", 0.0)) < max(config.PRO_MIN_COVERAGE_PCT, 40.0)
-            ):
-                stats["consensus_rejected"] += 1
-                continue
-            if direction not in (LONG, SHORT) or float(decision.get("confidence", 50.0)) < config.MIN_FINAL_CONFIDENCE_PCT:
-                stats["consensus_rejected"] += 1
-                continue
+            metrics["master_consensus_pct"] = float(master_vote.get("consensus_pct", 0.0))
+            metrics["master_coverage_pct"] = float(master_vote.get("coverage_pct", 0.0))
 
             # Blend structural levels from the legacy pivot engine and the
             # new SMC swing engine; choose the nearest valid levels around price.
@@ -617,14 +564,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 direction, base_consensus, professional, decision, metrics, risk
             )
             metrics.update(quality_components)
-            if quality_score < config.MIN_SIGNAL_QUALITY_SCORE:
-                stats["quality_rejected"] += 1
-                print(
-                    f"ELITE FILTER REJECTED | {symbol} {direction} "
-                    f"quality={quality_score:.1f}/{config.MIN_SIGNAL_QUALITY_SCORE:.1f} "
-                    f"components={quality_components}"
-                )
-                continue
+            # Quality is retained for ranking; the single 70% master ballot is the vote gate.
             if signal_is_on_cooldown(state, symbol, direction):
                 stats["cooldown_suppressed"] += 1
                 continue
@@ -638,12 +578,14 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 "risk": risk, "oi_change": oi_change, "priority": priority_text,
                 "professional": professional, "decision": decision,
                 "quality_score": quality_score, "api_symbol": api_symbol,
+                "master_vote": master_vote,
             })
             stats["signals_found"] += 1
             print(
                 f"SIGNAL CANDIDATE | {symbol} {direction} "
                 f"composite={decision['confidence']:.1f}/100 "
-                f"base={base_strength:.1f}% pro_coverage={professional.get('coverage_pct', 0):.0f}% "
+                f"master_votes={master_vote.get('consensus_pct', 0.0):.1f}% "
+                f"pro_coverage={professional.get('coverage_pct', 0):.0f}% "
                 f"quality={quality_score:.1f}/100"
             )
         except Exception as exc:
@@ -653,38 +595,62 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             time.sleep(config.REQUEST_DELAY_SECONDS)
 
     # Deduplicate radar ideas and persist them as non-trading watchlist entries.
-    best_by_symbol: dict[str, dict[str, Any]] = {}
+    best_by_symbol: dict[tuple[str, str], dict[str, Any]] = {}
     for setup in radar_setups_all:
-        old = best_by_symbol.get(setup["symbol"])
+        setup_key = (str(setup.get("symbol", "")), str(setup.get("direction", "")))
+        old = best_by_symbol.get(setup_key)
         if old is None or float(setup.get("score", 0.0)) > float(old.get("score", 0.0)):
-            best_by_symbol[setup["symbol"]] = setup
-    radar_setups = sorted(
+            best_by_symbol[setup_key] = setup
+    # Keep all internally detected radar watches. Outgoing radar alerts
+    # can pass the master vote even if the stricter trade-entry gate is not met.
+    radar_watch_setups = sorted(
         best_by_symbol.values(),
         key=lambda item: (float(item.get("score", 0.0)), float(item.get("turnover_usdt", 0.0))),
         reverse=True,
     )
-    for setup in radar_setups:
+    for setup in radar_watch_setups:
         add_radar_watch(state, setup)
-    stats["radar_setups"] = len(radar_setups)
+    stats["radar_setups"] = len(radar_watch_setups)
+
+    qualified_radar: list[dict[str, Any]] = []
+    for setup in radar_watch_setups:
+        key = (str(setup.get("symbol", "")), str(setup.get("direction", "")))
+        master = passed_master_votes.get(key)
+        if not master or not master.get("passed"):
+            continue
+        setup["composite_consensus_pct"] = float(master.get("consensus_pct", 0.0))
+        qualified_radar.append(setup)
+    radar_setups = sorted(
+        qualified_radar,
+        key=lambda item: (
+            float(item.get("composite_consensus_pct", 0.0)),
+            float(item.get("score", 0.0)),
+            float(item.get("turnover_usdt", 0.0)),
+        ),
+        reverse=True,
+    )
 
     # A same-direction radar watch is consumed only after the actual Telegram
     # signal succeeds. Opposite-direction radar watches are cancelled then.
     signal_candidates.sort(
         key=lambda item: (
+            float(item.get("master_vote", {}).get("consensus_pct", 0.0)),
             float(item.get("quality_score", 0.0)),
             float(item["decision"].get("confidence", 0.0)),
             float(item["ticker"].get("turnover_usdt") or 0.0),
         ),
         reverse=True,
     )
-    signals_to_send = signal_candidates
-    if config.MAX_SIGNALS_PER_SCAN > 0:
-        signals_to_send = signal_candidates[:config.MAX_SIGNALS_PER_SCAN]
-        if len(signal_candidates) > len(signals_to_send):
-            print(
-                f"ELITE FILTER CAP | best_sent={len(signals_to_send)} "
-                f"qualified_held_back={len(signal_candidates) - len(signals_to_send)}"
-            )
+    # The configuration itself is clamped to 1..4, and this local hard cap
+    # protects the combined main-signal + radar output even if env is mis-set.
+    max_total_alerts = 4
+    main_signal_limit = min(max_total_alerts, config.MAX_SIGNALS_PER_SCAN)
+    signals_to_send = signal_candidates[:main_signal_limit]
+    if len(signal_candidates) > len(signals_to_send):
+        print(
+            f"MASTER VOTE TOP-4 | main_sent_limit={len(signals_to_send)} "
+            f"qualified_held_back={len(signal_candidates) - len(signals_to_send)}"
+        )
 
     sent = 0
     for item in signals_to_send:
@@ -698,7 +664,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             symbol, item["ticker"], item["consensus"], item["votes"],
             item["metrics"], item["risk"], item["oi_change"], item["priority"],
             professional=item["professional"], decision=item["decision"],
-            radar_confirmed=radar_confirmed,
+            radar_confirmed=radar_confirmed, master_vote=item["master_vote"],
         )
         try:
             send_message(message)
@@ -723,8 +689,10 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             stats["errors"] += 1
             print(f"TELEGRAM ERROR | {symbol}: {type(exc).__name__}: {exc}")
 
-    # Radar messages remain watchlist-only: no entry/SL/TP, no trade tracker.
-    radar_to_send = radar_setups[:max(0, config.MAX_DISCOVERY_ALERTS_PER_SCAN)]
+    # Radar messages remain watchlist-only and share the hard four-message cap.
+    remaining_slots = max(0, 4 - sent)
+    radar_limit = min(max(0, config.MAX_DISCOVERY_ALERTS_PER_SCAN), remaining_slots)
+    radar_to_send = radar_setups[:radar_limit]
     for setup in radar_to_send:
         symbol, direction = str(setup["symbol"]), str(setup["direction"])
         if signal_is_on_cooldown(state, symbol, direction):
@@ -751,7 +719,8 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         f"signals_found={stats['signals_found']} radar_setups={stats['radar_setups']} sent={sent} "
         f"native_flow={stats['native_flow_symbols']} external_flow={stats['external_flow_symbols']} "
         f"coverage_rejected={stats['coverage_rejected']} indicator_rejected={stats['indicator_rejected']} "
-        f"professional_rejected={stats['professional_rejected']} quality_rejected={stats['quality_rejected']} "
+        f"structure_rejected={stats['structure_rejected']} "
+        f"professional_rejected={stats['professional_rejected']} composite_rejected={stats['composite_rejected']} quality_rejected={stats['quality_rejected']} "
         f"consensus_rejected={stats['consensus_rejected']} volatility_rejected={stats['volatility_rejected']} "
         f"risk_rejected={stats['risk_rejected']} cooldown={stats['cooldown_suppressed']} "
         f"watchlist_active={len(state.get('radar_watchlist', {}))} errors={stats['errors']}"
