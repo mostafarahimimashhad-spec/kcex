@@ -1,6 +1,9 @@
 import unittest
 
-from analysis_engine import LONG, SHORT, entry_quality_filters, make_risk_levels, score_signal_quality
+from analysis_engine import (
+    LONG, SHORT, entry_quality_filters, make_risk_levels, score_signal_quality,
+    indicator_vote_gate, professional_confluence_gate,
+)
 
 
 def rising_candles(count, start=100.0, step=0.1, volume=100.0, interval=300):
@@ -85,10 +88,10 @@ class EntryQualityFilterTests(unittest.TestCase):
 
     def test_default_profile_is_balanced_not_overly_strict(self):
         import config
-        self.assertEqual(config.MIN_CONSENSUS_PCT, 70.0)
-        self.assertEqual(config.MIN_VOTE_COVERAGE_PCT, 50.0)
-        self.assertEqual(config.MIN_FINAL_CONFIDENCE_PCT, 61.0)
-        self.assertEqual(config.MIN_BASE_COVERAGE_FOR_SIGNAL, 50.0)
+        self.assertEqual(config.MIN_CONSENSUS_PCT, 80.0)
+        self.assertEqual(config.MIN_VOTE_COVERAGE_PCT, 70.0)
+        self.assertEqual(config.MIN_FINAL_CONFIDENCE_PCT, 67.0)
+        self.assertEqual(config.MIN_BASE_COVERAGE_FOR_SIGNAL, 65.0)
         self.assertEqual(config.BASE_ENGINE_WEIGHT, 0.55)
         self.assertEqual(config.PROFESSIONAL_ENGINE_WEIGHT, 0.45)
         self.assertFalse(config.REQUIRE_1H_TREND)
@@ -97,7 +100,7 @@ class EntryQualityFilterTests(unittest.TestCase):
         self.assertEqual(config.MAX_EMA20_EXTENSION_ATR, 3.8)
         self.assertEqual(config.MIN_STOP_ATR_MULT, 0.75)
         self.assertEqual(config.MAX_STOP_ATR_MULT, 3.4)
-        self.assertEqual(config.MIN_TP1_ROOM_R, 0.85)
+        self.assertEqual(config.MIN_TP1_ROOM_R, 1.40)
 
 
 
@@ -137,6 +140,51 @@ class EliteSignalScoringTests(unittest.TestCase):
         self.assertEqual(details["professional_alignment"], 50.0)
         self.assertEqual(details["group_confluence"], 50.0)
         self.assertTrue(0.0 <= score <= 100.0)
+
+
+class IndicatorVoteGateTests(unittest.TestCase):
+    def test_weak_sample_style_indicator_votes_are_rejected(self):
+        import config
+        votes = {name: "NEUTRAL" for name in config.VOTE_WEIGHTS}
+        for name in ("rsi", "ema", "market_structure", "multi_timeframe", "candlestick", "open_interest"):
+            votes[name] = LONG
+        votes["vwap"] = SHORT
+        votes["momentum"] = SHORT
+        ok, reasons, details = indicator_vote_gate(LONG, votes)
+        self.assertFalse(ok)
+        self.assertIn("indicator_directional_weight_too_low", reasons)
+        self.assertLess(details["indicator_support_pct"], config.MIN_DIRECTIONAL_VOTE_WEIGHT_PCT)
+
+    def test_strong_weighted_indicator_agreement_passes(self):
+        import config
+        votes = {name: None for name in config.VOTE_WEIGHTS}
+        for name in ("swing_levels", "support_resistance", "rsi", "macd", "ema", "market_structure", "multi_timeframe", "candlestick", "vwap"):
+            votes[name] = LONG
+        votes["momentum"] = SHORT
+        votes["funding"] = "NEUTRAL"
+        votes["volume"] = "NEUTRAL"
+        ok, reasons, details = indicator_vote_gate(LONG, votes)
+        self.assertTrue(ok, reasons)
+        self.assertGreaterEqual(details["indicator_support_pct"], config.MIN_DIRECTIONAL_VOTE_WEIGHT_PCT)
+        self.assertGreaterEqual(details["indicator_agreement_pct"], config.MIN_INDICATOR_AGREEMENT_PCT)
+
+    def test_professional_gate_requires_real_aligned_groups_and_coverage(self):
+        pro = {
+            "coverage_pct": 70.0,
+            "groups": {
+                "structure": {"available": True, "confidence": 0.8, "bias": 0.7},
+                "smc": {"available": True, "confidence": 0.8, "bias": 0.6},
+                "flow": {"available": True, "confidence": 0.8, "bias": 0.5},
+                "quant": {"available": True, "confidence": 0.8, "bias": -0.5},
+            },
+        }
+        ok, reasons, details = professional_confluence_gate(LONG, pro)
+        self.assertTrue(ok, reasons)
+        self.assertGreaterEqual(details["professional_group_alignment_pct"], 65.0)
+        pro["coverage_pct"] = 40.0
+        ok, reasons, _ = professional_confluence_gate(LONG, pro)
+        self.assertFalse(ok)
+        self.assertIn("professional_coverage_too_low", reasons)
 
 
 class StructuralStopBoundaryTests(unittest.TestCase):

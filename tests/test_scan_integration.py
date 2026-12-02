@@ -73,8 +73,11 @@ class ScanIntegrationTests(unittest.TestCase):
             patch("bot.time.sleep", return_value=None),
             patch.object(config, "NATIVE_FLOW_MAX_SYMBOLS_PER_SCAN", 0),
             patch.object(config, "EXTERNAL_FLOW_ENABLED", False),
-            patch.object(config, "MAX_SIGNALS_PER_SCAN", 0),
+            patch.object(config, "MAX_SIGNALS_PER_SCAN", 1),
             patch.object(config, "MIN_24H_TURNOVER_USDT", 1_000_000.0),
+            patch.object(config, "MIN_TP1_ROOM_R", 0.85),
+            patch("bot.indicator_vote_gate", return_value=(True, [], {"indicator_support_pct": 60.0})),
+            patch("bot.professional_confluence_gate", return_value=(True, [], {"professional_coverage_pct": 70.0})),
         ):
             analyzed, sent_count, errors = run_scan(FakeKcexClient())
 

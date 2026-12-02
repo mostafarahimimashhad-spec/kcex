@@ -39,8 +39,8 @@ class ProjectSmokeTests(unittest.TestCase):
         expected = (
             'MONITOR_INTERVAL_SECONDS: "60"',
             'SCAN_INTERVAL_SECONDS: "1800"',
-            'MIN_SIGNAL_QUALITY_SCORE: "74"',
-            'MAX_SIGNALS_PER_SCAN: "2"',
+            'MIN_SIGNAL_QUALITY_SCORE: "82"',
+            'MAX_SIGNALS_PER_SCAN: "1"',
             'MIN_24H_TURNOVER_USDT: "1000000"',
             'EXTERNAL_FLOW_ENABLED: "true"',
         )
