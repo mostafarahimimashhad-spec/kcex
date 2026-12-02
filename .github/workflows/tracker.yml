@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: kcex-trade-tracker
+  group: kcex-state-sync
   cancel-in-progress: false
 
 jobs:
