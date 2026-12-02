@@ -12,6 +12,7 @@ import config
 from analysis_engine import (
     LONG, SHORT, NEUTRAL,
     build_votes, calculate_consensus, make_risk_levels, entry_quality_filters, score_signal_quality,
+    indicator_vote_gate, professional_confluence_gate,
 )
 from kcex_client import (
     KcexAPIError, KcexClient, normalize_symbol, normalize_ticker,
@@ -250,6 +251,8 @@ def build_signal_message(
         f"امتیاز فنی ترکیبی: <b>{confidence:.1f}/100</b>  ·  کیفیت انتخاب: <b>{float(metrics.get('quality_score', 0.0)):.1f}/100</b>",
         f"پوشش موتور حرفه‌ای: <b>{pro_coverage:.0f}%</b>",
         f"اجماع پایه: خرید <b>{consensus['long_pct']:.1f}%</b> | فروش <b>{consensus['short_pct']:.1f}%</b> | پوشش <b>{base_coverage:.0f}%</b>",
+        f"رأی اندیکاتورها: تأیید هم‌جهت <b>{float(metrics.get('indicator_support_pct', 0.0)):.1f}%</b> · توافق رأی‌های جهت‌دار <b>{float(metrics.get('indicator_agreement_pct', 0.0)):.1f}%</b>",
+        f"اندیکاتورهای موافق/مخالف: <b>{int(metrics.get('supporting_indicator_votes', 0))}</b> / <b>{int(metrics.get('opposing_indicator_votes', 0))}</b> · هم‌جهتی گروه حرفه‌ای <b>{float(metrics.get('professional_group_alignment_pct', 0.0)):.1f}%</b>",
         f"رژیم بازار: <b>{'رونددار' if regime == 'TREND' else 'رنج/گذار'}</b>  ·  Order Flow: <b>{flow_sources}</b>",
         " | ".join(group_lines),
         "",
@@ -385,7 +388,8 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         "change_missing": 0, "candidates": 0, "analyzed": 0,
         "consensus_rejected": 0, "coverage_rejected": 0,
         "volatility_rejected": 0, "risk_rejected": 0,
-        "quality_rejected": 0, "cooldown_suppressed": 0,
+        "quality_rejected": 0, "indicator_rejected": 0,
+        "professional_rejected": 0, "cooldown_suppressed": 0,
         "signals_found": 0, "errors": 0, "native_flow_symbols": 0,
         "external_flow_symbols": 0,
     }
@@ -541,6 +545,27 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             if base_consensus["coverage_pct"] < minimum_base_coverage:
                 stats["coverage_rejected"] += 1
                 continue
+            direction = str(decision.get("direction", NEUTRAL))
+            indicator_ok, indicator_reasons, indicator_details = indicator_vote_gate(direction, votes)
+            if not indicator_ok:
+                stats["indicator_rejected"] += 1
+                print(
+                    f"INDICATOR VOTE GATE REJECTED | {symbol} {direction} "
+                    f"reasons={','.join(indicator_reasons)} details={indicator_details}"
+                )
+                continue
+            professional_ok, professional_reasons, professional_details = professional_confluence_gate(
+                direction, professional
+            )
+            if not professional_ok:
+                stats["professional_rejected"] += 1
+                print(
+                    f"PROFESSIONAL CONFLUENCE REJECTED | {symbol} {direction} "
+                    f"reasons={','.join(professional_reasons)} details={professional_details}"
+                )
+                continue
+            metrics.update(indicator_details)
+            metrics.update(professional_details)
             base_strength = max(float(base_consensus["long_pct"]), float(base_consensus["short_pct"]))
             # A weaker legacy score is acceptable when the independent
             # professional families supply enough additional evidence.
@@ -550,7 +575,6 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             ):
                 stats["consensus_rejected"] += 1
                 continue
-            direction = str(decision.get("direction", NEUTRAL))
             if direction not in (LONG, SHORT) or float(decision.get("confidence", 50.0)) < config.MIN_FINAL_CONFIDENCE_PCT:
                 stats["consensus_rejected"] += 1
                 continue
@@ -726,7 +750,8 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         f"candidates={stats['candidates']} analyzed={stats['analyzed']} "
         f"signals_found={stats['signals_found']} radar_setups={stats['radar_setups']} sent={sent} "
         f"native_flow={stats['native_flow_symbols']} external_flow={stats['external_flow_symbols']} "
-        f"coverage_rejected={stats['coverage_rejected']} quality_rejected={stats['quality_rejected']} "
+        f"coverage_rejected={stats['coverage_rejected']} indicator_rejected={stats['indicator_rejected']} "
+        f"professional_rejected={stats['professional_rejected']} quality_rejected={stats['quality_rejected']} "
         f"consensus_rejected={stats['consensus_rejected']} volatility_rejected={stats['volatility_rejected']} "
         f"risk_rejected={stats['risk_rejected']} cooldown={stats['cooldown_suppressed']} "
         f"watchlist_active={len(state.get('radar_watchlist', {}))} errors={stats['errors']}"

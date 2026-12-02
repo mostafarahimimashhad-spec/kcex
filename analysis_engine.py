@@ -523,6 +523,97 @@ def calculate_consensus(votes: dict[str, str | None]) -> dict[str, float | str]:
     }
 
 
+def indicator_vote_gate(
+    direction: str, votes: dict[str, str | None]
+) -> tuple[bool, list[str], dict[str, float]]:
+    """Require meaningful weighted indicator support, not just a blended score.
+
+    Neutral votes remain in the valid-weight denominator: a setup cannot pass
+    merely because most indicators are neutral. Missing votes are excluded.
+    """
+    if direction not in (LONG, SHORT):
+        return False, ["invalid_direction"], {}
+
+    valid_weight = 0.0
+    supporting_weight = 0.0
+    opposing_weight = 0.0
+    supporting_count = 0
+    opposing_count = 0
+    for name, weight in config.VOTE_WEIGHTS.items():
+        vote = votes.get(name)
+        if vote is None:
+            continue
+        valid_weight += float(weight)
+        if vote == direction:
+            supporting_weight += float(weight)
+            supporting_count += 1
+        elif vote in (LONG, SHORT):
+            opposing_weight += float(weight)
+            opposing_count += 1
+
+    directional_weight = supporting_weight + opposing_weight
+    support_pct = supporting_weight / valid_weight * 100.0 if valid_weight else 0.0
+    agreement_pct = supporting_weight / directional_weight * 100.0 if directional_weight else 0.0
+    details = {
+        "indicator_support_pct": support_pct,
+        "indicator_agreement_pct": agreement_pct,
+        "supporting_indicator_votes": float(supporting_count),
+        "opposing_indicator_votes": float(opposing_count),
+        "valid_indicator_weight": valid_weight,
+    }
+    reasons: list[str] = []
+    if support_pct < config.MIN_DIRECTIONAL_VOTE_WEIGHT_PCT:
+        reasons.append("indicator_directional_weight_too_low")
+    if agreement_pct < config.MIN_INDICATOR_AGREEMENT_PCT:
+        reasons.append("indicator_vote_conflict_too_high")
+    if supporting_count < config.MIN_SUPPORTING_INDICATOR_VOTES:
+        reasons.append("too_few_supporting_indicators")
+    return not reasons, reasons, details
+
+
+def professional_confluence_gate(
+    direction: str, professional: dict[str, Any]
+) -> tuple[bool, list[str], dict[str, float]]:
+    """Require adequate professional-data coverage and weighted group alignment."""
+    coverage = max(0.0, min(100.0, float(professional.get("coverage_pct", 0.0) or 0.0)))
+    groups = professional.get("groups", {}) or {}
+    available_weight = aligned_weight = opposing_weight = 0.0
+    supporting_groups = opposing_groups = 0
+    sign = 1.0 if direction == LONG else -1.0
+    for name, group in groups.items():
+        if not isinstance(group, dict) or not group.get("available"):
+            continue
+        weight = float(config.PRO_GROUP_WEIGHTS.get(name, 0.0))
+        confidence = float(group.get("confidence", 0.0) or 0.0)
+        if weight <= 0 or confidence <= 0.05:
+            continue
+        bias = max(-1.0, min(1.0, float(group.get("bias", 0.0) or 0.0))) * sign
+        if bias >= 0.20:
+            available_weight += weight
+            aligned_weight += weight
+            supporting_groups += 1
+        elif bias <= -0.20:
+            available_weight += weight
+            opposing_weight += weight
+            opposing_groups += 1
+        # Neutral observations do not count as directional confirmation.
+    alignment = aligned_weight / (aligned_weight + opposing_weight) * 100.0 if (aligned_weight + opposing_weight) else 0.0
+    details = {
+        "professional_coverage_pct": coverage,
+        "professional_group_alignment_pct": alignment,
+        "professional_supporting_groups": float(supporting_groups),
+        "professional_opposing_groups": float(opposing_groups),
+    }
+    reasons: list[str] = []
+    if coverage < config.PRO_MIN_COVERAGE_PCT:
+        reasons.append("professional_coverage_too_low")
+    if alignment < config.MIN_PRO_GROUP_ALIGNMENT_PCT:
+        reasons.append("professional_groups_not_aligned")
+    if supporting_groups < config.MIN_PRO_SUPPORTING_GROUPS:
+        reasons.append("too_few_supporting_professional_groups")
+    return not reasons, reasons, details
+
+
 def make_risk_levels(direction: str, entry: float, atr_value: float,
                      support: float, resistance: float) -> dict[str, float] | None:
     """Place the stop beyond a confirmed swing level with an ATR safety buffer.
