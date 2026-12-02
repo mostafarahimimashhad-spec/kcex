@@ -4,10 +4,8 @@ on:
   push:
     branches:
       - main
-
   schedule:
     - cron: "*/5 * * * *"
-
   workflow_dispatch:
 
 permissions:
@@ -19,7 +17,6 @@ concurrency:
 
 jobs:
   scan:
-    name: Scan KCEX Futures
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -35,265 +32,70 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+          cache: "pip"
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      - name: Verify project files
-        run: |
-          test -f bot.py
-          test -f config.py
-          test -f analysis_engine.py
-          test -f discovery_engine.py
-          test -f kcex_client.py
-          test -f state_manager.py
-          test -f telegram_sender.py
-          test -f requirements.txt
-          echo "All required files found."
-
-      - name: Check Python syntax
-        run: |
-          python -m compileall -q bot.py config.py analysis_engine.py discovery_engine.py kcex_client.py state_manager.py telegram_sender.py
-
-      - name: Run KCEX Futures Scanner
+      - name: Run KCEX scanner
+        run: python -u bot.py
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
 
-          MIN_24H_TURNOVER_USDT: "1000000"
-
+          # Unified 80% voting system
           MIN_CONSENSUS_PCT: "80"
+          MIN_COMPOSITE_COVERAGE_PCT: "70"
           MIN_VOTE_COVERAGE_PCT: "70"
 
+          # Maximum signals across the entire scan
+          MAX_SIGNALS_PER_SCAN: "4"
+          MAX_DISCOVERY_ALERTS_PER_SCAN: "0"
+
+          # Market liquidity
+          MIN_24H_TURNOVER_USDT: "1000000"
+
+          # Extreme movers priority
           LONG_EXTREME_CHANGE_PCT: "100"
           SHORT_EXTREME_CHANGE_PCT: "-50"
 
+          # Duplicate protection
           SIGNAL_COOLDOWN_MINUTES: "60"
-          MAX_SIGNALS_PER_SCAN: "0"
-
-          DISCOVERY_MIN_SCORE: "70"
-          DISCOVERY_BREAKOUT_MIN_SCORE: "76"
-          DISCOVERY_MIN_CONFIRMATIONS: "3"
           DISCOVERY_COOLDOWN_MINUTES: "90"
-          MAX_DISCOVERY_ALERTS_PER_SCAN: "4"
 
+          # Discovery quality
+          DISCOVERY_MIN_SCORE: "78"
+          DISCOVERY_BREAKOUT_MIN_SCORE: "82"
+          DISCOVERY_MIN_CONFIRMATIONS: "4"
+
+          # API stability
           REQUEST_DELAY_SECONDS: "0.20"
           TELEGRAM_SEND_DELAY_SECONDS: "0.40"
 
-        run: |
-          python -u bot.py
-
-      - name: Save and safely merge scanner state
+      - name: Commit scanner state
         if: always()
-        shell: bash
         run: |
-          if [ ! -f state.json ]; then
-            echo "state.json not found."
-            exit 0
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          cp state.json /tmp/local_state.json
-
-          for attempt in 1 2 3 4 5; do
-            echo "State merge attempt: $attempt"
-
-            git fetch origin main
-
-            if git show origin/main:state.json > /tmp/remote_state.json 2>/dev/null; then
-              echo "Remote state found."
-            else
-              echo '{}' > /tmp/remote_state.json
-            fi
-
-            python - <<'PY'
-          import json
-          import os
-
-          def read_json(path):
-              try:
-                  with open(path, "r", encoding="utf-8") as f:
-                      data = json.load(f)
-                  return data if isinstance(data, dict) else {}
-              except (OSError, json.JSONDecodeError):
-                  return {}
-
-          local = read_json("/tmp/local_state.json")
-          remote = read_json("/tmp/remote_state.json")
-
-          merged = dict(remote)
-          merged.update(local)
-
-          # Keep the latest OI value for each symbol.
-          oi = dict(remote.get("open_interest", {}))
-          oi.update(local.get("open_interest", {}))
-          merged["open_interest"] = oi
-
-          # Keep the newest cooldown timestamp.
-          for section in ("signals", "discovery_signals"):
-              values = {}
-              for source in (remote.get(section, {}), local.get(section, {})):
-                  if isinstance(source, dict):
-                      for key, value in source.items():
-                          try:
-                              value = float(value)
-                          except (TypeError, ValueError):
-                              continue
-                          values[key] = max(values.get(key, value), value)
-              merged[section] = values
-
-          # Merge tracked signals by unique ID.
-          records = {}
-
-          def record_time(item):
-              return max(
-                  float(item.get("last_checked_candle_time") or 0),
-                  float(item.get("closed_at") or 0),
-                  float(item.get("created_at") or 0),
-              )
-
-          def merge_record(old, new):
-              if old is None:
-                  return dict(new)
-
-              old = dict(old)
-              new = dict(new)
-
-              # Prefer the most recently checked record as the base.
-              if record_time(new) >= record_time(old):
-                  result = dict(old)
-                  result.update(new)
-              else:
-                  result = dict(new)
-                  result.update(old)
-
-              # A terminal status must not be overwritten by OPEN.
-              old_status = str(old.get("status", "OPEN")).upper()
-              new_status = str(new.get("status", "OPEN")).upper()
-
-              if old_status != "OPEN" and new_status == "OPEN":
-                  result["status"] = old_status
-              elif new_status != "OPEN" and old_status == "OPEN":
-                  result["status"] = new_status
-              elif old_status != "OPEN" and new_status != "OPEN":
-                  result["status"] = (
-                      new_status if record_time(new) >= record_time(old)
-                      else old_status
-                  )
-
-              # Preserve all target hits.
-              hits = set(old.get("targets_hit", []))
-              hits.update(new.get("targets_hit", []))
-              result["targets_hit"] = [
-                  name for name in ("TP1", "TP2", "TP3")
-                  if name in hits
-              ]
-              result["targets_hit"].extend(
-                  sorted(hits - {"TP1", "TP2", "TP3"})
-              )
-
-              # Preserve pending events without duplicates.
-              events = []
-              seen = set()
-              for event in (
-                  list(old.get("pending_events", []))
-                  + list(new.get("pending_events", []))
-              ):
-                  marker = json.dumps(
-                      event, sort_keys=True, ensure_ascii=False
-                  )
-                  if marker not in seen:
-                      seen.add(marker)
-                      events.append(event)
-              result["pending_events"] = events
-
-              # Preserve earliest creation and first candle times.
-              for field in ("created_at", "first_candle_time"):
-                  values = [
-                      float(x[field])
-                      for x in (old, new)
-                      if x.get(field) is not None
-                  ]
-                  if values:
-                      result[field] = min(values)
-
-              # Preserve latest check and close timestamps.
-              for field in ("last_checked_candle_time", "closed_at"):
-                  values = [
-                      float(x[field])
-                      for x in (old, new)
-                      if x.get(field) is not None
-                  ]
-                  if values:
-                      result[field] = max(values)
-
-              # Preserve target definitions from either copy.
-              targets = dict(old.get("targets", {}))
-              targets.update(new.get("targets", {}))
-              if targets:
-                  result["targets"] = targets
-
-              return result
-
-          for source in (
-              remote.get("tracked_signals", []),
-              local.get("tracked_signals", []),
-          ):
-              if not isinstance(source, list):
-                  continue
-              for item in source:
-                  if not isinstance(item, dict):
-                      continue
-                  key = item.get("id")
-                  if not key:
-                      key = json.dumps(
-                          item, sort_keys=True, ensure_ascii=False
-                      )
-                  records[key] = merge_record(records.get(key), item)
-
-          merged["tracked_signals"] = sorted(
-              records.values(),
-              key=lambda x: float(x.get("created_at") or 0)
-          )
-
-          merged["updated_at"] = max(
-              int(remote.get("updated_at") or 0),
-              int(local.get("updated_at") or 0),
-          )
-
-          with open("/tmp/merged_state.json", "w", encoding="utf-8") as f:
-              json.dump(merged, f, ensure_ascii=False, indent=2)
-
-          print("State JSON merged successfully.")
-          print("Tracked signals:", len(merged["tracked_signals"]))
-          PY
-
-            # Move the branch to the latest remote commit.
-            git reset --hard origin/main
-
-            cp /tmp/merged_state.json state.json
+          if [ -n "$(git status --porcelain -- state.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add state.json
+            git commit -m "Update KCEX scanner state" || exit 0
 
-            if git diff --cached --quiet; then
-              echo "No state changes to commit."
-              exit 0
-            fi
+            for attempt in 1 2 3; do
+              git pull --rebase origin main || {
+                git rebase --abort || true
+                sleep 2
+                git fetch origin main
+                continue
+              }
 
-            git commit -m "Update KCEX scanner state"
+              if git push origin HEAD:main; then
+                break
+              fi
 
-            if git push origin HEAD:main; then
-              echo "State successfully saved."
-              exit 0
-            fi
-
-            # Keep the merged result and retry against the newest remote.
-            cp state.json /tmp/local_state.json
-            echo "Push rejected; retrying merge..."
-          done
-
-          echo "Could not save state after 5 attempts."
-          exit 1
+              sleep 2
+              git fetch origin main
+            done
+          fi
