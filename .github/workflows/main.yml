@@ -1,27 +1,25 @@
 
-name: KCEX Futures Signal Bot
+name: KCEX Market Scanner
 
 on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
   push:
     branches:
       - main
-  schedule:
-    - cron: "*/5 * * * *"
-  workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: kcex-futures-scanner
+  group: kcex-market-scanner
   cancel-in-progress: false
 
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    if: ${{ !(github.event_name == 'push' && github.actor == 'github-actions[bot]') }}
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -33,61 +31,25 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: "pip"
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
+          pip install -r requirements.txt
 
-      - name: Run KCEX scanner
-        run: python -u bot.py
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Run market scanner
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-
-          MIN_CONSENSUS_PCT: "75"
+          MIN_CONSENSUS_PCT: "70"
           MIN_COMPOSITE_COVERAGE_PCT: "70"
           MIN_VOTE_COVERAGE_PCT: "70"
+        run: python -u bot.py
 
-          MAX_SIGNALS_PER_SCAN: "4"
-          MIN_24H_TURNOVER_USDT: "1000000"
-
-          LONG_EXTREME_CHANGE_PCT: "100"
-          SHORT_EXTREME_CHANGE_PCT: "-50"
-
-          SIGNAL_COOLDOWN_MINUTES: "60"
-          DISCOVERY_COOLDOWN_MINUTES: "90"
-
-          DISCOVERY_MIN_SCORE: "78"
-          DISCOVERY_BREAKOUT_MIN_SCORE: "82"
-          DISCOVERY_MIN_CONFIRMATIONS: "4"
-
-          REQUEST_DELAY_SECONDS: "0.20"
-          TELEGRAM_SEND_DELAY_SECONDS: "0.40"
-
-      - name: Save scanner state
-        if: always()
+      - name: Persist scanner state
+        run: python scripts/persist_github_state.py
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          if [ -z "$(git status --porcelain -- state.json)" ]; then
-            echo "No state changes to save."
-            exit 0
-          fi
-
-          git add state.json
-          git commit -m "Update KCEX scanner state" || exit 0
-
-          git fetch origin main
-
-          if ! git rebase origin/main; then
-            echo "ERROR: State conflict during rebase."
-            git rebase --abort || true
-            exit 1
-          fi
-
-          git push origin HEAD:main
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
