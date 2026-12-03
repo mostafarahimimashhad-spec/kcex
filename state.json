@@ -362,7 +362,7 @@
     "NVDLUSDT:LONG": 1796219982.2749455,
     "LTCUSDT:SHORT": 1796224968.427815
   },
-  "updated_at": 1796238899,
+  "updated_at": 1796260324,
   "discovery_signals": {
     "PIEVERSEUSDT:SHORT": 1796115794.8222141,
     "SPACEUSDT:LONG": 1796215939.3494556,
@@ -1398,11 +1398,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214396.9249287,
       "first_candle_time": 1796214600.0,
       "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 95.77,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260324.551362,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:SHOPUSDT:LONG:1796214397740305600",
@@ -1417,14 +1424,25 @@
         "TP2": 141.36184479999994,
         "TP3": 141.89155359999992
       },
-      "targets_hit": [],
+      "targets_hit": [
+        "TP1",
+        "TP2",
+        "TP3"
+      ],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "TP3",
       "created_at": 1796214397.7402952,
       "first_candle_time": 1796214600.0,
       "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 142.0,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260324.5513647,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "COMPLETED:1796260309:TP1,TP2,TP3"
+      ]
     },
     {
       "id": "CONSENSUS:VVVUSDT:LONG:1796214398538937533",
@@ -1442,11 +1460,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214398.5389287,
       "first_candle_time": 1796214600.0,
       "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 23.284,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260324.5513654,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:ANIMEUSDT:LONG:1796214399358362746",
@@ -1464,11 +1489,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214399.3583536,
       "first_candle_time": 1796214600.0,
       "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 0.00221,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260324.551366,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:TQQQUSDT:LONG:1796214400166381714",
@@ -1483,14 +1515,26 @@
         "TP2": 53.22175,
         "TP3": 53.72474999999999
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214400.1663723,
       "first_candle_time": 1796214600.0,
-      "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220600.0,
+      "pending_events": [],
+      "last_live_price": 51.89,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260324.551368,
+      "invalidation_sent": true,
+      "closed_at": 1796220900.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796216400:",
+        "TARGET:1796218200:TP1",
+        "INVALIDATED:1796220600:"
+      ]
     },
     {
       "id": "CONSENSUS:SUIUSDT:LONG:1796214400958733338",
@@ -1508,11 +1552,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214400.9587245,
       "first_candle_time": 1796214600.0,
       "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 0.6605,
+            "low": 0.6605,
+            "price": 0.6605,
+            "source": "LIVE_TICKER",
+            "stop": 0.6675767857142857,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>SUIUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>0.6734</code>  |  حدضرر: <code>0.6675767857</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>0.6605</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 0.6605,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:DOGEUSDT:LONG:1796214401806543750",
@@ -1530,11 +1596,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214401.8065357,
       "first_candle_time": 1796214600.0,
       "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 0.05786,
+            "low": 0.05786,
+            "price": 0.05786,
+            "source": "LIVE_TICKER",
+            "stop": 0.058774821428571426,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>DOGEUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>0.05921</code>  |  حدضرر: <code>0.0587748214</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>0.05786</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 0.05786,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:AVGOUSDT:LONG:1796214402714808217",
@@ -1549,14 +1637,96 @@
         "TP2": 341.6027040000001,
         "TP3": 343.8261280000001
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1",
+        "TP2"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214402.7148,
       "first_candle_time": 1796214600.0,
-      "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796224500.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796216400,
+            "high": 337.86,
+            "low": 336.52,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "micro_structure_break",
+              "adverse_volume",
+              "momentum_flip"
+            ],
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>AVGOUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>336.6</code>  |  حدضرر: <code>333.82072</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ شکست کف/سقف کوتاه‌مدت؛ کندل مخالف با حجم بالاتر از میانگین؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>336.52</code> تا سقف <code>337.86</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796216400:"
+        },
+        {
+          "event": {
+            "kind": "TARGET",
+            "candle_time": 1796218200,
+            "high": 340.02,
+            "low": 338.85,
+            "targets": [
+              "TP1"
+            ],
+            "all_targets_hit": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>AVGOUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1</b>\nورود مرجع: <code>336.6</code>  |  حدضرر: <code>333.82072</code>\nTP1: <code>339.37928</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>338.85</code> تا سقف <code>340.02</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796218200:TP1"
+        },
+        {
+          "event": {
+            "kind": "TARGET",
+            "candle_time": 1796221800,
+            "high": 342.04,
+            "low": 340.0,
+            "targets": [
+              "TP2"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>AVGOUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP2</b>\nورود مرجع: <code>336.6</code>  |  حدضرر: <code>333.82072</code>\nTP2: <code>341.602704</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1، TP2</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>340</code> تا سقف <code>342.04</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796221800:TP2"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796224500,
+            "high": 339.48,
+            "low": 337.11,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>AVGOUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>336.6</code>  |  حدضرر: <code>333.82072</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>337.11</code> تا سقف <code>339.48</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796224500:"
+        }
+      ],
+      "last_live_price": 338.48,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9157176,
+      "invalidation_sent": true,
+      "closed_at": 1796224800.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796216400:",
+        "TARGET:1796218200:TP1",
+        "TARGET:1796221800:TP2",
+        "INVALIDATED:1796224500:"
+      ]
     },
     {
       "id": "CONSENSUS:INJUSDT:LONG:1796214403496421232",
@@ -1572,13 +1742,54 @@
         "TP3": 6.394303571428572
       },
       "targets_hit": [],
-      "reversal_warning_sent": false,
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214403.4964125,
       "first_candle_time": 1796214600.0,
-      "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796224200.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796215800,
+            "high": 6.059,
+            "low": 6.038,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "micro_structure_break",
+              "adverse_volume",
+              "momentum_flip"
+            ],
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>INJUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>6.083</code>  |  حدضرر: <code>5.963268</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ شکست کف/سقف کوتاه‌مدت؛ کندل مخالف با حجم بالاتر از میانگین؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>6.038</code> تا سقف <code>6.059</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796215800:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796224200,
+            "high": 6.089,
+            "low": 6.064,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>INJUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>6.083</code>  |  حدضرر: <code>5.963268</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>6.064</code> تا سقف <code>6.089</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796224200:"
+        }
+      ],
+      "last_live_price": 6.076,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9161074,
+      "invalidation_sent": true,
+      "closed_at": 1796224500.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796215800:",
+        "INVALIDATED:1796224200:"
+      ]
     },
     {
       "id": "CONSENSUS:MRVLUSDT:LONG:1796214404297276087",
@@ -1593,14 +1804,48 @@
         "TP2": 146.19771428571423,
         "TP3": 147.60114285714278
       },
-      "targets_hit": [],
+      "targets_hit": [
+        "TP1",
+        "TP2",
+        "TP3"
+      ],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "TP3",
       "created_at": 1796214404.2972672,
       "first_candle_time": 1796214600.0,
       "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "candle_time": 1796260309,
+            "high": 152.89,
+            "low": 152.89,
+            "price": 152.89,
+            "source": "LIVE_TICKER",
+            "targets": [
+              "TP1",
+              "TP2",
+              "TP3"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2",
+              "TP3"
+            ],
+            "kind": "COMPLETED"
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>MRVLUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🏁 <b>تمام اهداف سناریو لمس شدند</b>\nورود مرجع: <code>143.04</code>  |  حدضرر: <code>141.285714</code>\nاهداف ثبت‌شده: <b>TP1، TP2، TP3</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>152.89</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "COMPLETED:1796260309:TP1,TP2,TP3"
+        }
+      ],
+      "last_live_price": 152.89,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "COMPLETED:1796260309:TP1,TP2,TP3"
+      ]
     },
     {
       "id": "CONSENSUS:MSFTUSDT:LONG:1796214405103057652",
@@ -1618,11 +1863,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214405.103049,
       "first_candle_time": 1796214600.0,
       "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 474.09,
+            "low": 474.09,
+            "price": 474.09,
+            "source": "LIVE_TICKER",
+            "stop": 476.775075,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>MSFTUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>477.97</code>  |  حدضرر: <code>476.775075</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>474.09</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 474.09,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:SQQQUSDT:SHORT:1796214405894627734",
@@ -1637,14 +1904,75 @@
         "TP2": 41.951857142857136,
         "TP3": 41.56157142857142
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214405.8946192,
       "first_candle_time": 1796214600.0,
-      "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220600.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796216400,
+            "high": 42.85,
+            "low": 42.62,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "micro_structure_break",
+              "momentum_flip"
+            ],
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>SQQQUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>42.83</code>  |  حدضرر: <code>43.317857</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ شکست کف/سقف کوتاه‌مدت؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>42.62</code> تا سقف <code>42.85</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796216400:"
+        },
+        {
+          "event": {
+            "kind": "TARGET",
+            "candle_time": 1796218200,
+            "high": 42.46,
+            "low": 42.19,
+            "targets": [
+              "TP1"
+            ],
+            "all_targets_hit": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>SQQQUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1</b>\nورود مرجع: <code>42.83</code>  |  حدضرر: <code>43.317857</code>\nTP1: <code>42.342143</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>42.19</code> تا سقف <code>42.46</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796218200:TP1"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796220600,
+            "high": 42.62,
+            "low": 42.51,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>SQQQUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>42.83</code>  |  حدضرر: <code>43.317857</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>42.51</code> تا سقف <code>42.62</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796220600:"
+        }
+      ],
+      "last_live_price": 43.01,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9164362,
+      "invalidation_sent": true,
+      "closed_at": 1796220900.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796216400:",
+        "TARGET:1796218200:TP1",
+        "INVALIDATED:1796220600:"
+      ]
     },
     {
       "id": "CONSENSUS:ICNTUSDT:SHORT:1796214406664276698",
@@ -1659,14 +1987,80 @@
         "TP2": 0.2666114285714285,
         "TP3": 0.25719428571428565
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214406.664267,
       "first_candle_time": 1796214600.0,
-      "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220600.0,
+      "pending_events": [
+        {
+          "event": {
+            "candle_time": 1796260309,
+            "high": 0.2715,
+            "low": 0.2715,
+            "price": 0.2715,
+            "source": "LIVE_TICKER",
+            "targets": [
+              "TP1"
+            ],
+            "all_targets_hit": [
+              "TP1"
+            ],
+            "kind": "TARGET"
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>ICNTUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1</b>\nورود مرجع: <code>0.2878</code>  |  حدضرر: <code>0.2995714286</code>\nTP1: <code>0.2760285714</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>0.2715</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796260309:TP1"
+        },
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796220300,
+            "high": 0.2876,
+            "low": 0.2852,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "micro_structure_break",
+              "adverse_volume",
+              "momentum_flip"
+            ],
+            "previous_targets": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>ICNTUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>0.2878</code>  |  حدضرر: <code>0.2995714286</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ شکست کف/سقف کوتاه‌مدت؛ کندل مخالف با حجم بالاتر از میانگین؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.2852</code> تا سقف <code>0.2876</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796220300:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796220600,
+            "high": 0.2893,
+            "low": 0.2876,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>ICNTUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>0.2878</code>  |  حدضرر: <code>0.2995714286</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.2876</code> تا سقف <code>0.2893</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796220600:"
+        }
+      ],
+      "last_live_price": 0.2715,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9167411,
+      "notified_event_keys": [
+        "TARGET:1796260309:TP1",
+        "REVERSAL_WARNING:1796220300:",
+        "INVALIDATED:1796220600:"
+      ],
+      "invalidation_sent": true,
+      "closed_at": 1796220900.0
     },
     {
       "id": "CONSENSUS:QNTUSDT:LONG:1796214407444472287",
@@ -1684,11 +2078,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214407.4444633,
       "first_candle_time": 1796214600.0,
       "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 142.12,
+            "low": 142.12,
+            "price": 142.12,
+            "source": "LIVE_TICKER",
+            "stop": 147.82839285714286,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>QNTUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>149.64</code>  |  حدضرر: <code>147.828393</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>142.12</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 142.12,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:QQQUSDT:LONG:1796214408250404428",
@@ -1703,14 +2119,75 @@
         "TP2": 671.8313424,
         "TP3": 674.3297168
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214408.250395,
       "first_candle_time": 1796214600.0,
-      "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220600.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796216400,
+            "high": 667.33,
+            "low": 666.08,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "micro_structure_break",
+              "momentum_flip"
+            ],
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>QQQUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>666.21</code>  |  حدضرر: <code>663.087032</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ شکست کف/سقف کوتاه‌مدت؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>666.08</code> تا سقف <code>667.33</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796216400:"
+        },
+        {
+          "event": {
+            "kind": "TARGET",
+            "candle_time": 1796218200,
+            "high": 669.49,
+            "low": 668.23,
+            "targets": [
+              "TP1"
+            ],
+            "all_targets_hit": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>QQQUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1</b>\nورود مرجع: <code>666.21</code>  |  حدضرر: <code>663.087032</code>\nTP1: <code>669.332968</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>668.23</code> تا سقف <code>669.49</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796218200:TP1"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796220600,
+            "high": 667.92,
+            "low": 667.46,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>QQQUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>666.21</code>  |  حدضرر: <code>663.087032</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>667.46</code> تا سقف <code>667.92</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796220600:"
+        }
+      ],
+      "last_live_price": 665.32,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.917209,
+      "invalidation_sent": true,
+      "closed_at": 1796220900.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796216400:",
+        "TARGET:1796218200:TP1",
+        "INVALIDATED:1796220600:"
+      ]
     },
     {
       "id": "CONSENSUS:MVLLUSDT:LONG:1796214409022653513",
@@ -1725,14 +2202,48 @@
         "TP2": 8.350439285714286,
         "TP3": 8.511967857142857
       },
-      "targets_hit": [],
+      "targets_hit": [
+        "TP1",
+        "TP2",
+        "TP3"
+      ],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "TP3",
       "created_at": 1796214409.0226443,
       "first_candle_time": 1796214600.0,
       "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "candle_time": 1796260309,
+            "high": 9.173,
+            "low": 9.173,
+            "price": 9.173,
+            "source": "LIVE_TICKER",
+            "targets": [
+              "TP1",
+              "TP2",
+              "TP3"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2",
+              "TP3"
+            ],
+            "kind": "COMPLETED"
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>MVLLUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🏁 <b>تمام اهداف سناریو لمس شدند</b>\nورود مرجع: <code>7.987</code>  |  حدضرر: <code>7.785089</code>\nاهداف ثبت‌شده: <b>TP1، TP2، TP3</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>9.173</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "COMPLETED:1796260309:TP1,TP2,TP3"
+        }
+      ],
+      "last_live_price": 9.173,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "COMPLETED:1796260309:TP1,TP2,TP3"
+      ]
     },
     {
       "id": "CONSENSUS:RKLBUSDT:LONG:1796214409812251502",
@@ -1747,14 +2258,48 @@
         "TP2": 57.35292857142857,
         "TP3": 57.82978571428571
       },
-      "targets_hit": [],
+      "targets_hit": [
+        "TP1",
+        "TP2",
+        "TP3"
+      ],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "TP3",
       "created_at": 1796214409.812243,
       "first_candle_time": 1796214600.0,
       "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "candle_time": 1796260309,
+            "high": 58.1,
+            "low": 58.1,
+            "price": 58.1,
+            "source": "LIVE_TICKER",
+            "targets": [
+              "TP1",
+              "TP2",
+              "TP3"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2",
+              "TP3"
+            ],
+            "kind": "COMPLETED"
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>RKLBUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🏁 <b>تمام اهداف سناریو لمس شدند</b>\nورود مرجع: <code>56.28</code>  |  حدضرر: <code>55.683929</code>\nاهداف ثبت‌شده: <b>TP1، TP2، TP3</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>58.1</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "COMPLETED:1796260309:TP1,TP2,TP3"
+        }
+      ],
+      "last_live_price": 58.1,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "COMPLETED:1796260309:TP1,TP2,TP3"
+      ]
     },
     {
       "id": "CONSENSUS:NATGASUSDT:SHORT:1796214410620487558",
@@ -1769,14 +2314,76 @@
         "TP2": 3.4509455999999994,
         "TP3": 3.424699199999999
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214410.6204782,
       "first_candle_time": 1796214600.0,
-      "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796217600.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "TARGET",
+            "candle_time": 1796214900,
+            "high": 3.483,
+            "low": 3.47,
+            "targets": [
+              "TP1"
+            ],
+            "all_targets_hit": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>NATGASUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1</b>\nورود مرجع: <code>3.51</code>  |  حدضرر: <code>3.542808</code>\nTP1: <code>3.477192</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>3.47</code> تا سقف <code>3.483</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796214900:TP1"
+        },
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796217000,
+            "high": 3.493,
+            "low": 3.48,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "micro_structure_break",
+              "momentum_flip"
+            ],
+            "previous_targets": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>NATGASUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>3.51</code>  |  حدضرر: <code>3.542808</code>\nنشانه‌های مشاهده‌شده: شکست کف/سقف کوتاه‌مدت؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>3.48</code> تا سقف <code>3.493</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796217000:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796217600,
+            "high": 3.519,
+            "low": 3.509,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>NATGASUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>3.51</code>  |  حدضرر: <code>3.542808</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>3.509</code> تا سقف <code>3.519</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796217600:"
+        }
+      ],
+      "last_live_price": 3.522,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9174936,
+      "invalidation_sent": true,
+      "closed_at": 1796217900.0,
+      "notified_event_keys": [
+        "TARGET:1796214900:TP1",
+        "REVERSAL_WARNING:1796217000:",
+        "INVALIDATED:1796217600:"
+      ]
     },
     {
       "id": "CONSENSUS:BLESSUSDT:LONG:1796214411415574907",
@@ -1794,11 +2401,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214411.4155655,
       "first_candle_time": 1796214600.0,
       "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 0.014353,
+            "low": 0.014353,
+            "price": 0.014353,
+            "source": "LIVE_TICKER",
+            "stop": 0.015793964285714286,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>BLESSUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>0.016741</code>  |  حدضرر: <code>0.0157939643</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>0.014353</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 0.014353,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:CXMTUSDT:LONG:1796214412295913266",
@@ -1813,14 +2442,97 @@
         "TP2": 5.993160800000002,
         "TP3": 6.014565600000002
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1",
+        "TP2",
+        "TP3"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "TP3",
       "created_at": 1796214412.2959049,
       "first_candle_time": 1796214600.0,
-      "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796223000.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796216400,
+            "high": 5.954,
+            "low": 5.94,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "rsi_weakness",
+              "micro_structure_break"
+            ],
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>CXMTUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>5.945</code>  |  حدضرر: <code>5.918244</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ ضعف RSI در خلاف جهت سیگنال؛ شکست کف/سقف کوتاه‌مدت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>5.94</code> تا سقف <code>5.954</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796216400:"
+        },
+        {
+          "event": {
+            "kind": "TARGET",
+            "candle_time": 1796218800,
+            "high": 5.972,
+            "low": 5.963,
+            "targets": [
+              "TP1"
+            ],
+            "all_targets_hit": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>CXMTUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1</b>\nورود مرجع: <code>5.945</code>  |  حدضرر: <code>5.918244</code>\nTP1: <code>5.971756</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>5.963</code> تا سقف <code>5.972</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796218800:TP1"
+        },
+        {
+          "event": {
+            "kind": "TARGET",
+            "candle_time": 1796222700,
+            "high": 6.009,
+            "low": 5.938,
+            "targets": [
+              "TP2"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>CXMTUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP2</b>\nورود مرجع: <code>5.945</code>  |  حدضرر: <code>5.918244</code>\nTP2: <code>5.993161</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1، TP2</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>5.938</code> تا سقف <code>6.009</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796222700:TP2"
+        },
+        {
+          "event": {
+            "kind": "COMPLETED",
+            "candle_time": 1796223000,
+            "high": 6.019,
+            "low": 6.004,
+            "targets": [
+              "TP3"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2",
+              "TP3"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>CXMTUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🏁 <b>تمام اهداف سناریو لمس شدند</b>\nورود مرجع: <code>5.945</code>  |  حدضرر: <code>5.918244</code>\nاهداف ثبت‌شده: <b>TP1، TP2، TP3</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>6.004</code> تا سقف <code>6.019</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "COMPLETED:1796223000:TP3"
+        }
+      ],
+      "last_live_price": 5.951,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9177277,
+      "closed_at": 1796223300.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796216400:",
+        "TARGET:1796218800:TP1",
+        "TARGET:1796222700:TP2",
+        "COMPLETED:1796223000:TP3"
+      ]
     },
     {
       "id": "CONSENSUS:AAOIUSDT:LONG:1796214413125992019",
@@ -1835,14 +2547,86 @@
         "TP2": 42.43710714285714,
         "TP3": 42.83582142857142
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1",
+        "TP2"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214413.125983,
       "first_candle_time": 1796214600.0,
-      "last_checked_candle_time": 1796214300.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796217000.0,
+      "pending_events": [
+        {
+          "event": {
+            "candle_time": 1796260309,
+            "high": 42.59,
+            "low": 42.59,
+            "price": 42.59,
+            "source": "LIVE_TICKER",
+            "targets": [
+              "TP1",
+              "TP2"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2"
+            ],
+            "kind": "TARGET"
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>AAOIUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1، TP2</b>\nورود مرجع: <code>41.54</code>  |  حدضرر: <code>41.041607</code>\nTP1: <code>42.038393</code> | TP2: <code>42.437107</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1، TP2</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>42.59</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796260309:TP1,TP2"
+        },
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796216400,
+            "high": 41.75,
+            "low": 41.45,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "rsi_weakness",
+              "micro_structure_break",
+              "adverse_volume",
+              "momentum_flip"
+            ],
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>AAOIUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>41.54</code>  |  حدضرر: <code>41.041607</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ ضعف RSI در خلاف جهت سیگنال؛ شکست کف/سقف کوتاه‌مدت؛ کندل مخالف با حجم بالاتر از میانگین؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>41.45</code> تا سقف <code>41.75</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796216400:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796217000,
+            "high": 41.49,
+            "low": 41.38,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>AAOIUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>41.54</code>  |  حدضرر: <code>41.041607</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>41.38</code> تا سقف <code>41.49</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796217000:"
+        }
+      ],
+      "last_live_price": 42.59,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9180598,
+      "notified_event_keys": [
+        "TARGET:1796260309:TP1,TP2",
+        "REVERSAL_WARNING:1796216400:",
+        "INVALIDATED:1796217000:"
+      ],
+      "invalidation_sent": true,
+      "closed_at": 1796217300.0
     },
     {
       "id": "CONSENSUS:BZUSDT:LONG:1796214741412123880",
@@ -1860,11 +2644,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214741.4121127,
       "first_candle_time": 1796214900.0,
       "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 95.77,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:VVVUSDT:LONG:1796214742337725700",
@@ -1882,11 +2673,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214742.3377156,
       "first_candle_time": 1796214900.0,
       "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 23.284,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:AVGOUSDT:LONG:1796214743203142265",
@@ -1901,14 +2699,28 @@
         "TP2": 341.6027040000001,
         "TP3": 343.8261280000001
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1",
+        "TP2"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214743.203133,
       "first_candle_time": 1796214900.0,
-      "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796224500.0,
+      "pending_events": [],
+      "last_live_price": 338.48,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9182556,
+      "invalidation_sent": true,
+      "closed_at": 1796224800.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796216400:",
+        "TARGET:1796218200:TP1",
+        "TARGET:1796221800:TP2",
+        "INVALIDATED:1796224500:"
+      ]
     },
     {
       "id": "CONSENSUS:SUIUSDT:LONG:1796214744100927436",
@@ -1926,11 +2738,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214744.1009183,
       "first_candle_time": 1796214900.0,
       "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 0.6605,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:SHOPUSDT:LONG:1796214744952674077",
@@ -1945,14 +2764,83 @@
         "TP2": 141.5299312,
         "TP3": 142.1076784
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1",
+        "TP2"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214744.952665,
       "first_candle_time": 1796214900.0,
-      "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796221200.0,
+      "pending_events": [
+        {
+          "event": {
+            "candle_time": 1796260309,
+            "high": 142.0,
+            "low": 142.0,
+            "price": 142.0,
+            "source": "LIVE_TICKER",
+            "targets": [
+              "TP1",
+              "TP2"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2"
+            ],
+            "kind": "TARGET"
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>SHOPUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1، TP2</b>\nورود مرجع: <code>140.23</code>  |  حدضرر: <code>139.507816</code>\nTP1: <code>140.952184</code> | TP2: <code>141.529931</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1، TP2</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>142</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796260309:TP1,TP2"
+        },
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796216100,
+            "high": 140.73,
+            "low": 140.61,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "micro_structure_break",
+              "momentum_flip"
+            ],
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>SHOPUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>140.23</code>  |  حدضرر: <code>139.507816</code>\nنشانه‌های مشاهده‌شده: شکست کف/سقف کوتاه‌مدت؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>140.61</code> تا سقف <code>140.73</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796216100:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796221200,
+            "high": 140.87,
+            "low": 140.64,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>SHOPUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>140.23</code>  |  حدضرر: <code>139.507816</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>140.64</code> تا سقف <code>140.87</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796221200:"
+        }
+      ],
+      "last_live_price": 142.0,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9185884,
+      "notified_event_keys": [
+        "TARGET:1796260309:TP1,TP2",
+        "REVERSAL_WARNING:1796216100:",
+        "INVALIDATED:1796221200:"
+      ],
+      "invalidation_sent": true,
+      "closed_at": 1796221500.0
     },
     {
       "id": "CONSENSUS:DOGEUSDT:LONG:1796214745861921916",
@@ -1970,11 +2858,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214745.8619127,
       "first_candle_time": 1796214900.0,
       "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 0.05786,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:INJUSDT:LONG:1796214746765874927",
@@ -1990,13 +2885,22 @@
         "TP3": 6.394303571428572
       },
       "targets_hit": [],
-      "reversal_warning_sent": false,
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214746.7658656,
       "first_candle_time": 1796214900.0,
-      "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796224200.0,
+      "pending_events": [],
+      "last_live_price": 6.076,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9188333,
+      "invalidation_sent": true,
+      "closed_at": 1796224500.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796215800:",
+        "INVALIDATED:1796224200:"
+      ]
     },
     {
       "id": "CONSENSUS:TQQQUSDT:LONG:1796214747614220399",
@@ -2011,14 +2915,26 @@
         "TP2": 53.22175,
         "TP3": 53.72474999999999
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214747.6142116,
       "first_candle_time": 1796214900.0,
-      "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220600.0,
+      "pending_events": [],
+      "last_live_price": 51.89,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9191194,
+      "invalidation_sent": true,
+      "closed_at": 1796220900.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796216400:",
+        "TARGET:1796218200:TP1",
+        "INVALIDATED:1796220600:"
+      ]
     },
     {
       "id": "CONSENSUS:MRVLUSDT:LONG:1796214748466362600",
@@ -2033,14 +2949,25 @@
         "TP2": 146.19771428571423,
         "TP3": 147.60114285714278
       },
-      "targets_hit": [],
+      "targets_hit": [
+        "TP1",
+        "TP2",
+        "TP3"
+      ],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "TP3",
       "created_at": 1796214748.4663534,
       "first_candle_time": 1796214900.0,
       "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 152.89,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "COMPLETED:1796260309:TP1,TP2,TP3"
+      ]
     },
     {
       "id": "CONSENSUS:QNTUSDT:LONG:1796214749324766353",
@@ -2058,11 +2985,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214749.3247573,
       "first_candle_time": 1796214900.0,
       "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 142.12,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:SQQQUSDT:SHORT:1796214750201503936",
@@ -2077,14 +3011,26 @@
         "TP2": 41.951857142857136,
         "TP3": 41.56157142857142
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214750.2014947,
       "first_candle_time": 1796214900.0,
-      "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220600.0,
+      "pending_events": [],
+      "last_live_price": 43.01,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9193535,
+      "invalidation_sent": true,
+      "closed_at": 1796220900.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796216400:",
+        "TARGET:1796218200:TP1",
+        "INVALIDATED:1796220600:"
+      ]
     },
     {
       "id": "CONSENSUS:QQQUSDT:LONG:1796214751062294020",
@@ -2099,14 +3045,26 @@
         "TP2": 671.8313424,
         "TP3": 674.3297168
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214751.062285,
       "first_candle_time": 1796214900.0,
-      "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220600.0,
+      "pending_events": [],
+      "last_live_price": 665.32,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9195917,
+      "invalidation_sent": true,
+      "closed_at": 1796220900.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796216400:",
+        "TARGET:1796218200:TP1",
+        "INVALIDATED:1796220600:"
+      ]
     },
     {
       "id": "CONSENSUS:ANIMEUSDT:LONG:1796214751919446402",
@@ -2124,11 +3082,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214751.9194384,
       "first_candle_time": 1796214900.0,
       "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 0.00221,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:CRDOUSDT:LONG:1796214752783228845",
@@ -2143,14 +3108,84 @@
         "TP2": 110.92128571428572,
         "TP3": 113.04185714285715
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1",
+        "TP2"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214752.78322,
       "first_candle_time": 1796214900.0,
-      "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796216700.0,
+      "pending_events": [
+        {
+          "event": {
+            "candle_time": 1796260309,
+            "high": 111.94,
+            "low": 111.94,
+            "price": 111.94,
+            "source": "LIVE_TICKER",
+            "targets": [
+              "TP1",
+              "TP2"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2"
+            ],
+            "kind": "TARGET"
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>CRDOUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1، TP2</b>\nورود مرجع: <code>106.15</code>  |  حدضرر: <code>103.499286</code>\nTP1: <code>108.800714</code> | TP2: <code>110.921286</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1، TP2</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>111.94</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796260309:TP1,TP2"
+        },
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796216400,
+            "high": 105.7,
+            "low": 105.11,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "micro_structure_break",
+              "momentum_flip"
+            ],
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>CRDOUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>106.15</code>  |  حدضرر: <code>103.499286</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ شکست کف/سقف کوتاه‌مدت؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>105.11</code> تا سقف <code>105.7</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796216400:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796216700,
+            "high": 105.17,
+            "low": 104.91,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>CRDOUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>106.15</code>  |  حدضرر: <code>103.499286</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>104.91</code> تا سقف <code>105.17</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796216700:"
+        }
+      ],
+      "last_live_price": 111.94,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9198332,
+      "notified_event_keys": [
+        "TARGET:1796260309:TP1,TP2",
+        "REVERSAL_WARNING:1796216400:",
+        "INVALIDATED:1796216700:"
+      ],
+      "invalidation_sent": true,
+      "closed_at": 1796217000.0
     },
     {
       "id": "CONSENSUS:RKLBUSDT:LONG:1796214753643206355",
@@ -2165,14 +3200,25 @@
         "TP2": 57.35292857142857,
         "TP3": 57.82978571428571
       },
-      "targets_hit": [],
+      "targets_hit": [
+        "TP1",
+        "TP2",
+        "TP3"
+      ],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "TP3",
       "created_at": 1796214753.6431983,
       "first_candle_time": 1796214900.0,
       "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 58.1,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "COMPLETED:1796260309:TP1,TP2,TP3"
+      ]
     },
     {
       "id": "CONSENSUS:NATGASUSDT:SHORT:1796214754486129905",
@@ -2187,14 +3233,26 @@
         "TP2": 3.4509455999999994,
         "TP3": 3.424699199999999
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214754.4861202,
       "first_candle_time": 1796214900.0,
-      "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796217600.0,
+      "pending_events": [],
+      "last_live_price": 3.522,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9199865,
+      "invalidation_sent": true,
+      "closed_at": 1796217900.0,
+      "notified_event_keys": [
+        "TARGET:1796214900:TP1",
+        "REVERSAL_WARNING:1796217000:",
+        "INVALIDATED:1796217600:"
+      ]
     },
     {
       "id": "CONSENSUS:MVLLUSDT:LONG:1796214755357823996",
@@ -2209,14 +3267,25 @@
         "TP2": 8.350439285714286,
         "TP3": 8.511967857142857
       },
-      "targets_hit": [],
+      "targets_hit": [
+        "TP1",
+        "TP2",
+        "TP3"
+      ],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "TP3",
       "created_at": 1796214755.3578157,
       "first_candle_time": 1796214900.0,
       "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 9.173,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "COMPLETED:1796260309:TP1,TP2,TP3"
+      ]
     },
     {
       "id": "CONSENSUS:BLESSUSDT:LONG:1796214756232671252",
@@ -2234,11 +3303,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796214756.232662,
       "first_candle_time": 1796214900.0,
       "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 0.014353,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:AAOIUSDT:LONG:1796214757126706607",
@@ -2253,14 +3329,27 @@
         "TP2": 42.43710714285714,
         "TP3": 42.83582142857142
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1",
+        "TP2"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796214757.1266975,
       "first_candle_time": 1796214900.0,
-      "last_checked_candle_time": 1796214600.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796217000.0,
+      "pending_events": [],
+      "last_live_price": 42.59,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9201772,
+      "notified_event_keys": [
+        "TARGET:1796260309:TP1,TP2",
+        "REVERSAL_WARNING:1796216400:",
+        "INVALIDATED:1796217000:"
+      ],
+      "invalidation_sent": true,
+      "closed_at": 1796217300.0
     },
     {
       "id": "CONSENSUS:BRKBUSDT:LONG:1796215923622058839",
@@ -2275,14 +3364,48 @@
         "TP2": 572.8959791999998,
         "TP3": 574.4364143999998
       },
-      "targets_hit": [],
+      "targets_hit": [
+        "TP1",
+        "TP2",
+        "TP3"
+      ],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "TP3",
       "created_at": 1796215923.6220455,
       "first_candle_time": 1796216100.0,
       "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "candle_time": 1796260309,
+            "high": 577.51,
+            "low": 577.51,
+            "price": 577.51,
+            "source": "LIVE_TICKER",
+            "targets": [
+              "TP1",
+              "TP2",
+              "TP3"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2",
+              "TP3"
+            ],
+            "kind": "COMPLETED"
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>BRKBUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🏁 <b>تمام اهداف سناریو لمس شدند</b>\nورود مرجع: <code>569.43</code>  |  حدضرر: <code>567.504456</code>\nاهداف ثبت‌شده: <b>TP1، TP2، TP3</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>577.51</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "COMPLETED:1796260309:TP1,TP2,TP3"
+        }
+      ],
+      "last_live_price": 577.51,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "COMPLETED:1796260309:TP1,TP2,TP3"
+      ]
     },
     {
       "id": "CONSENSUS:UNITREEUSDT:LONG:1796215924503224196",
@@ -2297,14 +3420,74 @@
         "TP2": 114.22118079999998,
         "TP3": 114.62170559999997
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796215924.5032134,
       "first_candle_time": 1796216100.0,
-      "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796222100.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796216400,
+            "high": 113.43,
+            "low": 113.25,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "micro_structure_break",
+              "adverse_volume"
+            ],
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>UNITREEUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>113.32</code>  |  حدضرر: <code>112.819344</code>\nنشانه‌های مشاهده‌شده: شکست کف/سقف کوتاه‌مدت؛ کندل مخالف با حجم بالاتر از میانگین\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>113.25</code> تا سقف <code>113.43</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796216400:"
+        },
+        {
+          "event": {
+            "kind": "TARGET",
+            "candle_time": 1796218800,
+            "high": 114.09,
+            "low": 113.71,
+            "targets": [
+              "TP1"
+            ],
+            "all_targets_hit": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>UNITREEUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1</b>\nورود مرجع: <code>113.32</code>  |  حدضرر: <code>112.819344</code>\nTP1: <code>113.820656</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>113.71</code> تا سقف <code>114.09</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796218800:TP1"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796222100,
+            "high": 113.54,
+            "low": 113.32,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>UNITREEUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>113.32</code>  |  حدضرر: <code>112.819344</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>113.32</code> تا سقف <code>113.54</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796222100:"
+        }
+      ],
+      "last_live_price": 113.67,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9203305,
+      "invalidation_sent": true,
+      "closed_at": 1796222400.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796216400:",
+        "TARGET:1796218800:TP1",
+        "INVALIDATED:1796222100:"
+      ]
     },
     {
       "id": "CONSENSUS:TIAUSDT:LONG:1796215925368746840",
@@ -2322,11 +3505,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796215925.3687375,
       "first_candle_time": 1796216100.0,
       "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 0.3272,
+            "low": 0.3272,
+            "price": 0.3272,
+            "source": "LIVE_TICKER",
+            "stop": 0.32906428571428575,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>TIAUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>0.3334</code>  |  حدضرر: <code>0.3290642857</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>0.3272</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 0.3272,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:COHRUSDT:LONG:1796215926290870682",
@@ -2341,14 +3546,81 @@
         "TP2": 263.1148928571429,
         "TP3": 266.3881785714286
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1",
+        "TP2",
+        "TP3"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "TP3",
       "created_at": 1796215926.2908616,
       "first_candle_time": 1796216100.0,
-      "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796222100.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796216400,
+            "high": 255.39,
+            "low": 254.12,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "micro_structure_break",
+              "adverse_volume",
+              "momentum_flip"
+            ],
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>COHRUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>255.75</code>  |  حدضرر: <code>251.658393</code>\nنشانه‌های مشاهده‌شده: شکست کف/سقف کوتاه‌مدت؛ کندل مخالف با حجم بالاتر از میانگین؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>254.12</code> تا سقف <code>255.39</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796216400:"
+        },
+        {
+          "event": {
+            "kind": "TARGET",
+            "candle_time": 1796221800,
+            "high": 265.67,
+            "low": 256.69,
+            "targets": [
+              "TP1",
+              "TP2"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>COHRUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1، TP2</b>\nورود مرجع: <code>255.75</code>  |  حدضرر: <code>251.658393</code>\nTP1: <code>259.841607</code> | TP2: <code>263.114893</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1، TP2</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>256.69</code> تا سقف <code>265.67</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796221800:TP1,TP2"
+        },
+        {
+          "event": {
+            "kind": "COMPLETED",
+            "candle_time": 1796222100,
+            "high": 269.74,
+            "low": 263.35,
+            "targets": [
+              "TP3"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2",
+              "TP3"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>COHRUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🏁 <b>تمام اهداف سناریو لمس شدند</b>\nورود مرجع: <code>255.75</code>  |  حدضرر: <code>251.658393</code>\nاهداف ثبت‌شده: <b>TP1، TP2، TP3</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>263.35</code> تا سقف <code>269.74</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "COMPLETED:1796222100:TP3"
+        }
+      ],
+      "last_live_price": 257.95,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9205537,
+      "closed_at": 1796222400.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796216400:",
+        "TARGET:1796221800:TP1,TP2",
+        "COMPLETED:1796222100:TP3"
+      ]
     },
     {
       "id": "CONSENSUS:NBISUSDT:LONG:1796215927165543201",
@@ -2364,13 +3636,53 @@
         "TP3": 105.77314285714283
       },
       "targets_hit": [],
-      "reversal_warning_sent": false,
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796215927.165533,
       "first_candle_time": 1796216100.0,
-      "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220600.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796216400,
+            "high": 99.76,
+            "low": 99.32,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "micro_structure_break",
+              "momentum_flip"
+            ],
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>NBISUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>100.25</code>  |  حدضرر: <code>98.125714</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ شکست کف/سقف کوتاه‌مدت؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>99.32</code> تا سقف <code>99.76</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796216400:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796220600,
+            "high": 99.92,
+            "low": 99.68,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>NBISUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>100.25</code>  |  حدضرر: <code>98.125714</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>99.68</code> تا سقف <code>99.92</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796220600:"
+        }
+      ],
+      "last_live_price": 101.2,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9207604,
+      "invalidation_sent": true,
+      "closed_at": 1796220900.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796216400:",
+        "INVALIDATED:1796220600:"
+      ]
     },
     {
       "id": "CONSENSUS:ARMUSDT:LONG:1796215928414550135",
@@ -2386,13 +3698,54 @@
         "TP3": 178.63042857142867
       },
       "targets_hit": [],
-      "reversal_warning_sent": false,
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796215928.4145405,
       "first_candle_time": 1796216100.0,
-      "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220600.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796216400,
+            "high": 173.63,
+            "low": 172.86,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "rsi_weakness",
+              "micro_structure_break",
+              "momentum_flip"
+            ],
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>ARMUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>173.8</code>  |  حدضرر: <code>171.942143</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ ضعف RSI در خلاف جهت سیگنال؛ شکست کف/سقف کوتاه‌مدت؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>172.86</code> تا سقف <code>173.63</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796216400:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796220600,
+            "high": 173.57,
+            "low": 173.31,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>ARMUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>173.8</code>  |  حدضرر: <code>171.942143</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>173.31</code> تا سقف <code>173.57</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796220600:"
+        }
+      ],
+      "last_live_price": 173.14,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9209208,
+      "invalidation_sent": true,
+      "closed_at": 1796220900.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796216400:",
+        "INVALIDATED:1796220600:"
+      ]
     },
     {
       "id": "CONSENSUS:BULLAUSDT:SHORT:1796215929324496792",
@@ -2410,11 +3763,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796215929.3244886,
       "first_candle_time": 1796216100.0,
       "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 0.05589,
+            "low": 0.05589,
+            "price": 0.05589,
+            "source": "LIVE_TICKER",
+            "stop": 0.05539857142857143,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>BULLAUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>0.05262</code>  |  حدضرر: <code>0.0553985714</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>0.05589</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 0.05589,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:ADAUSDT:LONG:1796215930276774113",
@@ -2432,11 +3807,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796215930.276765,
       "first_candle_time": 1796216100.0,
       "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 0.1433,
+            "low": 0.1433,
+            "price": 0.1433,
+            "source": "LIVE_TICKER",
+            "stop": 0.1475375,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>ADAUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>0.149</code>  |  حدضرر: <code>0.1475375</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>0.1433</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 0.1433,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:TRBUSDT:LONG:1796215931156681151",
@@ -2454,11 +3851,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796215931.1566722,
       "first_candle_time": 1796216100.0,
       "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 13.212,
+            "low": 13.212,
+            "price": 13.212,
+            "source": "LIVE_TICKER",
+            "stop": 13.252571428571429,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>TRBUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>13.357</code>  |  حدضرر: <code>13.252571</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>13.212</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 13.212,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:MONUSDT:SHORT:1796215932058205365",
@@ -2473,14 +3892,97 @@
         "TP2": 0.008808892857142855,
         "TP3": 0.00866617857142857
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1",
+        "TP2"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796215932.0581963,
       "first_candle_time": 1796216100.0,
-      "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220900.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "TARGET",
+            "candle_time": 1796216100,
+            "high": 0.00899,
+            "low": 0.00894,
+            "targets": [
+              "TP1"
+            ],
+            "all_targets_hit": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>MONUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1</b>\nورود مرجع: <code>0.00913</code>  |  حدضرر: <code>0.0093083929</code>\nTP1: <code>0.0089516071</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.00894</code> تا سقف <code>0.00899</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796216100:TP1"
+        },
+        {
+          "event": {
+            "kind": "TARGET",
+            "candle_time": 1796216700,
+            "high": 0.00889,
+            "low": 0.00873,
+            "targets": [
+              "TP2"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>MONUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP2</b>\nورود مرجع: <code>0.00913</code>  |  حدضرر: <code>0.0093083929</code>\nTP2: <code>0.0088088929</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1، TP2</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.00873</code> تا سقف <code>0.00889</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796216700:TP2"
+        },
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796219700,
+            "high": 0.00889,
+            "low": 0.00881,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "micro_structure_break",
+              "momentum_flip"
+            ],
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>MONUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>0.00913</code>  |  حدضرر: <code>0.0093083929</code>\nنشانه‌های مشاهده‌شده: شکست کف/سقف کوتاه‌مدت؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.00881</code> تا سقف <code>0.00889</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796219700:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796220900,
+            "high": 0.00904,
+            "low": 0.00893,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>MONUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>0.00913</code>  |  حدضرر: <code>0.0093083929</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.00893</code> تا سقف <code>0.00904</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796220900:"
+        }
+      ],
+      "last_live_price": 0.00909,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9210863,
+      "invalidation_sent": true,
+      "closed_at": 1796221200.0,
+      "notified_event_keys": [
+        "TARGET:1796216100:TP1",
+        "TARGET:1796216700:TP2",
+        "REVERSAL_WARNING:1796219700:",
+        "INVALIDATED:1796220900:"
+      ]
     },
     {
       "id": "CONSENSUS:XRPUSDT:SHORT:1796215932947480183",
@@ -2495,14 +3997,84 @@
         "TP2": 0.9328456800000001,
         "TP3": 0.9294437600000002
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1",
+        "TP2"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796215932.9474711,
       "first_candle_time": 1796216100.0,
-      "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796223000.0,
+      "pending_events": [
+        {
+          "event": {
+            "candle_time": 1796260309,
+            "high": 0.9295,
+            "low": 0.9295,
+            "price": 0.9295,
+            "source": "LIVE_TICKER",
+            "targets": [
+              "TP1",
+              "TP2"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2"
+            ],
+            "kind": "TARGET"
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>XRPUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1، TP2</b>\nورود مرجع: <code>0.9405</code>  |  حدضرر: <code>0.9447524</code>\nTP1: <code>0.9362476</code> | TP2: <code>0.93284568</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1، TP2</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>0.9295</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796260309:TP1,TP2"
+        },
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796217600,
+            "high": 0.9408,
+            "low": 0.939,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "micro_structure_break",
+              "momentum_flip"
+            ],
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>XRPUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>0.9405</code>  |  حدضرر: <code>0.9447524</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ شکست کف/سقف کوتاه‌مدت؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.939</code> تا سقف <code>0.9408</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796217600:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796223000,
+            "high": 0.9435,
+            "low": 0.9392,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>XRPUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>0.9405</code>  |  حدضرر: <code>0.9447524</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.9392</code> تا سقف <code>0.9435</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796223000:"
+        }
+      ],
+      "last_live_price": 0.9295,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.921398,
+      "notified_event_keys": [
+        "TARGET:1796260309:TP1,TP2",
+        "REVERSAL_WARNING:1796217600:",
+        "INVALIDATED:1796223000:"
+      ],
+      "invalidation_sent": true,
+      "closed_at": 1796223300.0
     },
     {
       "id": "CONSENSUS:BILLUSDT:LONG:1796215933827752798",
@@ -2517,14 +4089,48 @@
         "TP2": 0.004589753571428571,
         "TP3": 0.004636310714285714
       },
-      "targets_hit": [],
+      "targets_hit": [
+        "TP1",
+        "TP2",
+        "TP3"
+      ],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "TP3",
       "created_at": 1796215933.8277438,
       "first_candle_time": 1796216100.0,
       "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "candle_time": 1796260309,
+            "high": 0.005798,
+            "low": 0.005798,
+            "price": 0.005798,
+            "source": "LIVE_TICKER",
+            "targets": [
+              "TP1",
+              "TP2",
+              "TP3"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2",
+              "TP3"
+            ],
+            "kind": "COMPLETED"
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>BILLUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🏁 <b>تمام اهداف سناریو لمس شدند</b>\nورود مرجع: <code>0.004485</code>  |  حدضرر: <code>0.0044268036</code>\nاهداف ثبت‌شده: <b>TP1، TP2، TP3</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>0.005798</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "COMPLETED:1796260309:TP1,TP2,TP3"
+        }
+      ],
+      "last_live_price": 0.005798,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "COMPLETED:1796260309:TP1,TP2,TP3"
+      ]
     },
     {
       "id": "CONSENSUS:SKYUSDT:SHORT:1796215934706533367",
@@ -2542,11 +4148,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796215934.7065246,
       "first_candle_time": 1796216100.0,
       "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 0.05072,
+            "low": 0.05072,
+            "price": 0.05072,
+            "source": "LIVE_TICKER",
+            "stop": 0.05061339285714286,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>SKYUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>0.05039</code>  |  حدضرر: <code>0.0506133929</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>0.05072</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 0.05072,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:ENAUSDT:LONG:1796215935584770291",
@@ -2562,13 +4190,53 @@
         "TP3": 0.11124357142857144
       },
       "targets_hit": [],
-      "reversal_warning_sent": false,
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796215935.58476,
       "first_candle_time": 1796216100.0,
-      "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220600.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796216400,
+            "high": 0.10636,
+            "low": 0.10566,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "micro_structure_break",
+              "adverse_volume"
+            ],
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>ENAUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>0.10635</code>  |  حدضرر: <code>0.1044678571</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ شکست کف/سقف کوتاه‌مدت؛ کندل مخالف با حجم بالاتر از میانگین\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.10566</code> تا سقف <code>0.10636</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796216400:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796220600,
+            "high": 0.10575,
+            "low": 0.10467,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>ENAUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>0.10635</code>  |  حدضرر: <code>0.1044678571</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.10467</code> تا سقف <code>0.10575</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796220600:"
+        }
+      ],
+      "last_live_price": 0.10615,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9216747,
+      "invalidation_sent": true,
+      "closed_at": 1796220900.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796216400:",
+        "INVALIDATED:1796220600:"
+      ]
     },
     {
       "id": "CONSENSUS:SMHUSDT:LONG:1796215936448633022",
@@ -2586,11 +4254,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796215936.4486237,
       "first_candle_time": 1796216100.0,
       "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 454.81,
+            "low": 454.81,
+            "price": 454.81,
+            "source": "LIVE_TICKER",
+            "stop": 455.492728,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>SMHUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>459.09</code>  |  حدضرر: <code>455.492728</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>454.81</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 454.81,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:NVDAUSDT:LONG:1796215937428276305",
@@ -2608,11 +4298,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796215937.4282672,
       "first_candle_time": 1796216100.0,
       "last_checked_candle_time": 1796215800.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 150.9,
+            "low": 150.9,
+            "price": 150.9,
+            "source": "LIVE_TICKER",
+            "stop": 153.1794642857143,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>NVDAUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>154.31</code>  |  حدضرر: <code>153.179464</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>150.9</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 150.9,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:CAPUSDT:SHORT:1796216290160465994",
@@ -2630,11 +4342,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796216290.1604524,
       "first_candle_time": 1796216400.0,
       "last_checked_candle_time": 1796216100.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 0.09295,
+            "low": 0.09295,
+            "price": 0.09295,
+            "source": "LIVE_TICKER",
+            "stop": 0.0916075,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>CAPUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>0.09073</code>  |  حدضرر: <code>0.0916075</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>0.09295</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 0.09295,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:BRKBUSDT:LONG:1796216290988829717",
@@ -2649,14 +4383,25 @@
         "TP2": 572.8959791999998,
         "TP3": 574.4364143999998
       },
-      "targets_hit": [],
+      "targets_hit": [
+        "TP1",
+        "TP2",
+        "TP3"
+      ],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "TP3",
       "created_at": 1796216290.98882,
       "first_candle_time": 1796216400.0,
       "last_checked_candle_time": 1796216100.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 577.51,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "COMPLETED:1796260309:TP1,TP2,TP3"
+      ]
     },
     {
       "id": "CONSENSUS:MSFTUSDT:LONG:1796216291929444134",
@@ -2674,11 +4419,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796216291.9294336,
       "first_candle_time": 1796216400.0,
       "last_checked_candle_time": 1796216100.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 474.09,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:TIAUSDT:LONG:1796216292713581476",
@@ -2696,11 +4448,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796216292.7135713,
       "first_candle_time": 1796216400.0,
       "last_checked_candle_time": 1796216100.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 0.3272,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:COPPERUSDT:LONG:1796219969496554548",
@@ -2716,13 +4475,53 @@
         "TP3": 5.79960608
       },
       "targets_hit": [],
-      "reversal_warning_sent": false,
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796219969.4965425,
       "first_candle_time": 1796220000.0,
-      "last_checked_candle_time": 1796219700.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220600.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796220000,
+            "high": 5.678,
+            "low": 5.666,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "micro_structure_break",
+              "adverse_volume",
+              "momentum_flip"
+            ],
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>COPPERUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>5.676</code>  |  حدضرر: <code>5.628459</code>\nنشانه‌های مشاهده‌شده: شکست کف/سقف کوتاه‌مدت؛ کندل مخالف با حجم بالاتر از میانگین؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>5.666</code> تا سقف <code>5.678</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796220000:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796220600,
+            "high": 5.656,
+            "low": 5.649,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>COPPERUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>5.676</code>  |  حدضرر: <code>5.628459</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>5.649</code> تا سقف <code>5.656</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796220600:"
+        }
+      ],
+      "last_live_price": 5.647,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.921831,
+      "invalidation_sent": true,
+      "closed_at": 1796220900.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796220000:",
+        "INVALIDATED:1796220600:"
+      ]
     },
     {
       "id": "CONSENSUS:AMZNUSDT:LONG:1796219970390276202",
@@ -2740,11 +4539,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796219970.3902664,
       "first_candle_time": 1796220000.0,
       "last_checked_candle_time": 1796219700.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 262.0,
+            "low": 262.0,
+            "price": 262.0,
+            "source": "LIVE_TICKER",
+            "stop": 262.71410714285713,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>AMZNUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>264.97</code>  |  حدضرر: <code>262.714107</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>262</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 262.0,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:MSFTUSDT:LONG:1796219971367146053",
@@ -2762,11 +4583,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796219971.367137,
       "first_candle_time": 1796220000.0,
       "last_checked_candle_time": 1796219700.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 474.09,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:JCTUSDT:SHORT:1796219972454846419",
@@ -2784,11 +4612,31 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796219972.4548378,
       "first_candle_time": 1796220000.0,
-      "last_checked_candle_time": 1796219700.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220000.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796220000,
+            "high": 0.001468,
+            "low": 0.001457,
+            "stop": 0.0014623571428571428,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>JCTUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>0.001451</code>  |  حدضرر: <code>0.0014623571</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.001457</code> تا سقف <code>0.001468</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796220000:"
+        }
+      ],
+      "last_live_price": 0.001453,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9218957,
+      "closed_at": 1796220300.0,
+      "notified_event_keys": [
+        "STOP:1796220000:"
+      ]
     },
     {
       "id": "CONSENSUS:ADAUSDT:LONG:1796219973417885088",
@@ -2806,11 +4654,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796219973.417877,
       "first_candle_time": 1796220000.0,
       "last_checked_candle_time": 1796219700.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 0.1433,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:IDOLUSDT:SHORT:1796219974437702309",
@@ -2825,14 +4680,85 @@
         "TP2": 0.020484135714285718,
         "TP3": 0.020295307142857148
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1",
+        "TP2"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796219974.4376934,
       "first_candle_time": 1796220000.0,
-      "last_checked_candle_time": 1796219700.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796226900.0,
+      "pending_events": [
+        {
+          "event": {
+            "candle_time": 1796260309,
+            "high": 0.020395,
+            "low": 0.020395,
+            "price": 0.020395,
+            "source": "LIVE_TICKER",
+            "targets": [
+              "TP1",
+              "TP2"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2"
+            ],
+            "kind": "TARGET"
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>IDOLUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1، TP2</b>\nورود مرجع: <code>0.020909</code>  |  حدضرر: <code>0.0211450357</code>\nTP1: <code>0.0206729643</code> | TP2: <code>0.0204841357</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1، TP2</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>0.020395</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796260309:TP1,TP2"
+        },
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796221800,
+            "high": 0.021058,
+            "low": 0.020865,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "micro_structure_break",
+              "adverse_volume",
+              "momentum_flip"
+            ],
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>IDOLUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>0.020909</code>  |  حدضرر: <code>0.0211450357</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ شکست کف/سقف کوتاه‌مدت؛ کندل مخالف با حجم بالاتر از میانگین؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.020865</code> تا سقف <code>0.021058</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796221800:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796226900,
+            "high": 0.020951,
+            "low": 0.020853,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>IDOLUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>0.020909</code>  |  حدضرر: <code>0.0211450357</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.020853</code> تا سقف <code>0.020951</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796226900:"
+        }
+      ],
+      "last_live_price": 0.020395,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9219213,
+      "notified_event_keys": [
+        "TARGET:1796260309:TP1,TP2",
+        "REVERSAL_WARNING:1796221800:",
+        "INVALIDATED:1796226900:"
+      ],
+      "invalidation_sent": true,
+      "closed_at": 1796227200.0
     },
     {
       "id": "CONSENSUS:INTCUSDT:LONG:1796219975461277779",
@@ -2847,14 +4773,97 @@
         "TP2": 62.52199999999999,
         "TP3": 63.19399999999999
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1",
+        "TP2"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796219975.4612656,
       "first_candle_time": 1796220000.0,
-      "last_checked_candle_time": 1796219700.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796222100.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "TARGET",
+            "candle_time": 1796220000,
+            "high": 62.48,
+            "low": 60.8,
+            "targets": [
+              "TP1"
+            ],
+            "all_targets_hit": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>INTCUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1</b>\nورود مرجع: <code>61.01</code>  |  حدضرر: <code>60.17</code>\nTP1: <code>61.85</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>60.8</code> تا سقف <code>62.48</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796220000:TP1"
+        },
+        {
+          "event": {
+            "kind": "TARGET",
+            "candle_time": 1796220300,
+            "high": 62.56,
+            "low": 61.38,
+            "targets": [
+              "TP2"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>INTCUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP2</b>\nورود مرجع: <code>61.01</code>  |  حدضرر: <code>60.17</code>\nTP2: <code>62.522</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1، TP2</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nبازه کندل ۵ دقیقه‌ای: کف <code>61.38</code> تا سقف <code>62.56</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796220300:TP2"
+        },
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796221200,
+            "high": 61.49,
+            "low": 61.07,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "micro_structure_break",
+              "momentum_flip"
+            ],
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>INTCUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>61.01</code>  |  حدضرر: <code>60.17</code>\nنشانه‌های مشاهده‌شده: شکست کف/سقف کوتاه‌مدت؛ دو حرکت پیاپی مومنتوم در خلاف جهت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>61.07</code> تا سقف <code>61.49</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796221200:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796222100,
+            "high": 60.83,
+            "low": 60.3,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>INTCUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>61.01</code>  |  حدضرر: <code>60.17</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>60.3</code> تا سقف <code>60.83</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796222100:"
+        }
+      ],
+      "last_live_price": 60.28,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9222207,
+      "invalidation_sent": true,
+      "closed_at": 1796222400.0,
+      "notified_event_keys": [
+        "TARGET:1796220000:TP1",
+        "TARGET:1796220300:TP2",
+        "REVERSAL_WARNING:1796221200:",
+        "INVALIDATED:1796222100:"
+      ]
     },
     {
       "id": "CONSENSUS:ARMUSDT:LONG:1796219976470711779",
@@ -2870,13 +4879,21 @@
         "TP3": 179.86057142857146
       },
       "targets_hit": [],
-      "reversal_warning_sent": false,
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796219976.4707024,
       "first_candle_time": 1796220000.0,
-      "last_checked_candle_time": 1796219700.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220600.0,
+      "pending_events": [],
+      "last_live_price": 173.14,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.922358,
+      "invalidation_sent": true,
+      "closed_at": 1796220900.0,
+      "notified_event_keys": [
+        "INVALIDATED:1796220600:"
+      ]
     },
     {
       "id": "CONSENSUS:IRENUSDT:LONG:1796219977476196347",
@@ -2891,14 +4908,63 @@
         "TP2": 15.998785714285715,
         "TP3": 16.229357142857143
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1",
+        "TP2"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796219977.4761856,
       "first_candle_time": 1796220000.0,
-      "last_checked_candle_time": 1796219700.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796220600.0,
+      "pending_events": [
+        {
+          "event": {
+            "candle_time": 1796260309,
+            "high": 16.16,
+            "low": 16.16,
+            "price": 16.16,
+            "source": "LIVE_TICKER",
+            "targets": [
+              "TP1",
+              "TP2"
+            ],
+            "all_targets_hit": [
+              "TP1",
+              "TP2"
+            ],
+            "kind": "TARGET"
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>IRENUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1، TP2</b>\nورود مرجع: <code>15.48</code>  |  حدضرر: <code>15.191786</code>\nTP1: <code>15.768214</code> | TP2: <code>15.998786</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1، TP2</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>16.16</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796260309:TP1,TP2"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796220600,
+            "high": 15.32,
+            "low": 15.24,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1",
+              "TP2"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>IRENUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>15.48</code>  |  حدضرر: <code>15.191786</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>15.24</code> تا سقف <code>15.32</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796220600:"
+        }
+      ],
+      "last_live_price": 16.16,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9224253,
+      "notified_event_keys": [
+        "TARGET:1796260309:TP1,TP2",
+        "INVALIDATED:1796220600:"
+      ],
+      "invalidation_sent": true,
+      "closed_at": 1796220900.0
     },
     {
       "id": "CONSENSUS:BULLAUSDT:SHORT:1796219978384229461",
@@ -2916,11 +4982,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796219978.3842204,
       "first_candle_time": 1796220000.0,
       "last_checked_candle_time": 1796219700.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 0.05589,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:FETUSDT:LONG:1796219979301800139",
@@ -2938,11 +5011,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796219979.3017917,
       "first_candle_time": 1796220000.0,
       "last_checked_candle_time": 1796219700.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 0.1194,
+            "low": 0.1194,
+            "price": 0.1194,
+            "source": "LIVE_TICKER",
+            "stop": 0.12002857142857143,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>FETUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>0.122</code>  |  حدضرر: <code>0.1200285714</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>0.1194</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 0.1194,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:TIAUSDT:LONG:1796219980355527789",
@@ -2960,11 +5055,18 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796219980.3555188,
       "first_candle_time": 1796220000.0,
       "last_checked_candle_time": 1796219700.0,
-      "pending_events": []
+      "pending_events": [],
+      "last_live_price": 0.3272,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:TRUMPUSDT:SHORT:1796219981340879110",
@@ -2979,14 +5081,78 @@
         "TP2": 0.7654142857142857,
         "TP3": 0.7540428571428571
       },
-      "targets_hit": [],
-      "reversal_warning_sent": false,
+      "targets_hit": [
+        "TP1"
+      ],
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796219981.3408704,
       "first_candle_time": 1796220000.0,
-      "last_checked_candle_time": 1796219700.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796232900.0,
+      "pending_events": [
+        {
+          "event": {
+            "candle_time": 1796260309,
+            "high": 0.766,
+            "low": 0.766,
+            "price": 0.766,
+            "source": "LIVE_TICKER",
+            "targets": [
+              "TP1"
+            ],
+            "all_targets_hit": [
+              "TP1"
+            ],
+            "kind": "TARGET"
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>TRUMPUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🎯 <b>برخورد قیمت با TP1</b>\nورود مرجع: <code>0.791</code>  |  حدضرر: <code>0.8052142857</code>\nTP1: <code>0.7767857143</code>\nتارگت‌های تأییدشده قبلی/فعلی: <b>TP1</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>0.766</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "TARGET:1796260309:TP1"
+        },
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796221800,
+            "high": 0.795,
+            "low": 0.788,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "adverse_volume"
+            ],
+            "previous_targets": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>TRUMPUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>0.791</code>  |  حدضرر: <code>0.8052142857</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ کندل مخالف با حجم بالاتر از میانگین\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.788</code> تا سقف <code>0.795</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796221800:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796232900,
+            "high": 0.787,
+            "low": 0.784,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": [
+              "TP1"
+            ]
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>TRUMPUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>0.791</code>  |  حدضرر: <code>0.8052142857</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>0.784</code> تا سقف <code>0.787</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796232900:"
+        }
+      ],
+      "last_live_price": 0.766,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9224987,
+      "notified_event_keys": [
+        "TARGET:1796260309:TP1",
+        "REVERSAL_WARNING:1796221800:",
+        "INVALIDATED:1796232900:"
+      ],
+      "invalidation_sent": true,
+      "closed_at": 1796233200.0
     },
     {
       "id": "CONSENSUS:NVDLUSDT:LONG:1796219982274892367",
@@ -3004,11 +5170,33 @@
       "targets_hit": [],
       "reversal_warning_sent": false,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "STOP",
       "created_at": 1796219982.2748837,
       "first_candle_time": 1796220000.0,
       "last_checked_candle_time": 1796219700.0,
-      "pending_events": []
+      "pending_events": [
+        {
+          "event": {
+            "kind": "STOP",
+            "candle_time": 1796260309,
+            "high": 13.8,
+            "low": 13.8,
+            "price": 13.8,
+            "source": "LIVE_TICKER",
+            "stop": 14.3325,
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>NVDLUSDT</b>  |  <b>LONG</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🛑 <b>حد ضرر لمس شد</b>\nورود مرجع: <code>14.62</code>  |  حدضرر: <code>14.3325</code>\nتارگت‌های قبلاً لمس‌شده: <b>هیچ تارگتی قبلاً ثبت نشده</b>\nاین گزارش لمس سطح قیمت را نشان می‌دهد، نه اجرای واقعی سفارش یا سود تحقق‌یافته.\nقیمت لحظه‌ای مشاهده‌شده: <code>13.8</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "STOP:1796260309:"
+        }
+      ],
+      "last_live_price": 13.8,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260309.9709783,
+      "closed_at": 1796260309.9709783,
+      "notified_event_keys": [
+        "STOP:1796260309:"
+      ]
     },
     {
       "id": "CONSENSUS:LTCUSDT:SHORT:1796224968427771648",
@@ -3024,13 +5212,52 @@
         "TP3": 40.57092857142857
       },
       "targets_hit": [],
-      "reversal_warning_sent": false,
+      "reversal_warning_sent": true,
       "reversal_streak": 0,
-      "status": "OPEN",
+      "status": "INVALIDATED",
       "created_at": 1796224968.4277594,
       "first_candle_time": 1796225100.0,
-      "last_checked_candle_time": 1796224800.0,
-      "pending_events": []
+      "last_checked_candle_time": 1796227500.0,
+      "pending_events": [
+        {
+          "event": {
+            "kind": "REVERSAL_WARNING",
+            "candle_time": 1796226900,
+            "high": 42.54,
+            "low": 42.34,
+            "recommendation": "REVIEW_EXIT",
+            "factors": [
+              "ema20_breach",
+              "micro_structure_break"
+            ],
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>LTCUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n⚠️ <b>هشدار اولیه برگشت بازار</b>\nورود مرجع: <code>42.26</code>  |  حدضرر: <code>42.909643</code>\nنشانه‌های مشاهده‌شده: بسته‌شدن قیمت در سمت مخالف EMA20؛ شکست کف/سقف کوتاه‌مدت\n🔎 <b>پیشنهاد: شرایط خروج یا کاهش ریسک را بررسی کن.</b>\nاین هشدار اولیه است، نه تأیید قطعی برگشت؛ حد ضرر اصلی همچنان معیار حفاظتی باقی می‌ماند.\nربات هیچ سفارشی ثبت یا معامله‌ای را نمی‌بندد.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>42.34</code> تا سقف <code>42.54</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "REVERSAL_WARNING:1796226900:"
+        },
+        {
+          "event": {
+            "kind": "INVALIDATED",
+            "candle_time": 1796227500,
+            "high": 42.6,
+            "low": 42.49,
+            "recommendation": "EXIT_MANUALLY",
+            "reason": "two_closed_5m_closes_against_ema20_and_structure_break",
+            "previous_targets": []
+          },
+          "message": "━━━━━━━━━━━━━━━━━━━━━━\n💠 <b>LTCUSDT</b>  |  <b>SHORT</b>\nنوع پیگیری: <b>سیگنال اجماع</b>\n🚨 <b>سیگنال باطل شد — برگشت تأیید شد؛ پیشنهاد خروج</b>\nورود مرجع: <code>42.26</code>  |  حدضرر: <code>42.909643</code>\nدو کندل بسته‌شده ۵ دقیقه‌ای در خلاف جهت معامله، ماندن قیمت آن‌سوی EMA20 و شکست ساختار نزدیک را تأیید کرده‌اند.\n🔴 <b>پیشنهاد ربات: از معامله خارج شوید یا دست‌کم خروج را جدی بررسی کنید.</b>\nاین هشدار فقط اطلاع‌رسانی است؛ ربات هیچ سفارش خرید یا فروشی اجرا نمی‌کند.\nاین هشدار از داده‌های بازار استخراج شده و به‌معنای اجرای سفارش نیست.\nبازه کندل ۵ دقیقه‌ای: کف <code>42.49</code> تا سقف <code>42.6</code>\n━━━━━━━━━━━━━━━━━━━━━━",
+          "event_key": "INVALIDATED:1796227500:"
+        }
+      ],
+      "last_live_price": 41.63,
+      "last_live_check_at": 1796260309.9709783,
+      "last_activity_at": 1796260323.9229546,
+      "invalidation_sent": true,
+      "closed_at": 1796227800.0,
+      "notified_event_keys": [
+        "REVERSAL_WARNING:1796226900:",
+        "INVALIDATED:1796227500:"
+      ]
     }
   ],
   "radar_watchlist": {
