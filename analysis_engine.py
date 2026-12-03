@@ -844,11 +844,13 @@ def structural_direction_gate(
     votes: dict[str, str | None],
     metrics: dict[str, Any],
 ) -> tuple[bool, list[str], dict[str, float]]:
-    """Hard gate: confirmed swing sequence and nearby S/R must agree with direction.
+    """Balanced structural gate: require directional 15m bias plus one confirmation.
 
-    LONG requires higher swing highs AND higher swing lows, bullish 15m structure,
-    and price positioned at/near a confirmed support vote. SHORT requires the
-    inverse sequence and price at/near resistance. Missing pivots never pass.
+    The former gate required a perfect HH+HL / LH+LL sequence AND a matching
+    support/resistance vote. That combination was unnecessarily restrictive.
+    This version requires a directional 15m bias and at least one independent
+    confirmation (swing sequence or S/R vote), while still requiring a valid
+    structural level on the correct side of price.
     """
     reasons: list[str] = []
     details: dict[str, float] = {}
@@ -875,28 +877,29 @@ def structural_direction_gate(
 
     high_values = pivot_values(highs)
     low_values = pivot_values(lows)
-    if len(high_values) < 2 or len(low_values) < 2:
-        reasons.append("insufficient_confirmed_swing_pivots")
-    else:
+    structure_bias = float(structure.get("bias", 0.0) or 0.0)
+    bias_aligned = structure_bias > 0 if direction == LONG else structure_bias < 0
+    if not bias_aligned:
+        reasons.append("15m_structure_bias_not_aligned")
+
+    swing_aligned = False
+    if len(high_values) >= 2 and len(low_values) >= 2:
         higher_highs = high_values[-1] > high_values[-2]
         higher_lows = low_values[-1] > low_values[-2]
         lower_highs = high_values[-1] < high_values[-2]
         lower_lows = low_values[-1] < low_values[-2]
-        structure_bias = float(structure.get("bias", 0.0) or 0.0)
-        if direction == LONG:
-            if not (higher_highs and higher_lows and structure_bias > 0):
-                reasons.append("swing_structure_not_bullish_HH_HL")
-        elif not (lower_highs and lower_lows and structure_bias < 0):
-            reasons.append("swing_structure_not_bearish_LH_LL")
-        details["swing_sequence_aligned"] = 1.0 if (
-            (direction == LONG and higher_highs and higher_lows and structure_bias > 0)
-            or (direction == SHORT and lower_highs and lower_lows and structure_bias < 0)
-        ) else 0.0
+        swing_aligned = (
+            direction == LONG and higher_highs and higher_lows
+        ) or (
+            direction == SHORT and lower_highs and lower_lows
+        )
+    details["swing_sequence_aligned"] = 1.0 if swing_aligned else 0.0
 
     sr_vote = votes.get("support_resistance")
-    if sr_vote != direction:
-        reasons.append("support_resistance_not_aligned")
-    details["support_resistance_aligned"] = 1.0 if sr_vote == direction else 0.0
+    sr_aligned = sr_vote == direction
+    details["support_resistance_aligned"] = 1.0 if sr_aligned else 0.0
+    if bias_aligned and not (swing_aligned or sr_aligned):
+        reasons.append("no_independent_structure_confirmation")
 
     try:
         price = float(metrics.get("entry_reference", 0.0) or 0.0)
@@ -911,13 +914,15 @@ def structural_direction_gate(
     except (TypeError, ValueError):
         resistance = 0.0
 
-    if direction == LONG and not (price > 0 and 0 < support < price):
+    support_valid = price > 0 and 0 < support < price
+    resistance_valid = price > 0 and resistance > price
+    if direction == LONG and not support_valid:
         reasons.append("valid_support_not_below_price")
-    if direction == SHORT and not (price > 0 and resistance > price):
+    if direction == SHORT and not resistance_valid:
         reasons.append("valid_resistance_not_above_price")
 
-    details["support_level_valid"] = 1.0 if price > 0 and 0 < support < price else 0.0
-    details["resistance_level_valid"] = 1.0 if price > 0 and resistance > price else 0.0
+    details["support_level_valid"] = 1.0 if support_valid else 0.0
+    details["resistance_level_valid"] = 1.0 if resistance_valid else 0.0
     return not reasons, reasons, details
 
 
