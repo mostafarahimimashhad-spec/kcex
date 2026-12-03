@@ -1,1 +1,1 @@
-۱
+"""KCEX project test package."""
