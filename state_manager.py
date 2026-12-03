@@ -11,6 +11,7 @@ from typing import Any
 import config
 
 _STATE_LOCK = threading.RLock()
+STATE_SCHEMA_VERSION = 2
 
 
 def _normalize_symbol_key(value: str) -> str:
@@ -30,9 +31,19 @@ def load_state() -> dict[str, Any]:
         with open(config.STATE_FILE, "r", encoding="utf-8") as handle:
             state = json.load(handle)
         if isinstance(state, dict):
-            # Keep scanner history and remove fields from retired subsystems.
+            # Keep OI history, but retire legacy market-entry cooldowns once
+            # because this release changes from instant entries to pullback setups.
+            try:
+                old_version = int(state.get("schema_version", 0) or 0)
+            except (TypeError, ValueError):
+                old_version = 0
             state.setdefault("open_interest", {})
             state.setdefault("signals", {})
+            state.setdefault("pending_setups", {})
+            if old_version < STATE_SCHEMA_VERSION:
+                state["signals"] = {}
+                state["pending_setups"] = {}
+            state["schema_version"] = STATE_SCHEMA_VERSION
             state.pop("discovery_signals", None)
             state.pop("tracked_signals", None)
             state.pop("radar_watchlist", None)
@@ -41,7 +52,8 @@ def load_state() -> dict[str, Any]:
     except (OSError, json.JSONDecodeError):
         pass
     return {
-        "open_interest": {}, "signals": {},
+        "open_interest": {}, "signals": {}, "pending_setups": {},
+        "schema_version": STATE_SCHEMA_VERSION,
     }
 
 
@@ -51,7 +63,13 @@ def _merge_state(current: dict[str, Any], incoming: dict[str, Any]) -> dict[str,
     merged.update(incoming)
     for section in ("signals",):
         values: dict[str, float] = {}
-        for source in (current.get(section, {}), incoming.get(section, {})):
+        try:
+            current_version = int(current.get("schema_version", 0) or 0)
+        except (TypeError, ValueError):
+            current_version = 0
+        current_is_current_schema = current_version >= STATE_SCHEMA_VERSION
+        sources = (current.get(section, {}), incoming.get(section, {})) if current_is_current_schema else (incoming.get(section, {}),)
+        for source in sources:
             if not isinstance(source, dict):
                 continue
             for key, value in source.items():
@@ -65,6 +83,10 @@ def _merge_state(current: dict[str, Any], incoming: dict[str, Any]) -> dict[str,
     if isinstance(incoming.get("open_interest"), dict):
         oi.update(incoming["open_interest"])
     merged["open_interest"] = oi
+    # Pending entry zones are setup alerts only, not active-trade tracking.
+    pending_source = incoming.get("pending_setups", current.get("pending_setups", {}))
+    merged["pending_setups"] = dict(pending_source) if isinstance(pending_source, dict) else {}
+    merged["schema_version"] = STATE_SCHEMA_VERSION
     merged.pop("tracked_signals", None)
     merged.pop("radar_watchlist", None)
     merged.pop("radar_watchlist_tombstones", None)

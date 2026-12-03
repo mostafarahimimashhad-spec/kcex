@@ -24,6 +24,7 @@ from state_manager import (
 )
 from professional_engine import analyze_professional, blend_decision
 from external_flow import BinanceFuturesMarketData, build_kcex_flow_snapshot
+from entry_planner import make_pullback_plan, pullback_confirmed, setup_is_invalidated
 from telegram_sender import send_message
 
 
@@ -164,6 +165,8 @@ def build_signal_message(
     professional: dict[str, Any] | None = None,
     decision: dict[str, Any] | None = None,
     master_vote: dict[str, Any] | None = None,
+    stage: str = "ENTRY",
+    entry_zone: dict[str, float] | None = None,
 ) -> str:
     """Compact Telegram signal card; only the unified vote is displayed."""
     professional = professional or {}
@@ -194,13 +197,14 @@ def build_signal_message(
         "━━━━━━━━━━━━━━━━━━━━━━",
         f"{direction_emoji} <b>KCEX FUTURES | {direction}</b>",
         f"💠 <b>{symbol}</b>  ·  {priority}",
-        "📡 سیگنال جدید",
-        "⏱ سبک: کوتاه‌مدت | تحلیل اصلی: ۱۵m | پایش: ۵m",
+        ("📡 آماده‌باش: منتظر پولبک به ناحیه ورود" if stage == "SETUP" else "🚀 ورود تأیید شد؛ پولبک در ۵m برگشت داد"),
+        "⏱ سبک: کوتاه‌مدت | تحلیل اصلی: ۱۵m | تأیید ورود: ۵m",
         "",
         f"🗳 رأی نهایی وزنی: <b>{vote_pct:.1f}%</b>  |  حد لازم: <b>{config.MIN_CONSENSUS_PCT:.0f}%</b>",
         "",
-        "<b>🎯 سطوح سیگنال</b>",
-        f"ورود مرجع │ <code>{fmt_price(entry)}</code>",
+        ("<b>🎯 محدوده ورود مورد انتظار</b>" if stage == "SETUP" else "<b>🎯 سطوح ورود تأییدشده</b>"),
+        (f"محدوده │ <code>{fmt_price(float((entry_zone or {}).get('low', entry)))}</code> تا <code>{fmt_price(float((entry_zone or {}).get('high', entry)))}</code>" if stage == "SETUP" else f"ورود مرجع │ <code>{fmt_price(entry)}</code>"),
+        f"قیمت مطلوب │ <code>{fmt_price(entry)}</code>",
         f"حد ضرر    │ <code>{fmt_price(float(risk['sl']))}</code> <b>({signed_pct(sl_pct)})</b>",
         f"هدف اول   │ <code>{fmt_price(float(risk['tp1']))}</code> <b>({signed_pct(tp_pct[0])})</b>",
         f"هدف دوم   │ <code>{fmt_price(float(risk['tp2']))}</code> <b>({signed_pct(tp_pct[1])})</b>",
@@ -211,6 +215,7 @@ def build_signal_message(
         "",
         "<b>🔎 شواهد اصلی</b>",
         reasons,
+        ("⏳ فقط پس از رسیدن قیمت به محدوده و تأیید برگشت ۵m، ورود نهایی ارسال می‌شود." if stage == "SETUP" else "✅ ورود با واکنش قیمت در محدوده و تأیید کندل ۵m فعال شده است."),
         "",
         "━━━━━━━━━━━━━━━━━━━━━━",
     ]
@@ -276,7 +281,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         "quality_rejected": 0, "indicator_rejected": 0,
         "professional_rejected": 0, "composite_rejected": 0, "structure_rejected": 0, "cooldown_suppressed": 0,
         "signals_found": 0, "errors": 0, "native_flow_symbols": 0,
-        "external_flow_symbols": 0,
+        "external_flow_symbols": 0, "pending_setups_waiting": 0,
     }
 
     candidates: list[tuple[int, float, float, str, dict[str, Any], dict[str, Any]]] = []
@@ -465,6 +470,46 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             metrics["recent_support"] = support
             metrics["recent_resistance"] = resistance
 
+            # Existing setup: wait for a fresh touch of its zone and a 5m reversal.
+            pending_map = state.setdefault("pending_setups", {})
+            pending = pending_map.get(symbol)
+            if pending:
+                current_price = float(candles_5m[-1]["close"])
+                if str(pending.get("direction")) != direction or setup_is_invalidated(pending, current_price):
+                    pending_map.pop(symbol, None)
+                    print(f"PULLBACK SETUP CANCELLED | {symbol} reason=direction_changed_or_invalidated")
+                    pending = None
+                else:
+                    zone_low = float(pending["zone_low"])
+                    zone_high = float(pending["zone_high"])
+                    was_triggered = bool(pending.get("triggered")) and abs(current_price - float(pending["entry"])) <= max(metrics.get("atr", 0.0) * 0.9, float(pending["entry"]) * 0.002)
+                    confirmed = was_triggered or pullback_confirmed(
+                        direction, candles_5m, zone_low, zone_high, float(metrics.get("atr", 0.0)),
+                        not_before=float(pending.get("created_at", 0.0)),
+                    )
+                    if confirmed:
+                        risk = dict(pending["risk"])
+                        quality_score, quality_components = score_signal_quality(
+                            direction, base_consensus, professional, decision, metrics, risk
+                        )
+                        metrics.update(quality_components)
+                        signal_candidates.append({
+                            "symbol": symbol, "direction": direction, "ticker": ticker,
+                            "consensus": base_consensus, "votes": votes, "metrics": metrics,
+                            "risk": risk, "oi_change": oi_change, "priority": "🎯 پولبک به ناحیه ورود تأیید شد",
+                            "professional": professional, "decision": decision,
+                            "quality_score": quality_score, "api_symbol": api_symbol,
+                            "master_vote": master_vote, "stage": "ENTRY",
+                            "entry_zone": {"low": zone_low, "high": zone_high},
+                        })
+                        stats["signals_found"] += 1
+                        print(f"PULLBACK ENTRY CONFIRMED | {symbol} {direction} zone={zone_low:.8g}-{zone_high:.8g}")
+                    else:
+                        stats["pending_setups_waiting"] = stats.get("pending_setups_waiting", 0) + 1
+                        print(f"PULLBACK SETUP WAITING | {symbol} {direction} zone={zone_low:.8g}-{zone_high:.8g}")
+                    # Do not publish duplicate setup alerts while one is pending.
+                    continue
+
             atr_for_quality = metrics.get("atr", float("nan"))
             quality_ok, quality_reasons, quality_details = entry_quality_filters(
                 direction, candles_5m, candles_15m, candles_1h,
@@ -481,10 +526,14 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             if not math.isfinite(atr_pct) or atr_pct <= 0 or atr_pct > config.MAX_ATR_PCT:
                 stats["volatility_rejected"] += 1
                 continue
-            risk = make_risk_levels(direction, entry_reference, metrics["atr"], support, resistance)
-            if not risk or risk["risk_pct"] > config.MAX_STOP_RISK_PCT:
+            plan = make_pullback_plan(
+                direction, candles_5m, candles_15m, metrics["atr"], support, resistance
+            )
+            if not plan:
                 stats["risk_rejected"] += 1
+                print(f"PULLBACK PLAN REJECTED | {symbol} {direction} reason=no_valid_nearby_retest_zone")
                 continue
+            risk = dict(plan["risk"])
 
             quality_score, quality_components = score_signal_quality(
                 direction, base_consensus, professional, decision, metrics, risk
@@ -504,7 +553,9 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 "risk": risk, "oi_change": oi_change, "priority": priority_text,
                 "professional": professional, "decision": decision,
                 "quality_score": quality_score, "api_symbol": api_symbol,
-                "master_vote": master_vote,
+                "master_vote": master_vote, "stage": "SETUP",
+                "entry_zone": {"low": plan["zone_low"], "high": plan["zone_high"]},
+                "plan": plan,
             })
             stats["signals_found"] += 1
             print(
@@ -543,18 +594,32 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
     sent = 0
     for item in signals_to_send:
         symbol, direction = item["symbol"], item["direction"]
+        stage = item.get("stage", "ENTRY")
         message = build_signal_message(
             symbol, item["ticker"], item["consensus"], item["votes"],
             item["metrics"], item["risk"], item["oi_change"], item["priority"],
             professional=item["professional"], decision=item["decision"],
-            master_vote=item["master_vote"],
+            master_vote=item["master_vote"], stage=stage, entry_zone=item.get("entry_zone"),
         )
         try:
             send_message(message)
-            mark_signal_sent(state, symbol, direction)
+            if stage == "SETUP":
+                plan = item["plan"]
+                state.setdefault("pending_setups", {})[symbol] = {
+                    "direction": direction, "entry": float(plan["entry"]),
+                    "zone_low": float(plan["zone_low"]), "zone_high": float(plan["zone_high"]),
+                    "risk": dict(plan["risk"]), "created_at": float(plan["created_at"]),
+                    "expires_at": float(plan["expires_at"]),
+                    "current_at_setup": float(plan["current_at_setup"]),
+                    "atr_at_setup": float(plan["atr_at_setup"]),
+                }
+                print(f"SETUP ALERT SENT | {symbol} {direction} entry={plan['entry']:.8g}")
+            else:
+                mark_signal_sent(state, symbol, direction)
+                state.setdefault("pending_setups", {}).pop(symbol, None)
+                print(f"ENTRY SIGNAL SENT | {symbol} {direction} composite={item['decision']['confidence']:.1f}")
             save_state(state)
             sent += 1
-            print(f"SIGNAL SENT | {symbol} {direction} composite={item['decision']['confidence']:.1f}")
             time.sleep(config.TELEGRAM_SEND_DELAY_SECONDS)
         except Exception as exc:
             stats["errors"] += 1
@@ -572,6 +637,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         f"professional_rejected={stats['professional_rejected']} composite_rejected={stats['composite_rejected']} quality_rejected={stats['quality_rejected']} "
         f"consensus_rejected={stats['consensus_rejected']} volatility_rejected={stats['volatility_rejected']} "
         f"risk_rejected={stats['risk_rejected']} cooldown={stats['cooldown_suppressed']} "
+        f"pending_waiting={stats.get('pending_setups_waiting', 0)} "
         f"errors={stats['errors']}"
     )
     return stats["analyzed"], sent, stats["errors"]

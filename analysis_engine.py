@@ -844,13 +844,11 @@ def structural_direction_gate(
     votes: dict[str, str | None],
     metrics: dict[str, Any],
 ) -> tuple[bool, list[str], dict[str, float]]:
-    """Balanced structural gate: require directional 15m bias plus one confirmation.
+    """Hard gate: confirmed swing sequence and nearby S/R must agree with direction.
 
-    The former gate required a perfect HH+HL / LH+LL sequence AND a matching
-    support/resistance vote. That combination was unnecessarily restrictive.
-    This version requires a directional 15m bias and at least one independent
-    confirmation (swing sequence or S/R vote), while still requiring a valid
-    structural level on the correct side of price.
+    Continuations require aligned swing sequences. Early reversals may pass on
+    a confirmed liquidity sweep plus an aligned nearby support/resistance vote.
+    Missing pivots never pass.
     """
     reasons: list[str] = []
     details: dict[str, float] = {}
@@ -878,28 +876,35 @@ def structural_direction_gate(
     high_values = pivot_values(highs)
     low_values = pivot_values(lows)
     structure_bias = float(structure.get("bias", 0.0) or 0.0)
-    bias_aligned = structure_bias > 0 if direction == LONG else structure_bias < 0
-    if not bias_aligned:
-        reasons.append("15m_structure_bias_not_aligned")
-
-    swing_aligned = False
-    if len(high_values) >= 2 and len(low_values) >= 2:
+    sweep = str(structure.get("sweep", "NONE")).upper()
+    bullish_sweep = sweep == "BULLISH_SWEEP"
+    bearish_sweep = sweep == "BEARISH_SWEEP"
+    trend_sequence_aligned = False
+    if len(high_values) < 2 or len(low_values) < 2:
+        if not (direction == LONG and bullish_sweep) and not (direction == SHORT and bearish_sweep):
+            reasons.append("insufficient_confirmed_swing_pivots")
+    else:
         higher_highs = high_values[-1] > high_values[-2]
         higher_lows = low_values[-1] > low_values[-2]
         lower_highs = high_values[-1] < high_values[-2]
         lower_lows = low_values[-1] < low_values[-2]
-        swing_aligned = (
-            direction == LONG and higher_highs and higher_lows
-        ) or (
-            direction == SHORT and lower_highs and lower_lows
-        )
-    details["swing_sequence_aligned"] = 1.0 if swing_aligned else 0.0
+        if direction == LONG:
+            trend_sequence_aligned = higher_highs and higher_lows and structure_bias > 0
+            if not (trend_sequence_aligned or bullish_sweep):
+                reasons.append("swing_structure_not_bullish_or_no_bullish_sweep")
+        else:
+            trend_sequence_aligned = lower_highs and lower_lows and structure_bias < 0
+            if not (trend_sequence_aligned or bearish_sweep):
+                reasons.append("swing_structure_not_bearish_or_no_bearish_sweep")
 
     sr_vote = votes.get("support_resistance")
-    sr_aligned = sr_vote == direction
-    details["support_resistance_aligned"] = 1.0 if sr_aligned else 0.0
-    if bias_aligned and not (swing_aligned or sr_aligned):
-        reasons.append("no_independent_structure_confirmation")
+    if sr_vote != direction:
+        reasons.append("support_resistance_not_aligned")
+    details["swing_sequence_aligned"] = 1.0 if trend_sequence_aligned else 0.0
+    details["liquidity_sweep_reversal"] = 1.0 if (
+        (direction == LONG and bullish_sweep) or (direction == SHORT and bearish_sweep)
+    ) else 0.0
+    details["support_resistance_aligned"] = 1.0 if sr_vote == direction else 0.0
 
     try:
         price = float(metrics.get("entry_reference", 0.0) or 0.0)
@@ -914,15 +919,13 @@ def structural_direction_gate(
     except (TypeError, ValueError):
         resistance = 0.0
 
-    support_valid = price > 0 and 0 < support < price
-    resistance_valid = price > 0 and resistance > price
-    if direction == LONG and not support_valid:
+    if direction == LONG and not (price > 0 and 0 < support < price):
         reasons.append("valid_support_not_below_price")
-    if direction == SHORT and not resistance_valid:
+    if direction == SHORT and not (price > 0 and resistance > price):
         reasons.append("valid_resistance_not_above_price")
 
-    details["support_level_valid"] = 1.0 if support_valid else 0.0
-    details["resistance_level_valid"] = 1.0 if resistance_valid else 0.0
+    details["support_level_valid"] = 1.0 if price > 0 and 0 < support < price else 0.0
+    details["resistance_level_valid"] = 1.0 if price > 0 and resistance > price else 0.0
     return not reasons, reasons, details
 
 
