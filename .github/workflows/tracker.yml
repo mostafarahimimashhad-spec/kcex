@@ -41,6 +41,7 @@ jobs:
         run: python -u worker.py --monitor-once
 
       - name: Persist tracker state
+        if: always()
         run: python scripts/persist_github_state.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
