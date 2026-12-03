@@ -42,6 +42,14 @@ class StateManagerTests(unittest.TestCase):
             mark_signal_sent(state, "ETHUSDT", "SHORT")
             self.assertTrue(signal_is_on_cooldown(state, "ETHUSDT", "SHORT"))
 
+    def test_cooldown_normalizes_symbol_separators_and_direction_aliases(self):
+        now = time.time()
+        state = {"signals": {"UNITREE_USDT:SELL": now - 30}}
+        with patch.object(config, "SIGNAL_COOLDOWN_MINUTES", 180):
+            self.assertTrue(signal_is_on_cooldown(state, "UNITREEUSDT", "SHORT"))
+            mark_signal_sent(state, "UNITREE_USDT", "SELL")
+            self.assertTrue(signal_is_on_cooldown(state, "UNITREEUSDT", "SHORT"))
+
     def test_merge_preserves_oi_and_latest_signal_timestamp_only(self):
         merged = _merge_state(
             {"open_interest": {"BTC": 100}, "signals": {"BTC:LONG": 10}, "tracked_signals": [1]},
