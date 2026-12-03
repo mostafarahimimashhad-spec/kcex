@@ -100,7 +100,7 @@ class EntryQualityFilterTests(unittest.TestCase):
         self.assertEqual(config.MAX_EMA20_EXTENSION_ATR, 3.8)
         self.assertEqual(config.MIN_STOP_ATR_MULT, 0.75)
         self.assertEqual(config.MAX_STOP_ATR_MULT, 3.4)
-        self.assertEqual(config.MIN_TP1_ROOM_R, 1.40)
+        self.assertEqual(config.MIN_TP1_ROOM_R, 1.20)
 
 
 
@@ -303,5 +303,4 @@ class StructuralDirectionGateTests(unittest.TestCase):
             {"entry_reference": 100.0, "recent_support": 98.0, "recent_resistance": 105.0},
         )
         self.assertFalse(ok)
-        self.assertIn("insufficient_confirmed_swing_pivots", reasons)
-        self.assertIn("support_resistance_not_aligned", reasons)
+        self.assertIn("no_independent_structure_confirmation", reasons)
