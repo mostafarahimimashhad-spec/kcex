@@ -100,7 +100,7 @@ class EntryQualityFilterTests(unittest.TestCase):
         self.assertEqual(config.MAX_EMA20_EXTENSION_ATR, 3.8)
         self.assertEqual(config.MIN_STOP_ATR_MULT, 0.75)
         self.assertEqual(config.MAX_STOP_ATR_MULT, 3.4)
-        self.assertEqual(config.MIN_TP1_ROOM_R, 1.20)
+        self.assertEqual(config.MIN_TP1_ROOM_R, 1.40)
 
 
 
@@ -296,6 +296,26 @@ class StructuralDirectionGateTests(unittest.TestCase):
         )
         self.assertTrue(ok, reasons)
 
+    def test_bullish_liquidity_sweep_allows_early_long_reversal(self):
+        professional = self.make_professional([(1, 110.0), (2, 105.0)], [(1, 100.0), (2, 96.0)], -0.5)
+        professional["features"]["structure_15m"]["sweep"] = "BULLISH_SWEEP"
+        ok, reasons, details = structural_direction_gate(
+            LONG, professional, {"support_resistance": LONG},
+            {"entry_reference": 98.0, "recent_support": 96.0, "recent_resistance": 105.0},
+        )
+        self.assertTrue(ok, reasons)
+        self.assertEqual(details["liquidity_sweep_reversal"], 1.0)
+
+    def test_bearish_liquidity_sweep_allows_early_short_reversal(self):
+        professional = self.make_professional([(1, 100.0), (2, 106.0)], [(1, 90.0), (2, 95.0)], 0.5)
+        professional["features"]["structure_15m"]["sweep"] = "BEARISH_SWEEP"
+        ok, reasons, details = structural_direction_gate(
+            SHORT, professional, {"support_resistance": SHORT},
+            {"entry_reference": 104.0, "recent_support": 95.0, "recent_resistance": 106.0},
+        )
+        self.assertTrue(ok, reasons)
+        self.assertEqual(details["liquidity_sweep_reversal"], 1.0)
+
     def test_missing_pivots_or_misaligned_support_resistance_reject(self):
         professional = self.make_professional([(1, 105.0)], [(1, 95.0)], 1)
         ok, reasons, _ = structural_direction_gate(
@@ -303,4 +323,5 @@ class StructuralDirectionGateTests(unittest.TestCase):
             {"entry_reference": 100.0, "recent_support": 98.0, "recent_resistance": 105.0},
         )
         self.assertFalse(ok)
-        self.assertIn("no_independent_structure_confirmation", reasons)
+        self.assertIn("insufficient_confirmed_swing_pivots", reasons)
+        self.assertIn("support_resistance_not_aligned", reasons)

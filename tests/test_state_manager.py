@@ -50,10 +50,37 @@ class StateManagerTests(unittest.TestCase):
             mark_signal_sent(state, "UNITREE_USDT", "SELL")
             self.assertTrue(signal_is_on_cooldown(state, "UNITREEUSDT", "SHORT"))
 
+    def test_legacy_cooldowns_are_reset_once_but_oi_is_preserved(self):
+        legacy = {
+            "open_interest": {"BTCUSDT": 123.0},
+            "signals": {"BTCUSDT:LONG": time.time()},
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "state.json"
+            path.write_text(json.dumps(legacy), encoding="utf-8")
+            with patch.object(config, "STATE_FILE", str(path)):
+                loaded = load_state()
+                self.assertEqual(loaded["open_interest"], {"BTCUSDT": 123.0})
+                self.assertEqual(loaded["signals"], {})
+                self.assertEqual(loaded["schema_version"], 2)
+                save_state(loaded)
+                persisted = json.loads(path.read_text(encoding="utf-8"))
+                self.assertEqual(persisted["signals"], {})
+                self.assertEqual(persisted["open_interest"], {"BTCUSDT": 123.0})
+
+    def test_pending_entry_setups_are_persisted_and_can_be_cleared(self):
+        merged = _merge_state(
+            {"schema_version": 2, "pending_setups": {"BTCUSDT": {"direction": "LONG"}}},
+            {"schema_version": 2, "pending_setups": {"ETHUSDT": {"direction": "SHORT"}}},
+        )
+        self.assertEqual(set(merged["pending_setups"]), {"ETHUSDT"})
+        cleared = _merge_state(merged, {"schema_version": 2, "pending_setups": {}})
+        self.assertEqual(cleared["pending_setups"], {})
+
     def test_merge_preserves_oi_and_latest_signal_timestamp_only(self):
         merged = _merge_state(
-            {"open_interest": {"BTC": 100}, "signals": {"BTC:LONG": 10}, "tracked_signals": [1]},
-            {"open_interest": {"ETH": 200}, "signals": {"BTC:LONG": 20}, "radar_watchlist": {"x": 1}},
+            {"schema_version": 2, "open_interest": {"BTC": 100}, "signals": {"BTC:LONG": 10}, "tracked_signals": [1]},
+            {"schema_version": 2, "open_interest": {"ETH": 200}, "signals": {"BTC:LONG": 20}, "radar_watchlist": {"x": 1}},
         )
         self.assertEqual(merged["open_interest"], {"BTC": 100, "ETH": 200})
         self.assertEqual(merged["signals"]["BTC:LONG"], 20)

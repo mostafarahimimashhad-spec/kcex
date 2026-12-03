@@ -85,7 +85,7 @@ class ScanIntegrationTests(unittest.TestCase):
         self.assertEqual(sent_count, len(sent))
         self.assertTrue(all(isinstance(message, str) for message in sent))
         self.assertTrue(all(len(message) <= 4096 for message in sent))
-        self.assertIn("سیگنال جدید", sent[0])
+        self.assertIn("آماده‌باش", sent[0])
         self.assertIn("رأی نهایی وزنی", sent[0])
         self.assertNotIn("امتیاز فنی ترکیبی", sent[0])
         self.assertNotIn("پوشش موتور حرفه‌ای", sent[0])
