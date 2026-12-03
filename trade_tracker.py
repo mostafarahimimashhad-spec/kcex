@@ -408,7 +408,10 @@ def advance_tracking_record(
                 all_targets_hit=list(record["targets_hit"]),
             ))
 
-        if not record.get("invalidation_sent", False):
+        # A target touch and a structural reversal on the same OHLC candle have
+        # unknowable intrabar order. Record the target, but defer reversal logic
+        # until a later completed candle to prevent contradictory same-candle alerts.
+        if not new_targets and not record.get("invalidation_sent", False):
             if _reversal_confirmed(record, candles, candle_index):
                 record["invalidation_sent"] = True
                 record["reversal_warning_sent"] = True  # legacy compatibility
@@ -537,6 +540,82 @@ def format_tracking_event(record: dict[str, Any], event: dict[str, Any]) -> str:
     return "\n".join([*base[:3], title, *base[3:], *detail, "━━━━━━━━━━━━━━━━━━━━━━"])
 
 
+def _queue_event_once(record: dict[str, Any], event: dict[str, Any]) -> bool:
+    """Queue each tracker transition once, even after workflow restarts."""
+    kind = str(event.get("kind", "UNKNOWN")).upper()
+    candle_time = int(event.get("candle_time", 0) or 0)
+    targets = ",".join(sorted(event.get("targets", event.get("possible_targets", []))))
+    key = f"{kind}:{candle_time}:{targets}"
+    seen = record.setdefault("notified_event_keys", [])
+    pending = record.setdefault("pending_events", [])
+    if key in seen or any(item.get("event_key") == key for item in pending):
+        return False
+    # Persist the key before delivery. A queued item remains retryable until sent.
+    pending.append({"event": event, "message": format_tracking_event(record, event), "event_key": key})
+    seen.append(key)
+    if len(seen) > 200:
+        del seen[:-200]
+    return True
+
+
+def _send_one_digest(records: list[dict[str, Any]], send_message: Callable[[str], None]) -> tuple[int, int]:
+    """Send at most one Telegram message per monitoring cycle to avoid 429 bursts."""
+    max_chars = 3600
+    selected: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    global_event_keys: set[str] = set()
+    parts: list[str] = ["📡 <b>KCEX | گزارش تجمیعی پایش سیگنال‌ها</b>"]
+    for record in records:
+        if str(record.get("source", "CONSENSUS")).upper() != "CONSENSUS":
+            continue
+        pending = record.setdefault("pending_events", [])
+        # Clean duplicate items left by earlier runs before batching.
+        unique_pending = []
+        local_keys = set()
+        for item in pending:
+            ev = item.get("event", {})
+            ev_kind = str(ev.get("kind", "UNKNOWN")).upper()
+            ev_time = int(ev.get("candle_time", 0) or 0)
+            ev_targets = ",".join(sorted(ev.get("targets", ev.get("possible_targets", []))))
+            ev_key = str(item.get("event_key") or f"{ev_kind}:{ev_time}:{ev_targets}")
+            global_key = f"{record.get('symbol')}:{record.get('direction')}:{ev_key}"
+            if ev_key in local_keys or global_key in global_event_keys:
+                continue
+            local_keys.add(ev_key)
+            global_event_keys.add(global_key)
+            item["event_key"] = ev_key
+            unique_pending.append(item)
+        record["pending_events"] = pending = unique_pending
+        for item in pending:
+            message = str(item.get("message", ""))
+            block = message
+            candidate = "\n\n".join(parts + [block])
+            if len(candidate) > max_chars:
+                break
+            parts.append(block)
+            selected.append((record, item))
+        if sum(len(x) for x in parts) >= max_chars:
+            break
+    if not selected:
+        return 0, 0
+    try:
+        send_message("\n\n".join(parts))
+    except Exception as exc:
+        # Telegram flood control is a deferred delivery, not a failed market scan.
+        if exc.__class__.__name__ == "TelegramRateLimitError":
+            print(f"TRACKER TELEGRAM DEFERRED | retry_after={getattr(exc, 'retry_after', 0)}s queued={len(selected)}")
+            return 0, 0
+        print(f"TRACKER TELEGRAM ERROR | {type(exc).__name__}: {exc}")
+        return 0, 1
+    for record, item in selected:
+        try:
+            record["pending_events"].remove(item)
+        except ValueError:
+            pass
+        record["last_activity_at"] = time.time()
+    print(f"TRACKER DIGEST SENT | events={len(selected)} remaining={sum(len(r.get('pending_events', [])) for r in records)}")
+    return len(selected), 0
+
+
 def monitor_tracked_signals(
     client: Any,
     state: dict[str, Any],
@@ -584,11 +663,8 @@ def monitor_tracked_signals(
         if current is None:
             continue
         for event in advance_live_price(record, current, now):
-            record.setdefault("pending_events", []).append({
-                "event": event,
-                "message": format_tracking_event(record, event),
-            })
-            event_count += 1
+            if _queue_event_once(record, event):
+                event_count += 1
 
     # Only download 5m candles when a new one is expected to be closed.
     candles_by_symbol: dict[str, list[dict[str, float]]] = {}
@@ -620,35 +696,12 @@ def monitor_tracked_signals(
             continue
         found = advance_tracking_record(record, candles)
         for event in found:
-            record.setdefault("pending_events", []).append({
-                "event": event,
-                "message": format_tracking_event(record, event),
-            })
-            event_count += 1
+            if _queue_event_once(record, event):
+                event_count += 1
 
-    # Retry queued Telegram notifications. Pending events survive process restarts.
-    for record in records:
-        source = str(record.get("source", "CONSENSUS")).upper()
-        if source not in tracked_sources:
-            continue
-        pending = record.setdefault("pending_events", [])
-        for item in list(pending):
-            try:
-                send_message(str(item["message"]))
-                pending.remove(item)
-                record["last_activity_at"] = time.time()
-                print(
-                    f"TRACKER NOTIFICATION SENT | {record.get('symbol')} "
-                    f"{record.get('direction')} source={source} "
-                    f"event={item['event'].get('kind')}"
-                )
-            except Exception as exc:
-                errors += 1
-                print(
-                    f"TRACKER TELEGRAM ERROR | {record.get('symbol')}: "
-                    f"{type(exc).__name__}: {exc}"
-                )
-                break
+    # Deliver a single digest per cycle. Remaining events stay persisted for the next run.
+    _sent, delivery_errors = _send_one_digest(records, send_message)
+    errors += delivery_errors
 
     if event_count or any(item.get("pending_events") for item in records):
         print(
