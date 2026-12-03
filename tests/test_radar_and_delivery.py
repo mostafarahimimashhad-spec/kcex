@@ -38,12 +38,12 @@ class RadarAndDeliveryTests(unittest.TestCase):
         message = build_discovery_message(self.make_setup())
         self.assertIn("واچ", message)
         self.assertIn("جهت زیرنظرگیری", message)
-        self.assertIn("تأیید حرفه‌ای", message)
         self.assertNotIn("99.0", message)
         self.assertNotIn("100.5", message)
         self.assertNotIn("103.0", message)
         self.assertNotIn("106.0", message)
-        self.assertIn("وارد ردیاب معاملات نمی‌شود", message)
+        self.assertIn("واچ‌لیست رادار", message)
+        self.assertNotIn("امتیاز فنی", message)
 
     def test_radar_records_are_not_requested_from_trade_tracker(self):
         now = __import__("time").time()

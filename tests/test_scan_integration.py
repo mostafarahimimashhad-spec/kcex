@@ -78,6 +78,7 @@ class ScanIntegrationTests(unittest.TestCase):
             patch.object(config, "MIN_TP1_ROOM_R", 0.85),
             patch("bot.indicator_vote_gate", return_value=(True, [], {"indicator_support_pct": 60.0})),
             patch("bot.professional_confluence_gate", return_value=(True, [], {"professional_coverage_pct": 70.0})),
+            patch("bot.structural_direction_gate", return_value=(True, [], {"swing_sequence_aligned": 1.0, "support_resistance_aligned": 1.0})),
         ):
             analyzed, sent_count, errors = run_scan(FakeKcexClient())
 
@@ -86,7 +87,10 @@ class ScanIntegrationTests(unittest.TestCase):
         self.assertEqual(sent_count, len(sent))
         self.assertTrue(all(isinstance(message, str) for message in sent))
         self.assertTrue(all(len(message) <= 4096 for message in sent))
-        self.assertIn("سیگنال مستقل موتور اصلی", sent[0])
+        self.assertIn("سیگنال جدید", sent[0])
+        self.assertIn("رأی نهایی وزنی", sent[0])
+        self.assertNotIn("امتیاز فنی ترکیبی", sent[0])
+        self.assertNotIn("پوشش موتور حرفه‌ای", sent[0])
         self.assertTrue(all(record.get("source") == "CONSENSUS" for record in state["tracked_signals"]))
         self.assertTrue(all("entry" not in watch and "stop" not in watch for watch in state["radar_watchlist"].values()))
 

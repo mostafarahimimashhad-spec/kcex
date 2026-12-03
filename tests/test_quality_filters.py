@@ -2,7 +2,8 @@ import unittest
 
 from analysis_engine import (
     LONG, SHORT, entry_quality_filters, make_risk_levels, score_signal_quality,
-    indicator_vote_gate, professional_confluence_gate,
+    indicator_vote_gate, professional_confluence_gate, calculate_master_vote_consensus,
+    structural_direction_gate,
 )
 
 
@@ -88,9 +89,8 @@ class EntryQualityFilterTests(unittest.TestCase):
 
     def test_default_profile_is_balanced_not_overly_strict(self):
         import config
-        self.assertEqual(config.MIN_CONSENSUS_PCT, 80.0)
+        self.assertEqual(config.MIN_CONSENSUS_PCT, 70.0)
         self.assertEqual(config.MIN_VOTE_COVERAGE_PCT, 70.0)
-        self.assertEqual(config.MIN_FINAL_CONFIDENCE_PCT, 67.0)
         self.assertEqual(config.MIN_BASE_COVERAGE_FOR_SIGNAL, 65.0)
         self.assertEqual(config.BASE_ENGINE_WEIGHT, 0.55)
         self.assertEqual(config.PROFESSIONAL_ENGINE_WEIGHT, 0.45)
@@ -187,6 +187,75 @@ class IndicatorVoteGateTests(unittest.TestCase):
         self.assertIn("professional_coverage_too_low", reasons)
 
 
+class MasterWeightedVoteTests(unittest.TestCase):
+    def make_votes(self):
+        return {name: LONG for name in __import__("config").VOTE_WEIGHTS}
+
+    def make_professional(self, flow_bias=0.5):
+        groups = {
+            "smc": {"available": True, "confidence": 1.0, "bias": 1.0},
+            "flow": {"available": True, "confidence": 1.0, "bias": flow_bias},
+            "derivatives": {"available": True, "confidence": 1.0, "bias": 0.0},
+            "quant": {"available": True, "confidence": 1.0, "bias": 0.0},
+            "momentum": {"available": True, "confidence": 1.0, "bias": 0.0},
+            "regime": {"available": True, "confidence": 1.0, "bias": 0.0},
+        }
+        return {
+            "coverage_pct": 100.0,
+            "groups": groups,
+            "features": {
+                "structure_15m": {"bias": 1.0, "bos": "BOS_LONG"},
+                "structure_1h": {"bias": 1.0},
+                "structure_4h": {"bias": 1.0},
+            },
+        }
+
+    def test_80_weighted_votes_pass(self):
+        result = calculate_master_vote_consensus(self.make_votes(), self.make_professional(0.5))
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["direction"], LONG)
+        self.assertAlmostEqual(result["long_pct"], 80.0, places=6)
+        self.assertAlmostEqual(result["coverage_pct"], 100.0, places=6)
+
+    def test_79_9_weighted_votes_pass_70_percent_threshold(self):
+        result = calculate_master_vote_consensus(self.make_votes(), self.make_professional(0.49))
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["direction"], LONG)
+        self.assertAlmostEqual(result["long_pct"], 79.9, places=6)
+
+    def test_neutral_sections_count_against_support_but_75_still_passes(self):
+        result = calculate_master_vote_consensus(self.make_votes(), self.make_professional(0.0))
+        self.assertTrue(result["passed"])
+        self.assertAlmostEqual(result["long_pct"], 75.0, places=6)
+        self.assertAlmostEqual(result["neutral_pct"], 25.0, places=6)
+
+    def test_conflicting_weighted_votes_below_70_are_rejected(self):
+        votes = {name: SHORT for name in __import__("config").VOTE_WEIGHTS}
+        result = calculate_master_vote_consensus(votes, self.make_professional(0.5))
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["direction"], "NEUTRAL")
+
+    def test_missing_feeds_reduce_coverage_without_fake_votes(self):
+        professional = self.make_professional(1.0)
+        professional["groups"].pop("derivatives")
+        professional["groups"].pop("quant")
+        professional["groups"].pop("momentum")
+        professional["groups"].pop("regime")
+        result = calculate_master_vote_consensus(self.make_votes(), professional)
+        self.assertTrue(result["passed"])
+        self.assertAlmostEqual(result["coverage_pct"], 85.0, places=6)
+        self.assertEqual(result["sections"]["derivatives"]["vote"], "UNAVAILABLE")
+
+    def test_all_seven_analysis_sections_are_in_the_final_ballot(self):
+        result = calculate_master_vote_consensus(self.make_votes(), self.make_professional(0.5))
+        expected = {
+            "indicators", "market_structure", "multi_timeframe",
+            "smc", "flow", "derivatives", "quant_momentum",
+        }
+        self.assertEqual(set(result["sections"]), expected)
+        self.assertAlmostEqual(sum(x["nominal_weight"] for x in result["sections"].values()), 100.0)
+
+
 class StructuralStopBoundaryTests(unittest.TestCase):
     def test_stop_is_not_tighter_than_minimum_atr_buffer(self):
         risk = make_risk_levels(LONG, 100.0, 2.0, 99.9, 110.0)
@@ -201,3 +270,38 @@ class StructuralStopBoundaryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StructuralDirectionGateTests(unittest.TestCase):
+    def make_professional(self, highs, lows, bias):
+        return {"features": {"structure_15m": {
+            "pivot_highs": highs, "pivot_lows": lows, "bias": bias,
+        }}}
+
+    def test_long_requires_higher_highs_higher_lows_and_support_vote(self):
+        professional = self.make_professional([(1, 105.0), (2, 110.0)], [(1, 95.0), (2, 98.0)], 1)
+        ok, reasons, details = structural_direction_gate(
+            LONG, professional, {"support_resistance": LONG},
+            {"entry_reference": 100.0, "recent_support": 98.0, "recent_resistance": 110.0},
+        )
+        self.assertTrue(ok, reasons)
+        self.assertEqual(details["swing_sequence_aligned"], 1.0)
+        self.assertEqual(details["support_resistance_aligned"], 1.0)
+
+    def test_short_requires_lower_highs_lower_lows_and_resistance_vote(self):
+        professional = self.make_professional([(1, 110.0), (2, 105.0)], [(1, 100.0), (2, 96.0)], -1)
+        ok, reasons, _ = structural_direction_gate(
+            SHORT, professional, {"support_resistance": SHORT},
+            {"entry_reference": 100.0, "recent_support": 96.0, "recent_resistance": 105.0},
+        )
+        self.assertTrue(ok, reasons)
+
+    def test_missing_pivots_or_misaligned_support_resistance_reject(self):
+        professional = self.make_professional([(1, 105.0)], [(1, 95.0)], 1)
+        ok, reasons, _ = structural_direction_gate(
+            LONG, professional, {"support_resistance": SHORT},
+            {"entry_reference": 100.0, "recent_support": 98.0, "recent_resistance": 105.0},
+        )
+        self.assertFalse(ok)
+        self.assertIn("insufficient_confirmed_swing_pivots", reasons)
+        self.assertIn("support_resistance_not_aligned", reasons)
