@@ -48,7 +48,7 @@ TELEGRAM_SEND_DELAY_SECONDS = env_float("TELEGRAM_SEND_DELAY_SECONDS", 0.35)
 # A legacy value of 0 previously meant unlimited; it now maps to the safe cap of 4.
 _raw_max_signals = env_int("MAX_SIGNALS_PER_SCAN", 4)
 MAX_SIGNALS_PER_SCAN = min(4, max(1, _raw_max_signals if _raw_max_signals > 0 else 4))
-SIGNAL_COOLDOWN_MINUTES = env_int("SIGNAL_COOLDOWN_MINUTES", 60)
+SIGNAL_COOLDOWN_MINUTES = env_int("SIGNAL_COOLDOWN_MINUTES", 180)
 SCAN_INTERVAL_SECONDS = max(300, env_int("SCAN_INTERVAL_SECONDS", 600))
 
 # Main engine: 15 legacy technical votes are retained as one input, not as the

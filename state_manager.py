@@ -122,25 +122,47 @@ def get_oi_change(state: dict[str, Any], symbol: str, current: float | None) -> 
     return (current / old_value - 1.0) * 100.0
 
 
-def signal_is_on_cooldown(state: dict[str, Any], symbol: str, direction: str) -> bool:
-    signal_state = state.get("signals", {})
-    previous = signal_state.get(f"{symbol}:{direction}")
-    if previous is None and isinstance(signal_state, dict):
-        for key, value in signal_state.items():
-            old_symbol, separator, old_direction = str(key).rpartition(":")
-            if separator and old_direction.upper() == direction.upper() and _normalize_symbol_key(old_symbol) == _normalize_symbol_key(symbol):
-                previous = value
-                break
-    if previous is None:
-        return False
-    try:
-        age = (time.time() - float(previous)) / 60.0
-    except (TypeError, ValueError):
-        return False
-    return 0 <= age < config.SIGNAL_COOLDOWN_MINUTES
+def _canonical_direction(direction: str) -> str:
+    value = str(direction).strip().upper()
+    if value in {"LONG", "BUY"}:
+        return "LONG"
+    if value in {"SHORT", "SELL"}:
+        return "SHORT"
+    return value
 
+
+def _canonical_symbol(symbol: str) -> str:
+    return _normalize_symbol_key(symbol)
+
+
+def signal_is_on_cooldown(state: dict[str, Any], symbol: str, direction: str) -> bool:
+    """Suppress repeat alerts despite symbol separators or BUY/SELL aliases."""
+    signal_state = state.get("signals", {})
+    if not isinstance(signal_state, dict):
+        return False
+
+    wanted_symbol = _canonical_symbol(symbol)
+    wanted_direction = _canonical_direction(direction)
+    now = time.time()
+    cooldown = max(0, int(config.SIGNAL_COOLDOWN_MINUTES))
+
+    for key, value in signal_state.items():
+        old_symbol, separator, old_direction = str(key).rpartition(":")
+        if not separator:
+            continue
+        if (
+            _canonical_symbol(old_symbol) == wanted_symbol
+            and _canonical_direction(old_direction) == wanted_direction
+        ):
+            try:
+                age_minutes = (now - float(value)) / 60.0
+            except (TypeError, ValueError):
+                continue
+            if 0 <= age_minutes < cooldown:
+                return True
+    return False
 
 def mark_signal_sent(state: dict[str, Any], symbol: str, direction: str) -> None:
-    state.setdefault("signals", {})[f"{symbol}:{direction}"] = time.time()
+    state.setdefault("signals", {})[f"{_canonical_symbol(symbol)}:{_canonical_direction(direction)}"] = time.time()
 
 
