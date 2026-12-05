@@ -1,3 +1,4 @@
+
 name: KCEX Backtest
 
 on:
@@ -6,20 +7,30 @@ on:
       - main
     paths:
       - ".github/workflows/backtest.yml"
+
   workflow_dispatch:
     inputs:
       days:
         description: "How many past days to replay"
         default: "30"
+        type: string
+
       symbols:
         description: "How many top-turnover symbols"
         default: "40"
+        type: string
+
       step_min:
         description: "Scan step in minutes"
         default: "15"
+        type: string
 
 permissions:
   contents: read
+
+concurrency:
+  group: kcex-backtest
+  cancel-in-progress: false
 
 jobs:
   backtest:
@@ -44,7 +55,12 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python -u backtest.py --days "${{ github.event.inputs.days || '30' }}" --symbols "${{ github.event.inputs.symbols || '40' }}" --step-min "${{ github.event.inputs.step_min || '15' }}" --telegram
+        run: |
+          python -u backtest.py \
+            --days "${{ inputs.days || '30' }}" \
+            --symbols "${{ inputs.symbols || '40' }}" \
+            --step-min "${{ inputs.step_min || '15' }}" \
+            --telegram
 
       - name: Upload report
         if: always()
@@ -52,3 +68,5 @@ jobs:
         with:
           name: backtest-report
           path: backtest_out/
+          if-no-files-found: warn
+          retention-days: 30
