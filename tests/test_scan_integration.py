@@ -1,4 +1,6 @@
 import math
+import os
+import tempfile
 import time
 import unittest
 from unittest.mock import patch
@@ -74,7 +76,11 @@ class ScanIntegrationTests(unittest.TestCase):
             "open_interest": {}, "signals": {},
         }
         sent = []
+        log_path = os.path.join(tempfile.mkdtemp(), "signals_log.csv")
         with (
+            patch.object(config, "SIGNAL_LOG_FILE", log_path),
+            patch.object(config, "MIN_STOP_PCT", 0.1),
+            patch.object(config, "MAX_COST_RISK_RATIO", 10.0),
             patch("bot.load_state", return_value=state),
             patch("bot.save_state", side_effect=lambda value: None),
             patch("bot.send_message", side_effect=sent.append),
@@ -84,10 +90,10 @@ class ScanIntegrationTests(unittest.TestCase):
             patch.object(config, "MAX_SIGNALS_PER_SCAN", 1),
             patch.object(config, "MIN_24H_TURNOVER_USDT", 1_000_000.0),
             patch.object(config, "MIN_TP1_ROOM_R", 0.85),
-            patch("bot.make_early_entry", side_effect=fake_early_entry),
-            patch("bot.indicator_vote_gate", return_value=(True, [], {"indicator_support_pct": 60.0})),
-            patch("bot.professional_confluence_gate", return_value=(True, [], {"professional_coverage_pct": 70.0})),
-            patch("bot.structural_direction_gate", return_value=(True, [], {"swing_sequence_aligned": 1.0, "support_resistance_aligned": 1.0})),
+            patch("pipeline.make_early_entry", side_effect=fake_early_entry),
+            patch("pipeline.indicator_vote_gate", return_value=(True, [], {"indicator_support_pct": 60.0})),
+            patch("pipeline.professional_confluence_gate", return_value=(True, [], {"professional_coverage_pct": 70.0})),
+            patch("pipeline.structural_direction_gate", return_value=(True, [], {"swing_sequence_aligned": 1.0, "support_resistance_aligned": 1.0})),
         ):
             analyzed, sent_count, errors = run_scan(FakeKcexClient())
 
@@ -102,6 +108,11 @@ class ScanIntegrationTests(unittest.TestCase):
         self.assertNotIn("پولبک", sent[0])
         self.assertLessEqual(len(sent), 4)
         self.assertEqual(len(state["tracked_signals"]), len(sent))
+        import signal_log
+        rows = signal_log.read_rows(log_path)
+        self.assertEqual(len(rows), len(sent))
+        self.assertEqual(rows[0]["result"], "")
+        self.assertEqual(rows[0]["direction"], "LONG")
         self.assertTrue(all(r["status"] == "open" for r in state["tracked_signals"].values()))
         self.assertIn("رأی نهایی وزنی", sent[0])
         self.assertNotIn("امتیاز فنی ترکیبی", sent[0])

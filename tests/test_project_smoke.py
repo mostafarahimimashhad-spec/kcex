@@ -3,7 +3,7 @@ import py_compile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-REQUIRED_FILES = ("bot.py", "config.py", "kcex_client.py", "analysis_engine.py", "telegram_sender.py", "state_manager.py", "professional_engine.py", "external_flow.py", "scripts/persist_github_state.py")
+REQUIRED_FILES = ("bot.py", "config.py", "kcex_client.py", "analysis_engine.py", "telegram_sender.py", "state_manager.py", "professional_engine.py", "external_flow.py", "scripts/persist_github_state.py", "pipeline.py", "tracker.py", "signal_log.py", "backtest.py")
 
 class ProjectSmokeTests(unittest.TestCase):
     def test_required_project_files_exist_and_compile(self):
