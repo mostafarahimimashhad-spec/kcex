@@ -18,6 +18,7 @@ import csv
 import math
 import os
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -31,6 +32,28 @@ from pipeline import NON_CRYPTO_NO_BTC_FILTER, evaluate_symbol
 from signal_log import symbol_group
 
 INTERVALS = {"Min5": 300, "Min15": 900, "Min60": 3600}
+
+
+def enable_backtest_api_protection(client: Any, min_interval: float = 2.5) -> None:
+    """Apply a conservative request pace to this backtest client only.
+
+    The live bot creates its own client and is not affected by this instance-level
+    override. The lock is shared by all backtest worker calls.
+    """
+    lock = threading.Lock()
+    next_request_at = [0.0]
+
+    def wait_for_backtest_request_slot() -> None:
+        with lock:
+            wait = max(0.0, next_request_at[0] - time.monotonic())
+            if wait:
+                time.sleep(wait)
+            next_request_at[0] = time.monotonic() + min_interval
+
+    # KcexClient._get calls this hook before every HTTP request/retry.
+    # Assigning it to this instance leaves config.py and the live bot unchanged.
+    if hasattr(client, "_wait_for_request_slot"):
+        client._wait_for_request_slot = wait_for_backtest_request_slot
 
 
 class Series:
@@ -49,7 +72,26 @@ def load_symbol(client: Any, api_symbol: str, start: int, end: int) -> dict[str,
     try:
         for interval, step in INTERVALS.items():
             warm = step * (config.KLINE_LIMIT + 5)
-            rows = client.get_klines_range(api_symbol, interval, start - warm, end)
+            for attempt in range(6):
+                try:
+                    rows = client.get_klines_range(api_symbol, interval, start - warm, end)
+                    break
+                except Exception as exc:  # noqa: BLE001
+                    message = str(exc).lower()
+                    rate_limited = (
+                        "code=510" in message
+                        or "frequency limit" in message
+                        or "http 429" in message
+                        or "too many requests" in message
+                    )
+                    if not rate_limited or attempt >= 5:
+                        raise
+                    delay = min(60, 10 * (2 ** attempt))
+                    print(
+                        f"BACKTEST RATE LIMIT | {api_symbol} {interval} | "
+                        f"retry {attempt + 1}/5 in {delay}s"
+                    )
+                    time.sleep(delay)
             if len(rows) < 80:
                 return None
             out[interval] = Series(rows, step)
@@ -75,6 +117,8 @@ def make_ticker(base: dict[str, Any], c5: list, c1h: list) -> dict[str, Any]:
 
 
 def run_backtest(client: Any, days: float, n_symbols: int, step_min: int, out_dir: str) -> dict[str, Any]:
+    # This throttling applies only to the client passed into this backtest.
+    enable_backtest_api_protection(client)
     end = int(time.time())
     start = end - int(days * 86400)
     contracts, _ = eligible_contracts(client.get_contracts())
@@ -93,7 +137,9 @@ def run_backtest(client: Any, days: float, n_symbols: int, step_min: int, out_di
     print(f"BACKTEST | {len(chosen)} symbols, {days:g} days, step {step_min} min")
 
     data: dict[str, dict[str, Series]] = {}
-    with ThreadPoolExecutor(max_workers=config.FETCH_WORKERS) as pool:
+    # Historical downloads are deliberately sequential to avoid KCEX API bursts.
+    # This affects only backtest data collection, not the live scanner.
+    with ThreadPoolExecutor(max_workers=1) as pool:
         futures = {s: pool.submit(load_symbol, client, str(contracts[s]["_api_symbol"]), start, end) for s in chosen}
         for symbol, fut in futures.items():
             series = fut.result()
