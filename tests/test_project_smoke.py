@@ -16,7 +16,9 @@ class ProjectSmokeTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/main.yml").read_text(encoding="utf-8")
         self.assertIn('cron: "*/10 * * * *"', workflow)
         self.assertIn('python -u bot.py', workflow)
-        self.assertIn('MIN_CONSENSUS_PCT: "70"', workflow)
+        # The old 70% override must not shadow config.py defaults any more.
+        self.assertNotIn('MIN_CONSENSUS_PCT: "70"', workflow)
+        self.assertIn('continue-on-error: true', workflow)
         self.assertFalse((ROOT / ".github/workflows/tracker.yml").exists())
         self.assertFalse((ROOT / "trade_tracker.py").exists())
         self.assertFalse((ROOT / "discovery_engine.py").exists())

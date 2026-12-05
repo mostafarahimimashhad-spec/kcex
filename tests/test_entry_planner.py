@@ -1,34 +1,56 @@
-import time
 import unittest
 
 from analysis_engine import LONG, SHORT
-from entry_planner import pullback_confirmed, setup_is_invalidated
+from entry_planner import early_triggers, make_early_entry
 
 
-class PullbackPlannerTests(unittest.TestCase):
-    def test_long_requires_zone_touch_and_bullish_reclaim_after_setup(self):
-        candles = [
-            {"time": 100, "low": 99.0, "high": 100.0, "open": 99.5, "close": 99.7},
-            {"time": 200, "low": 99.4, "high": 100.2, "open": 99.5, "close": 100.1},
-        ]
-        self.assertTrue(pullback_confirmed(LONG, candles, 99.5, 100.0, 1.0, not_before=150))
-        self.assertFalse(pullback_confirmed(LONG, candles, 99.5, 100.0, 1.0, not_before=250))
+def flat(count, interval, price=100.0, volume=100.0):
+    return [{
+        "time": float(i * interval), "open": price, "high": price + 0.2,
+        "low": price - 0.2, "close": price, "volume": volume,
+    } for i in range(count)]
 
-    def test_short_requires_zone_touch_and_bearish_reclaim(self):
-        candles = [
-            {"time": 100, "low": 100.1, "high": 100.8, "open": 100.4, "close": 100.5},
-            {"time": 200, "low": 99.7, "high": 100.5, "open": 100.3, "close": 99.8},
-        ]
-        self.assertTrue(pullback_confirmed(SHORT, candles, 100.0, 100.5, 1.0, not_before=150))
 
-    def test_setup_expires_or_invalidates_beyond_zone(self):
-        setup = {
-            "direction": LONG, "zone_low": 99.0, "zone_high": 100.0,
-            "atr_at_setup": 1.0, "expires_at": 500,
-        }
-        self.assertFalse(setup_is_invalidated(setup, 99.2, now=400))
-        self.assertTrue(setup_is_invalidated(setup, 98.4, now=400))
-        self.assertTrue(setup_is_invalidated(setup, 99.5, now=501))
+class EarlyEntryTests(unittest.TestCase):
+    def _breakout_series(self, direction=LONG):
+        c5 = flat(60, 300)
+        c15 = flat(60, 900)
+        sign = 1 if direction == LONG else -1
+        last = c5[-1]
+        last["open"] = 100.0
+        last["close"] = 100.0 + sign * 0.6
+        last["high"] = max(last["open"], last["close"]) + 0.05
+        last["low"] = min(last["open"], last["close"]) - 0.05
+        last["volume"] = 400.0
+        return c5, c15
+
+    def test_long_break_of_micro_range_is_an_early_trigger(self):
+        c5, c15 = self._breakout_series(LONG)
+        self.assertIn("break_5m", early_triggers(LONG, c5, c15))
+        self.assertNotIn("break_5m", early_triggers(SHORT, c5, c15))
+
+    def test_short_break_is_an_early_trigger(self):
+        c5, c15 = self._breakout_series(SHORT)
+        self.assertIn("break_5m", early_triggers(SHORT, c5, c15))
+
+    def test_early_entry_uses_current_price_and_has_valid_levels(self):
+        c5, c15 = self._breakout_series(LONG)
+        plan = make_early_entry(LONG, c5, c15, 0.5, 98.5, 110.0, live_price=100.62)
+        self.assertIsNotNone(plan)
+        self.assertAlmostEqual(plan["entry"], 100.62)
+        risk = plan["risk"]
+        self.assertLess(risk["sl"], plan["entry"])
+        self.assertGreater(risk["tp1"], plan["entry"])
+        self.assertGreater(risk["tp3"], risk["tp2"])
+
+    def test_no_trigger_means_no_entry(self):
+        c5, c15 = flat(60, 300), flat(60, 900)
+        self.assertIsNone(make_early_entry(LONG, c5, c15, 0.5, 98.5, 110.0))
+
+    def test_extended_move_is_rejected(self):
+        c5, c15 = self._breakout_series(LONG)
+        # Price far above EMA20(15m) in ATR terms -> already late.
+        self.assertIsNone(make_early_entry(LONG, c5, c15, 0.1, 98.5, 110.0, live_price=100.62))
 
 
 if __name__ == "__main__":

@@ -19,8 +19,14 @@ class StructuralRiskTests(unittest.TestCase):
         self.assertGreaterEqual(risk["stop_atr"], config.MIN_STOP_ATR_MULT)
         self.assertLessEqual(risk["stop_atr"], config.MAX_STOP_ATR_MULT)
 
-    def test_rejects_structural_stop_that_is_too_far(self):
-        self.assertIsNone(make_risk_levels(LONG, 100.0, 2.0, 90.0, 115.0))
+    def test_far_structural_stop_falls_back_to_tight_atr_stop(self):
+        risk = make_risk_levels(LONG, 100.0, 2.0, 90.0, 115.0)
+        self.assertIsNotNone(risk)
+        self.assertAlmostEqual(risk["stop_atr"], config.ATR_STOP_MULT)
+        self.assertLessEqual(risk["stop_atr"], config.MAX_STOP_ATR_MULT)
+        short = make_risk_levels(SHORT, 100.0, 2.0, 85.0, 110.0)
+        self.assertIsNotNone(short)
+        self.assertAlmostEqual(short["stop_atr"], config.ATR_STOP_MULT)
 
     def test_missing_structure_does_not_invent_support_or_resistance(self):
         long_risk = make_risk_levels(LONG, 100.0, 2.0, 0.0, float("inf"))

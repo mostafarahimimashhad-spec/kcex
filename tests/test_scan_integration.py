@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import patch
 
 import config
+from analysis_engine import make_risk_levels
 from bot import run_scan
 
 
@@ -58,6 +59,15 @@ class FakeKcexClient:
         return None
 
 
+def fake_early_entry(direction, c5, c15, atr_value, support, resistance, live_price=None):
+    entry = float(c5[-1]["close"])
+    risk = make_risk_levels(direction, entry, atr_value, support, resistance)
+    if not risk:
+        return None
+    return {"direction": direction, "entry": entry, "risk": risk,
+            "triggers": ["break_5m"], "created_at": time.time()}
+
+
 class ScanIntegrationTests(unittest.TestCase):
     def test_full_scan_path_is_read_only_and_saves_state_without_runtime_errors(self):
         state = {
@@ -74,6 +84,7 @@ class ScanIntegrationTests(unittest.TestCase):
             patch.object(config, "MAX_SIGNALS_PER_SCAN", 1),
             patch.object(config, "MIN_24H_TURNOVER_USDT", 1_000_000.0),
             patch.object(config, "MIN_TP1_ROOM_R", 0.85),
+            patch("bot.make_early_entry", side_effect=fake_early_entry),
             patch("bot.indicator_vote_gate", return_value=(True, [], {"indicator_support_pct": 60.0})),
             patch("bot.professional_confluence_gate", return_value=(True, [], {"professional_coverage_pct": 70.0})),
             patch("bot.structural_direction_gate", return_value=(True, [], {"swing_sequence_aligned": 1.0, "support_resistance_aligned": 1.0})),
@@ -85,11 +96,17 @@ class ScanIntegrationTests(unittest.TestCase):
         self.assertEqual(sent_count, len(sent))
         self.assertTrue(all(isinstance(message, str) for message in sent))
         self.assertTrue(all(len(message) <= 4096 for message in sent))
-        self.assertIn("آماده‌باش", sent[0])
+        self.assertTrue(sent, "a signal must be sent")
+        self.assertIn("سیگنال زودهنگام", sent[0])
+        self.assertNotIn("آماده‌باش", sent[0])
+        self.assertNotIn("پولبک", sent[0])
+        self.assertLessEqual(len(sent), 4)
+        self.assertEqual(len(state["tracked_signals"]), len(sent))
+        self.assertTrue(all(r["status"] == "open" for r in state["tracked_signals"].values()))
         self.assertIn("رأی نهایی وزنی", sent[0])
         self.assertNotIn("امتیاز فنی ترکیبی", sent[0])
         self.assertNotIn("پوشش موتور حرفه‌ای", sent[0])
-        self.assertFalse(any(key in state for key in ("tracked_signals", "radar_watchlist", "discovery_signals")))
+        self.assertFalse(any(key in state for key in ("radar_watchlist", "discovery_signals", "pending_setups")))
 
 
 if __name__ == "__main__":

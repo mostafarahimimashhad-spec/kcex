@@ -89,9 +89,10 @@ class EntryQualityFilterTests(unittest.TestCase):
 
     def test_default_profile_is_balanced_not_overly_strict(self):
         import config
-        self.assertEqual(config.MIN_CONSENSUS_PCT, 70.0)
-        self.assertEqual(config.MIN_VOTE_COVERAGE_PCT, 70.0)
-        self.assertEqual(config.MIN_BASE_COVERAGE_FOR_SIGNAL, 65.0)
+        self.assertEqual(config.MIN_CONSENSUS_PCT, 50.0)
+        self.assertEqual(config.MIN_VOTE_COVERAGE_PCT, 55.0)
+        self.assertEqual(config.MIN_BASE_COVERAGE_FOR_SIGNAL, 55.0)
+        self.assertLessEqual(config.MAX_SIGNALS_PER_SCAN, 4)
         self.assertEqual(config.BASE_ENGINE_WEIGHT, 0.55)
         self.assertEqual(config.PROFESSIONAL_ENGINE_WEIGHT, 0.45)
         self.assertFalse(config.REQUIRE_1H_TREND)
@@ -99,8 +100,8 @@ class EntryQualityFilterTests(unittest.TestCase):
         self.assertFalse(config.REQUIRE_5M_CONFIRMATION)
         self.assertEqual(config.MAX_EMA20_EXTENSION_ATR, 3.8)
         self.assertEqual(config.MIN_STOP_ATR_MULT, 0.75)
-        self.assertEqual(config.MAX_STOP_ATR_MULT, 3.4)
-        self.assertEqual(config.MIN_TP1_ROOM_R, 1.40)
+        self.assertEqual(config.MAX_STOP_ATR_MULT, 2.2)
+        self.assertEqual(config.MIN_TP1_ROOM_R, 1.10)
 
 
 
@@ -229,11 +230,22 @@ class MasterWeightedVoteTests(unittest.TestCase):
         self.assertAlmostEqual(result["long_pct"], 75.0, places=6)
         self.assertAlmostEqual(result["neutral_pct"], 25.0, places=6)
 
-    def test_conflicting_weighted_votes_below_70_are_rejected(self):
-        votes = {name: SHORT for name in __import__("config").VOTE_WEIGHTS}
-        result = calculate_master_vote_consensus(votes, self.make_professional(0.5))
+    def test_conflicting_weighted_votes_below_threshold_are_rejected(self):
+        import config
+        from unittest.mock import patch
+        votes = {name: SHORT for name in config.VOTE_WEIGHTS}
+        with patch.object(config, "MIN_CONSENSUS_PCT", 70.0):
+            result = calculate_master_vote_consensus(votes, self.make_professional(0.5))
         self.assertFalse(result["passed"])
         self.assertEqual(result["direction"], "NEUTRAL")
+
+    def test_winning_side_must_lead_by_required_margin(self):
+        import config
+        from unittest.mock import patch
+        votes = {name: SHORT for name in config.VOTE_WEIGHTS}
+        with patch.object(config, "MIN_VOTE_MARGIN_PCT", 60.0):
+            result = calculate_master_vote_consensus(votes, self.make_professional(0.5))
+        self.assertFalse(result["passed"])
 
     def test_missing_feeds_reduce_coverage_without_fake_votes(self):
         professional = self.make_professional(1.0)
@@ -324,4 +336,13 @@ class StructuralDirectionGateTests(unittest.TestCase):
         )
         self.assertFalse(ok)
         self.assertIn("insufficient_confirmed_swing_pivots", reasons)
-        self.assertIn("support_resistance_not_aligned", reasons)
+        # Relaxed mode: a nearby opposing S/R level is judged by the TP1-room check instead.
+        self.assertNotIn("support_resistance_not_aligned", reasons)
+        import config
+        from unittest.mock import patch
+        with patch.object(config, "STRUCTURE_GATE_RELAXED", False):
+            _, strict_reasons, _ = structural_direction_gate(
+                LONG, professional, {"support_resistance": SHORT},
+                {"entry_reference": 100.0, "recent_support": 98.0, "recent_resistance": 105.0},
+            )
+        self.assertIn("support_resistance_not_aligned", strict_reasons)

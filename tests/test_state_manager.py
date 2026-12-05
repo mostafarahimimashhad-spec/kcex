@@ -23,13 +23,13 @@ class StateManagerTests(unittest.TestCase):
             path.write_text(json.dumps(legacy), encoding="utf-8")
             with patch.object(config, "STATE_FILE", str(path)):
                 loaded = load_state()
-                self.assertNotIn("tracked_signals", loaded)
+                self.assertEqual(loaded["tracked_signals"], {})  # legacy list is reset
                 self.assertNotIn("radar_watchlist", loaded)
                 self.assertNotIn("discovery_signals", loaded)
                 self.assertEqual(loaded["custom_legacy_field"], {"keep": True})
                 save_state(loaded)
                 persisted = json.loads(path.read_text(encoding="utf-8"))
-                self.assertNotIn("tracked_signals", persisted)
+                self.assertEqual(persisted["tracked_signals"], {})
                 self.assertNotIn("radar_watchlist", persisted)
                 self.assertNotIn("discovery_signals", persisted)
 
@@ -50,10 +50,12 @@ class StateManagerTests(unittest.TestCase):
             mark_signal_sent(state, "UNITREE_USDT", "SELL")
             self.assertTrue(signal_is_on_cooldown(state, "UNITREEUSDT", "SHORT"))
 
-    def test_legacy_cooldowns_are_reset_once_but_oi_is_preserved(self):
+    def test_old_schema_is_upgraded_and_pending_setups_dropped(self):
         legacy = {
+            "schema_version": 2,
             "open_interest": {"BTCUSDT": 123.0},
             "signals": {"BTCUSDT:LONG": time.time()},
+            "pending_setups": {"BTCUSDT": {"direction": "LONG"}},
         }
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "state.json"
@@ -61,30 +63,36 @@ class StateManagerTests(unittest.TestCase):
             with patch.object(config, "STATE_FILE", str(path)):
                 loaded = load_state()
                 self.assertEqual(loaded["open_interest"], {"BTCUSDT": 123.0})
-                self.assertEqual(loaded["signals"], {})
-                self.assertEqual(loaded["schema_version"], 2)
+                self.assertNotIn("pending_setups", loaded)
+                self.assertEqual(loaded["schema_version"], 3)
                 save_state(loaded)
                 persisted = json.loads(path.read_text(encoding="utf-8"))
-                self.assertEqual(persisted["signals"], {})
-                self.assertEqual(persisted["open_interest"], {"BTCUSDT": 123.0})
+                self.assertNotIn("pending_setups", persisted)
 
-    def test_pending_entry_setups_are_persisted_and_can_be_cleared(self):
+    def test_closed_tracked_signal_is_never_resurrected_by_stale_remote(self):
+        remote = {"tracked_signals": {"A": {"status": "open", "rev": 100.0, "tp_hit": 0}}}
+        scanned = {"tracked_signals": {"A": {"status": "closed", "rev": 90.0, "result": "SL"},
+                                       "B": {"status": "open", "rev": 5.0}}}
+        merged = _merge_state(remote, scanned)
+        self.assertEqual(merged["tracked_signals"]["A"]["status"], "closed")
+        self.assertIn("B", merged["tracked_signals"])
+
+    def test_newer_open_progress_wins_and_stats_take_max(self):
         merged = _merge_state(
-            {"schema_version": 2, "pending_setups": {"BTCUSDT": {"direction": "LONG"}}},
-            {"schema_version": 2, "pending_setups": {"ETHUSDT": {"direction": "SHORT"}}},
+            {"tracked_signals": {"A": {"status": "open", "rev": 1.0, "tp_hit": 0}}, "stats": {"tp1": 2}},
+            {"tracked_signals": {"A": {"status": "open", "rev": 2.0, "tp_hit": 1}}, "stats": {"tp1": 3, "sl": 1}},
         )
-        self.assertEqual(set(merged["pending_setups"]), {"ETHUSDT"})
-        cleared = _merge_state(merged, {"schema_version": 2, "pending_setups": {}})
-        self.assertEqual(cleared["pending_setups"], {})
+        self.assertEqual(merged["tracked_signals"]["A"]["tp_hit"], 1)
+        self.assertEqual(merged["stats"], {"tp1": 3, "sl": 1})
 
     def test_merge_preserves_oi_and_latest_signal_timestamp_only(self):
         merged = _merge_state(
-            {"schema_version": 2, "open_interest": {"BTC": 100}, "signals": {"BTC:LONG": 10}, "tracked_signals": [1]},
+            {"schema_version": 3, "open_interest": {"BTC": 100}, "signals": {"BTC:LONG": 10}, "tracked_signals": [1]},
             {"schema_version": 2, "open_interest": {"ETH": 200}, "signals": {"BTC:LONG": 20}, "radar_watchlist": {"x": 1}},
         )
         self.assertEqual(merged["open_interest"], {"BTC": 100, "ETH": 200})
         self.assertEqual(merged["signals"]["BTC:LONG"], 20)
-        self.assertNotIn("tracked_signals", merged)
+        self.assertEqual(merged["tracked_signals"], {})
         self.assertNotIn("radar_watchlist", merged)
 
 if __name__ == "__main__":
