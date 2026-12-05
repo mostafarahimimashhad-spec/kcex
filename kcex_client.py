@@ -203,6 +203,58 @@ class KcexClient:
             )
         return rows[-limit:]
 
+    def get_klines_range(self, symbol: str, interval: str, start: int, end: int,
+                         chunk: int = 900) -> list[dict[str, float]]:
+        """Historical candles in [start, end] (unix seconds), fetched in chunks. Used by backtest.py."""
+        step = {"Min1": 60, "Min5": 300, "Min15": 900, "Min60": 3600}[interval]
+        path = f"/contract/kline/{urllib.parse.quote(symbol, safe='_')}"
+        collected: dict[float, dict[str, float]] = {}
+        cursor = int(start)
+        while cursor < end:
+            chunk_end = min(int(end), cursor + step * chunk)
+            payload = self._unwrap(self._get(path, {"interval": interval, "start": cursor, "end": chunk_end}))
+            rows = self._parse_kline_payload(payload, symbol)
+            for row in rows:
+                collected[row["time"]] = row
+            cursor = chunk_end + step
+        return sorted(collected.values(), key=lambda r: r["time"])
+
+    @staticmethod
+    def _parse_kline_payload(payload: Any, symbol: str) -> list[dict[str, float]]:
+        rows: list[dict[str, float]] = []
+        if isinstance(payload, dict) and all(k in payload for k in ("time", "open", "high", "low", "close")):
+            arrays = [payload.get(k, []) for k in ("time", "open", "high", "low", "close")]
+            volume = payload.get("vol", payload.get("volume", []))
+            for i in range(min(len(v) for v in arrays)):
+                try:
+                    rows.append({"time": float(arrays[0][i]), "open": float(arrays[1][i]),
+                                 "high": float(arrays[2][i]), "low": float(arrays[3][i]),
+                                 "close": float(arrays[4][i]),
+                                 "volume": float(volume[i]) if i < len(volume) else 0.0})
+                except (TypeError, ValueError):
+                    continue
+        elif isinstance(payload, list):
+            for item in payload:
+                try:
+                    if isinstance(item, dict):
+                        rows.append({"time": float(item.get("time", item.get("t"))),
+                                     "open": float(item.get("open", item.get("o"))),
+                                     "high": float(item.get("high", item.get("h"))),
+                                     "low": float(item.get("low", item.get("l"))),
+                                     "close": float(item.get("close", item.get("c"))),
+                                     "volume": float(item.get("vol", item.get("volume", item.get("v", 0))))})
+                    elif isinstance(item, list) and len(item) >= 6:
+                        rows.append({"time": float(item[0]), "open": float(item[1]), "high": float(item[2]),
+                                     "low": float(item[3]), "close": float(item[4]), "volume": float(item[5])})
+                except (TypeError, ValueError):
+                    continue
+        else:
+            raise KcexAPIError(f"Unexpected kline response for {symbol}: {str(payload)[:300]}")
+        for row in rows:
+            if row["time"] > 10_000_000_000:
+                row["time"] /= 1000.0
+        return rows
+
 
 def number(row: dict[str, Any], *keys: str, default: float | None = None) -> float | None:
     for key in keys:

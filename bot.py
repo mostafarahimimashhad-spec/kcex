@@ -24,7 +24,7 @@ from state_manager import (
 )
 from professional_engine import analyze_professional, blend_decision
 from external_flow import BinanceFuturesMarketData, build_kcex_flow_snapshot
-from entry_planner import make_early_entry, trade_cost_ratio
+from pipeline import NON_CRYPTO_NO_BTC_FILTER, evaluate_symbol
 from telegram_sender import TelegramRateLimitError, send_message
 from tracker import add_tracked, check_tracked, finalize_close, open_signals, reversal_message
 import signal_log
@@ -270,7 +270,6 @@ def test_api(client: KcexClient) -> None:
     print("Public market-data test passed. No order endpoint was called.")
 
 
-NON_CRYPTO_NO_BTC_FILTER = {"BTCUSDT", "XAUUSDT", "XAUTUSDT", "PAXGUSDT", "XAGUSDT", "COPPERUSDT", "NATGASUSDT"}
 
 
 def send_with_retry(text: str) -> None:
@@ -495,136 +494,34 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             if (bundle["external"] or {}).get("available"):
                 stats["external_flow_symbols"] += 1
 
-            votes, metrics = build_votes(candles_5m, candles_15m, candles_1h, ticker, oi_change)
-            base_consensus = calculate_consensus(votes)
-            if config.PRO_ANALYSIS_ENABLED:
-                professional = analyze_professional(
-                    candles_5m, candles_15m, candles_1h, ticker,
-                    flow_data=flow_data, oi_change_pct=oi_change,
+            def precheck(direction: str) -> str | None:
+                # No duplicates: SL lock, cooldown, or an identical trade still open.
+                open_same = any(
+                    s.get("symbol") == symbol and s.get("direction") == direction
+                    for s in open_signals(state).values()
                 )
-            else:
-                professional = {
-                    "direction": NEUTRAL, "bias": 0.0, "confidence": 50.0,
-                    "coverage_pct": 0.0, "groups": {}, "features": {}, "evidence": [],
-                }
-            decision = blend_decision(base_consensus, professional)
+                if symbol_sl_locked(state, symbol):
+                    return "sl_locked"
+                if open_same or signal_is_on_cooldown(state, symbol, direction):
+                    return "cooldown_suppressed"
+                return None
 
-            master_vote = calculate_master_vote_consensus(votes, professional)
-            direction = str(master_vote.get("direction", NEUTRAL))
-            if not master_vote.get("passed"):
-                stats["composite_rejected"] += 1
-                continue
-            if direction not in (LONG, SHORT):
-                stats["consensus_rejected"] += 1
-                continue
-
-            if symbol not in NON_CRYPTO_NO_BTC_FILTER and (
-                (direction == LONG and block_long) or (direction == SHORT and block_short)
-            ):
-                stats["btc_rejected"] += 1
-                continue
-
-            structure_ok, structure_reasons, structure_details = structural_direction_gate(
-                direction, professional, votes, metrics
+            candidate, reject, detail = evaluate_symbol(
+                symbol, ticker, candles_5m, candles_15m, candles_1h, flow_data, oi_change,
+                block_long=block_long, block_short=block_short, precheck=precheck,
             )
-            if not structure_ok:
-                stats["structure_rejected"] += 1
-                print(f"STRUCTURE REJECTED | {symbol} {direction} reasons={','.join(structure_reasons)}")
+            if candidate is None:
+                stats[reject] += 1
+                if reject in ("structure_rejected", "quality_rejected", "cost_rejected") and detail:
+                    print(f"{reject.upper()} | {symbol} {detail}")
                 continue
-            metrics.update(structure_details)
-
-            decision = dict(decision)
-            blended_direction = str(decision.get("direction", NEUTRAL))
-            decision["direction"] = direction
-            decision["master_consensus_pct"] = float(master_vote.get("consensus_pct", 0.0))
-            decision["master_coverage_pct"] = float(master_vote.get("coverage_pct", 0.0))
-            decision["disagreement"] = bool(decision.get("disagreement")) or (
-                blended_direction in (LONG, SHORT) and blended_direction != direction
-            )
-
-            _, _, indicator_details = indicator_vote_gate(direction, votes)
-            _, _, professional_details = professional_confluence_gate(direction, professional)
-            metrics.update(indicator_details)
-            metrics.update(professional_details)
-            metrics["master_consensus_pct"] = float(master_vote.get("consensus_pct", 0.0))
-            metrics["master_coverage_pct"] = float(master_vote.get("coverage_pct", 0.0))
-
-            entry_reference = float(metrics.get("entry_reference", candles_15m[-1]["close"]))
-            features = professional.get("features", {})
-            pro_support = features.get("recent_support")
-            pro_resistance = features.get("recent_resistance")
-            support_options = [float(x) for x in (metrics.get("recent_support"), pro_support) if isinstance(x, (int, float)) and 0 < float(x) < entry_reference]
-            resistance_options = [float(x) for x in (metrics.get("recent_resistance"), pro_resistance) if isinstance(x, (int, float)) and float(x) > entry_reference]
-            support = max(support_options) if support_options else 0.0
-            resistance = min(resistance_options) if resistance_options else float("inf")
-            metrics["recent_support"] = support
-            metrics["recent_resistance"] = resistance
-
-            # No duplicates: cooldown, or an identical trade that is still open.
-            open_same = any(
-                s.get("symbol") == symbol and s.get("direction") == direction
-                for s in open_signals(state).values()
-            )
-            if symbol_sl_locked(state, symbol):
-                stats["sl_locked"] += 1
-                continue
-            if open_same or signal_is_on_cooldown(state, symbol, direction):
-                stats["cooldown_suppressed"] += 1
-                continue
-
-            atr_for_quality = metrics.get("atr", float("nan"))
-            quality_ok, quality_reasons, quality_details = entry_quality_filters(
-                direction, candles_5m, candles_15m, candles_1h,
-                atr_for_quality if math.isfinite(atr_for_quality) else 0.0,
-                support, resistance,
-            )
-            if not quality_ok:
-                stats["quality_rejected"] += 1
-                print(f"QUALITY REJECTED | {symbol} {direction} reasons={','.join(quality_reasons)}")
-                continue
-            metrics.update(quality_details)
-
-            atr_pct = metrics.get("atr_pct", float("nan"))
-            if not math.isfinite(atr_pct) or atr_pct <= 0 or atr_pct > config.MAX_ATR_PCT:
-                stats["volatility_rejected"] += 1
-                continue
-
-            plan = make_early_entry(
-                direction, candles_5m, candles_15m, metrics["atr"], support, resistance,
-                live_price=ticker.get("last_price"),
-            )
-            if not plan:
-                stats["early_rejected"] += 1
-                continue
-            risk = dict(plan["risk"])
-            spread_pct, cost_ratio = trade_cost_ratio(ticker, risk)
-            if cost_ratio > config.MAX_COST_RISK_RATIO:
-                stats["cost_rejected"] += 1
-                print(f"COST REJECTED | {symbol} {direction} spread={spread_pct:.3f}% cost/risk={cost_ratio:.2f}")
-                continue
-            metrics["spread_pct"] = spread_pct
-            metrics["cost_ratio"] = cost_ratio
-
-            quality_score, quality_components = score_signal_quality(
-                direction, base_consensus, professional, decision, metrics, risk
-            )
-            metrics.update(quality_components)
-
-            change = ticker.get("change_pct")
-            extreme = change is not None and (change >= config.LONG_EXTREME_CHANGE_PCT or change <= config.SHORT_EXTREME_CHANGE_PCT)
-            priority_text = "🔥 حرکت ۲۴ساعته بسیار شدید" if extreme else "💧 بازار نقدشونده · تحلیل چندعاملی"
-            signal_candidates.append({
-                "symbol": symbol, "direction": direction, "ticker": ticker,
-                "consensus": base_consensus, "votes": votes, "metrics": metrics,
-                "risk": risk, "oi_change": oi_change, "priority": priority_text,
-                "professional": professional, "decision": decision,
-                "quality_score": quality_score, "api_symbol": api_symbol,
-                "master_vote": master_vote, "triggers": plan["triggers"],
-            })
+            candidate["api_symbol"] = api_symbol
+            signal_candidates.append(candidate)
             stats["signals_found"] += 1
             print(
-                f"SIGNAL CANDIDATE | {symbol} {direction} votes={master_vote.get('consensus_pct', 0.0):.1f}% "
-                f"triggers={plan['triggers']} quality={quality_score:.1f}/100"
+                f"SIGNAL CANDIDATE | {symbol} {candidate['direction']} "
+                f"votes={candidate['master_vote'].get('consensus_pct', 0.0):.1f}% "
+                f"triggers={candidate['triggers']} quality={candidate['quality_score']:.1f}/100"
             )
         except Exception as exc:
             stats["errors"] += 1
