@@ -1,1 +1,2 @@
 id,time_utc,hour_utc,symbol,group,direction,entry,sl,tp1,tp2,tp3,risk_pct,votes_pct,quality,triggers,atr_pct,btc_1h_pct,turnover_usdt,change_24h_pct,spread_pct,cost_ratio,result,r_multiple,tp_hit,closed_utc
+MUBARAKUSDT:LONG:1796465945,2026-12-05 10:19,10,MUBARAKUSDT,crypto,LONG,0.02146,0.021162142857142855,0.021757857142857145,0.02199614285714286,0.022234428571428575,1.388,61.5,81.3,ema9_cross_5m,1.262,,7340535,-6.36,0.0466,0.070,,,,
