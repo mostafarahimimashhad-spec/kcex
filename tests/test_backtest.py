@@ -71,6 +71,17 @@ class BacktestTests(unittest.TestCase):
         self.assertEqual(report["rejects"].get("errors", 0), 0)
         self.assertIn("بک‌تست", format_report(report))
 
+    def test_backtest_only_quality_floor_rejects_weak_candidates(self):
+        with tempfile.TemporaryDirectory() as out, patch.object(config, "FETCH_WORKERS", 2), \
+             patch("backtest.evaluate_symbol", side_effect=stub_evaluate):
+            report = run_backtest(
+                FakeHistoryClient(n=6), days=6, n_symbols=6, step_min=30,
+                out_dir=out, min_quality_score=60.0,
+            )
+        self.assertEqual(report["signals"], 0)
+        self.assertGreater(report["rejects"].get("quality_floor_rejected", 0), 0)
+        self.assertEqual(report["min_quality_score"], 60.0)
+
     def test_trade_accounting_is_consistent(self):
         import csv
         with tempfile.TemporaryDirectory() as out, patch.object(config, "FETCH_WORKERS", 2), \
