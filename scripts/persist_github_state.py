@@ -42,6 +42,16 @@ def merge_state_documents(remote: dict[str, Any], scanned: dict[str, Any]) -> di
     return _merge_state(remote, scanned)
 
 
+def _merge_signal_log(latest: Path, scanned: Path) -> None:
+    """Union the remote and scanned signal journals (rows with results win)."""
+    if not scanned.is_file():
+        return
+    import signal_log
+    remote_rows = signal_log.read_rows(str(latest)) if latest.is_file() else []
+    scanned_rows = signal_log.read_rows(str(scanned))
+    signal_log.write_rows(signal_log.merge_rows(remote_rows, scanned_rows), str(latest))
+
+
 def persist_state(remote: str = "origin", branch: str = "main", attempts: int = 5) -> bool:
     state_path = ROOT / "state.json"
     if not state_path.is_file():
@@ -53,6 +63,10 @@ def persist_state(remote: str = "origin", branch: str = "main", attempts: int = 
         snapshot = Path(temp_dir) / "scanned-state.json"
         shutil.copy2(state_path, snapshot)
         scanned_state = _read_json(snapshot)
+        log_snapshot = Path(temp_dir) / "scanned-signals-log.csv"
+        log_path_name = "signals_log.csv"
+        if (ROOT / log_path_name).is_file():
+            shutil.copy2(ROOT / log_path_name, log_snapshot)
 
         _run(["git", "config", "user.name", "github-actions[bot]"])
         _run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"])
@@ -82,8 +96,10 @@ def persist_state(remote: str = "origin", branch: str = "main", attempts: int = 
                     os.fsync(handle.fileno())
                 os.replace(temp_state, latest_path)
 
-                _run(["git", "add", "--", "state.json"])
-                diff = _run(["git", "diff", "--cached", "--quiet", "--", "state.json"], check=False)
+                _merge_signal_log(ROOT / log_path_name, log_snapshot)
+                to_add = ["state.json"] + ([log_path_name] if (ROOT / log_path_name).is_file() else [])
+                _run(["git", "add", "--", *to_add])
+                diff = _run(["git", "diff", "--cached", "--quiet", "--", *to_add], check=False)
                 if diff.returncode == 0:
                     print("STATE SAVE | merged state is already current; no commit needed")
                     return True
