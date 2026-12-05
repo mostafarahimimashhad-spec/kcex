@@ -118,6 +118,19 @@ def _merge_state(current: dict[str, Any], incoming: dict[str, Any]) -> dict[str,
     merged["open_interest"] = oi
     merged["tracked_signals"] = _merge_tracked(current.get("tracked_signals"), incoming.get("tracked_signals"))
     merged["stats"] = _merge_stats(current.get("stats"), incoming.get("stats"))
+    locks: dict[str, float] = {}
+    for source in (current.get("sl_lock"), incoming.get("sl_lock")):
+        if isinstance(source, dict):
+            for key, value in source.items():
+                try:
+                    locks[key] = max(locks.get(key, 0.0), float(value))
+                except (TypeError, ValueError):
+                    continue
+    merged["sl_lock"] = locks
+    try:
+        merged["pause_until"] = max(float(current.get("pause_until") or 0), float(incoming.get("pause_until") or 0))
+    except (TypeError, ValueError):
+        merged["pause_until"] = 0.0
     merged["schema_version"] = STATE_SCHEMA_VERSION
     merged.pop("pending_setups", None)
     merged.pop("radar_watchlist", None)
@@ -220,3 +233,25 @@ def mark_signal_sent(state: dict[str, Any], symbol: str, direction: str) -> None
     state.setdefault("signals", {})[f"{_canonical_symbol(symbol)}:{_canonical_direction(direction)}"] = time.time()
 
 
+
+
+def symbol_sl_locked(state: dict[str, Any], symbol: str) -> bool:
+    locks = state.get("sl_lock", {})
+    if not isinstance(locks, dict):
+        return False
+    try:
+        until = float(locks.get(_canonical_symbol(symbol), 0.0))
+    except (TypeError, ValueError):
+        return False
+    return time.time() < until
+
+
+def lock_symbol_after_sl(state: dict[str, Any], symbol: str) -> None:
+    state.setdefault("sl_lock", {})[_canonical_symbol(symbol)] = time.time() + config.SYMBOL_SL_LOCK_HOURS * 3600
+
+
+def trading_paused(state: dict[str, Any]) -> bool:
+    try:
+        return time.time() < float(state.get("pause_until") or 0)
+    except (TypeError, ValueError):
+        return False

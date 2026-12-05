@@ -235,3 +235,18 @@ def make_early_entry(
         "triggers": triggers, "extension_atr": float(extension),
         "volume_ratio": float(volume_ratio), "created_at": now,
     }
+
+
+def trade_cost_ratio(ticker: dict[str, Any], risk: dict[str, float]) -> tuple[float, float]:
+    """Return (round_trip_cost_pct, cost_as_share_of_risk) using spread, fee and slippage."""
+    bid, ask = ticker.get("bid"), ticker.get("ask")
+    spread_pct = 0.0
+    try:
+        if bid and ask and float(bid) > 0 and float(ask) >= float(bid):
+            spread_pct = (float(ask) - float(bid)) / ((float(ask) + float(bid)) / 2.0) * 100.0
+    except (TypeError, ValueError):
+        spread_pct = 0.0
+    cost_pct = spread_pct + 2.0 * config.TAKER_FEE_PCT + config.ASSUMED_SLIPPAGE_PCT
+    risk_pct = float(risk.get("risk_pct", 0.0) or 0.0)
+    ratio = cost_pct / risk_pct if risk_pct > 0 else float("inf")
+    return spread_pct, ratio

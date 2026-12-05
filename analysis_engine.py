@@ -951,7 +951,7 @@ def make_risk_levels(direction: str, entry: float, atr_value: float,
         return None
 
     buffer = max(atr_value * config.STOP_STRUCTURE_BUFFER_ATR, entry * 0.0008)
-    min_distance = max(atr_value * config.MIN_STOP_ATR_MULT, entry * 0.0025)
+    min_distance = max(atr_value * config.MIN_STOP_ATR_MULT, entry * 0.0025, entry * config.MIN_STOP_PCT / 100.0)
     max_distance = atr_value * config.MAX_STOP_ATR_MULT
 
     if direction == LONG:

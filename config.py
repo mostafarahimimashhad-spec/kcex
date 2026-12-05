@@ -164,6 +164,25 @@ MAX_CANDIDATES_PER_SCAN = env_int("MAX_CANDIDATES_PER_SCAN", 160)
 BTC_FILTER_ENABLED = env_bool("BTC_FILTER_ENABLED", True)
 BTC_FILTER_MOVE_PCT = env_float("BTC_FILTER_MOVE_PCT", 1.2)
 
+# ---- Profitability controls (v4) ----
+SIGNAL_LOG_FILE = os.getenv("SIGNAL_LOG_FILE", "signals_log.csv")
+# Telegram follow-up messages: by default ONLY take-profit / stop-loss events are sent.
+NOTIFY_REVERSAL = env_bool("NOTIFY_REVERSAL", False)
+NOTIFY_EXPIRY = env_bool("NOTIFY_EXPIRY", False)
+NOTIFY_PAUSE = env_bool("NOTIFY_PAUSE", False)
+# Minimum stop distance (percent of price): micro-stops are eaten by spread/slippage.
+MIN_STOP_PCT = env_float("MIN_STOP_PCT", 0.5)
+# Reject when estimated round-trip cost is above this share of the risk (1R).
+TAKER_FEE_PCT = env_float("TAKER_FEE_PCT", 0.01)
+ASSUMED_SLIPPAGE_PCT = env_float("ASSUMED_SLIPPAGE_PCT", 0.03)
+MAX_COST_RISK_RATIO = env_float("MAX_COST_RISK_RATIO", 0.15)
+# Correlation cap: open trades in one direction behave like one big BTC bet.
+MAX_OPEN_SAME_DIRECTION = env_int("MAX_OPEN_SAME_DIRECTION", 2)
+# Loss protection.
+SYMBOL_SL_LOCK_HOURS = env_float("SYMBOL_SL_LOCK_HOURS", 4.0)
+LOSS_STREAK_PAUSE_COUNT = env_int("LOSS_STREAK_PAUSE_COUNT", 4)
+LOSS_STREAK_PAUSE_MINUTES = env_int("LOSS_STREAK_PAUSE_MINUTES", 60)
+
 STATE_FILE = os.getenv("STATE_FILE", "state.json")
 
 VOTE_WEIGHTS = {

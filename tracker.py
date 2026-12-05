@@ -5,7 +5,9 @@ import time
 from typing import Any
 
 import config
+import signal_log
 from analysis_engine import LONG, SHORT
+from state_manager import lock_symbol_after_sl
 
 OPEN = "open"
 CLOSED = "closed"
@@ -179,6 +181,43 @@ def expiry_message(sig: dict[str, Any], price: float) -> str:
     ])
 
 
+def r_multiple(sig: dict[str, Any], result: str, price: float) -> float:
+    """Outcome in R (1R = initial stop distance); full position held to the final result."""
+    entry = float(sig["entry"])
+    risk = abs(entry - float(sig.get("sl_initial", sig["sl"])))
+    if risk <= 0:
+        return 0.0
+    if result == "SL":
+        return -1.0
+    if result == "BE":
+        return 0.0
+    move = (price - entry) if sig["direction"] == LONG else (entry - price)
+    return move / risk
+
+
+def finalize_close(key: str, sig: dict[str, Any], price: float) -> None:
+    """Write the final result of a closed signal to the CSV journal (once)."""
+    if sig.get("logged"):
+        return
+    sig["logged"] = True
+    result = str(sig.get("result") or "")
+    price = float(sig["tp3"]) if result == "TP3" else float(price)
+    try:
+        signal_log.set_result(key, result, r_multiple(sig, result, price), int(sig.get("tp_hit", 0)))
+    except Exception as exc:
+        print(f"SIGNAL LOG ERROR | {sig.get('symbol')}: {type(exc).__name__}: {exc}")
+
+
+def pause_message(streak: int, minutes: int) -> str:
+    return "\n".join([
+        "━━━━━━━━━━━━━━━━━━━━━━",
+        f"⏸ <b>توقف موقت سیگنال‌دهی</b>",
+        f"{streak} حد ضرر پشت‌سرهم خورد؛ برای {minutes} دقیقه سیگنال جدید ارسال نمی‌شود.",
+        "پیگیری معاملات باز ادامه دارد.",
+        "━━━━━━━━━━━━━━━━━━━━━━",
+    ])
+
+
 def check_tracked(state: dict[str, Any], client: Any, tickers: dict[str, dict[str, Any]],
                   send: Any) -> int:
     """Check every open signal; send one Telegram message per event. Returns messages sent."""
@@ -215,6 +254,11 @@ def check_tracked(state: dict[str, Any], client: Any, tickers: dict[str, dict[st
                 _bump_stat(state, "sl")
             elif name == "BE":
                 _bump_stat(state, "be")
+            if name == "SL":
+                state["loss_streak"] = int(state.get("loss_streak", 0)) + 1
+                lock_symbol_after_sl(state, sig["symbol"])
+            elif name in ("TP1", "TP2", "TP3"):
+                state["loss_streak"] = 0
             try:
                 send(build_event_message(sig, name, price, state))
                 sent += 1
@@ -226,13 +270,28 @@ def check_tracked(state: dict[str, Any], client: Any, tickers: dict[str, dict[st
             sig["result"] = "EXPIRED"
             sig["closed_at"] = now
             price = float(live) if live else float(sig["entry"])
-            try:
-                send(expiry_message(sig, price))
-                sent += 1
-            except Exception as exc:
-                print(f"TRACK TELEGRAM ERROR | {sig['symbol']}: {type(exc).__name__}: {exc}")
+            if config.NOTIFY_EXPIRY:
+                try:
+                    send(expiry_message(sig, price))
+                    sent += 1
+                except Exception as exc:
+                    print(f"TRACK TELEGRAM ERROR | {sig['symbol']}: {type(exc).__name__}: {exc}")
+        if sig["status"] == CLOSED:
+            last_price = events[-1][1] if events else (float(live) if live else float(sig["entry"]))
+            finalize_close(key, sig, last_price)
         if events or sig["status"] == CLOSED:
             print(f"TRACK UPDATE | {sig['symbol']} {sig['direction']} events={[e[0] for e in events]} status={sig['status']}")
+    if int(state.get("loss_streak", 0)) >= config.LOSS_STREAK_PAUSE_COUNT:
+        streak = int(state["loss_streak"])
+        state["pause_until"] = now + config.LOSS_STREAK_PAUSE_MINUTES * 60
+        state["loss_streak"] = 0
+        print(f"LOSS STREAK PAUSE | {streak} stops in a row; new signals paused")
+        if config.NOTIFY_PAUSE:
+            try:
+                send(pause_message(streak, config.LOSS_STREAK_PAUSE_MINUTES))
+                sent += 1
+            except Exception as exc:
+                print(f"TRACK TELEGRAM ERROR | pause: {type(exc).__name__}: {exc}")
     prune_closed(state)
     return sent
 

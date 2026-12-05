@@ -20,13 +20,14 @@ from kcex_client import (
 )
 from state_manager import (
     get_oi_change, load_state, mark_signal_sent, save_state,
-    signal_is_on_cooldown,
+    signal_is_on_cooldown, symbol_sl_locked, trading_paused,
 )
 from professional_engine import analyze_professional, blend_decision
 from external_flow import BinanceFuturesMarketData, build_kcex_flow_snapshot
-from entry_planner import make_early_entry
+from entry_planner import make_early_entry, trade_cost_ratio
 from telegram_sender import TelegramRateLimitError, send_message
-from tracker import add_tracked, check_tracked, open_signals, reversal_message
+from tracker import add_tracked, check_tracked, finalize_close, open_signals, reversal_message
+import signal_log
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 
 
@@ -406,6 +407,11 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         except Exception as exc:
             print(f"TRACKING ERROR | {type(exc).__name__}: {exc}")
 
+    if trading_paused(state):
+        print("SIGNALS PAUSED | loss-streak circuit breaker active; tracking only")
+        save_state(state)
+        return 0, 0, 0
+
     stats = {
         "contracts_active_usdt": len(contracts), "ticker_matched": 0,
         "ticker_missing": 0, "turnover_missing": 0, "below_turnover": 0,
@@ -413,6 +419,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         "consensus_rejected": 0, "coverage_rejected": 0,
         "volatility_rejected": 0, "risk_rejected": 0, "early_rejected": 0,
         "quality_rejected": 0, "indicator_rejected": 0, "btc_rejected": 0,
+        "cost_rejected": 0, "corr_capped": 0, "sl_locked": 0,
         "professional_rejected": 0, "composite_rejected": 0, "structure_rejected": 0,
         "cooldown_suppressed": 0, "signals_found": 0, "errors": 0,
         "native_flow_symbols": 0, "external_flow_symbols": 0, "time_budget_cut": 0,
@@ -558,6 +565,9 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 s.get("symbol") == symbol and s.get("direction") == direction
                 for s in open_signals(state).values()
             )
+            if symbol_sl_locked(state, symbol):
+                stats["sl_locked"] += 1
+                continue
             if open_same or signal_is_on_cooldown(state, symbol, direction):
                 stats["cooldown_suppressed"] += 1
                 continue
@@ -587,6 +597,13 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 stats["early_rejected"] += 1
                 continue
             risk = dict(plan["risk"])
+            spread_pct, cost_ratio = trade_cost_ratio(ticker, risk)
+            if cost_ratio > config.MAX_COST_RISK_RATIO:
+                stats["cost_rejected"] += 1
+                print(f"COST REJECTED | {symbol} {direction} spread={spread_pct:.3f}% cost/risk={cost_ratio:.2f}")
+                continue
+            metrics["spread_pct"] = spread_pct
+            metrics["cost_ratio"] = cost_ratio
 
             quality_score, quality_components = score_signal_quality(
                 direction, base_consensus, professional, decision, metrics, risk
@@ -624,9 +641,22 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         reverse=True,
     )
     # Hard cap: never more than four market signals per scan.
-    signals_to_send = signal_candidates[:min(4, config.MAX_SIGNALS_PER_SCAN)]
+    max_send = min(4, config.MAX_SIGNALS_PER_SCAN)
+    open_by_direction = {LONG: 0, SHORT: 0}
+    for open_sig in open_signals(state).values():
+        if open_sig.get("direction") in open_by_direction:
+            open_by_direction[open_sig["direction"]] += 1
+    signals_to_send = []
+    for item in signal_candidates:
+        if len(signals_to_send) >= max_send:
+            break
+        if open_by_direction.get(item["direction"], 0) >= config.MAX_OPEN_SAME_DIRECTION:
+            stats["corr_capped"] += 1
+            continue
+        open_by_direction[item["direction"]] = open_by_direction.get(item["direction"], 0) + 1
+        signals_to_send.append(item)
     if len(signal_candidates) > len(signals_to_send):
-        print(f"TOP-4 | sent_limit={len(signals_to_send)} held_back={len(signal_candidates) - len(signals_to_send)}")
+        print(f"TOP-4 | sent_limit={len(signals_to_send)} held_back={len(signal_candidates) - len(signals_to_send)} corr_capped={stats['corr_capped']}")
 
     sent = 0
     for item in signals_to_send:
@@ -642,18 +672,41 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             for key, old in list(open_signals(state).items()):
                 if old.get("symbol") == symbol and old.get("direction") != direction:
                     live = float(item["ticker"].get("last_price") or item["risk"]["entry"])
-                    try:
-                        send_with_retry(reversal_message(old, direction, live))
-                    except Exception as rev_exc:
-                        print(f"REVERSAL TELEGRAM ERROR | {symbol}: {type(rev_exc).__name__}")
+                    if config.NOTIFY_REVERSAL:
+                        try:
+                            send_with_retry(reversal_message(old, direction, live))
+                        except Exception as rev_exc:
+                            print(f"REVERSAL TELEGRAM ERROR | {symbol}: {type(rev_exc).__name__}")
                     old["status"] = "closed"
                     old["result"] = "REVERSED"
                     old["closed_at"] = time.time()
                     old["rev"] = time.time()
+                    finalize_close(key, old, live)
             send_with_retry(message)
             mark_signal_sent(state, symbol, direction)
             if config.TRACKING_ENABLED:
-                add_tracked(state, symbol, item["api_symbol"], direction, item["risk"])
+                track_id = add_tracked(state, symbol, item["api_symbol"], direction, item["risk"])
+                try:
+                    m = item["metrics"]
+                    tk = item["ticker"]
+                    rk = item["risk"]
+                    signal_log.add_open({
+                        "id": track_id, "symbol": symbol, "group": signal_log.symbol_group(symbol),
+                        "direction": direction, "entry": rk["entry"], "sl": rk["sl"],
+                        "tp1": rk["tp1"], "tp2": rk["tp2"], "tp3": rk["tp3"],
+                        "risk_pct": f"{rk['risk_pct']:.3f}",
+                        "votes_pct": f"{float(item['master_vote'].get('consensus_pct', 0.0)):.1f}",
+                        "quality": f"{float(item.get('quality_score', 0.0)):.1f}",
+                        "triggers": "|".join(item.get("triggers") or []),
+                        "atr_pct": f"{float(m.get('atr_pct', 0.0) or 0.0):.3f}",
+                        "btc_1h_pct": "" if btc_change is None else f"{btc_change:.2f}",
+                        "turnover_usdt": int(tk.get("turnover_usdt") or 0),
+                        "change_24h_pct": "" if tk.get("change_pct") is None else f"{float(tk['change_pct']):.2f}",
+                        "spread_pct": f"{float(m.get('spread_pct', 0.0) or 0.0):.4f}",
+                        "cost_ratio": f"{float(m.get('cost_ratio', 0.0) or 0.0):.3f}",
+                    })
+                except Exception as log_exc:
+                    print(f"SIGNAL LOG ERROR | {symbol}: {type(log_exc).__name__}: {log_exc}")
             print(f"SIGNAL SENT | {symbol} {direction} entry={item['risk']['entry']:.8g}")
             save_state(state)
             sent += 1
@@ -671,7 +724,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         f"native_flow={stats['native_flow_symbols']} external_flow={stats['external_flow_symbols']} "
         f"structure_rejected={stats['structure_rejected']} composite_rejected={stats['composite_rejected']} "
         f"quality_rejected={stats['quality_rejected']} early_rejected={stats['early_rejected']} "
-        f"btc_rejected={stats['btc_rejected']} consensus_rejected={stats['consensus_rejected']} "
+        f"btc_rejected={stats['btc_rejected']} cost_rejected={stats['cost_rejected']} sl_locked={stats['sl_locked']} corr_capped={stats['corr_capped']} consensus_rejected={stats['consensus_rejected']} "
         f"volatility_rejected={stats['volatility_rejected']} cooldown={stats['cooldown_suppressed']} "
         f"time_cut={stats['time_budget_cut']} errors={stats['errors']} "
         f"elapsed={time.time() - started:.0f}s"
