@@ -136,8 +136,8 @@ class KcexClient:
             return None
 
     def get_klines(self, symbol: str, interval: str, limit: int) -> list[dict[str, float]]:
-        """Fetch and normalize completed candles (5m, 15m or 1h)."""
-        interval_seconds = {"Min5": 300, "Min15": 900, "Min60": 3600}[interval]
+        """Fetch and normalize completed candles (1m, 5m, 15m or 1h)."""
+        interval_seconds = {"Min1": 60, "Min5": 300, "Min15": 900, "Min60": 3600}[interval]
         now = int(time.time())
         start = now - interval_seconds * (limit + 3)
         path = f"/contract/kline/{urllib.parse.quote(symbol, safe='_')}"

@@ -37,7 +37,7 @@ TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
 # Universe and scheduling.
-MIN_24H_TURNOVER_USDT = env_float("MIN_24H_TURNOVER_USDT", 5_000_000.0)
+MIN_24H_TURNOVER_USDT = env_float("MIN_24H_TURNOVER_USDT", 2_000_000.0)
 LONG_EXTREME_CHANGE_PCT = env_float("LONG_EXTREME_CHANGE_PCT", 100.0)
 SHORT_EXTREME_CHANGE_PCT = env_float("SHORT_EXTREME_CHANGE_PCT", -50.0)
 KLINE_LIMIT = env_int("KLINE_LIMIT", 220)
@@ -48,8 +48,8 @@ TELEGRAM_SEND_DELAY_SECONDS = env_float("TELEGRAM_SEND_DELAY_SECONDS", 0.35)
 # A legacy value of 0 previously meant unlimited; it now maps to the safe cap of 4.
 _raw_max_signals = env_int("MAX_SIGNALS_PER_SCAN", 4)
 MAX_SIGNALS_PER_SCAN = min(4, max(1, _raw_max_signals if _raw_max_signals > 0 else 4))
-SIGNAL_COOLDOWN_MINUTES = env_int("SIGNAL_COOLDOWN_MINUTES", 180)
-# Two-stage pullback setup monitoring (not open-trade tracking).
+SIGNAL_COOLDOWN_MINUTES = env_int("SIGNAL_COOLDOWN_MINUTES", 90)
+# Legacy pullback settings (kept only for backwards-compatible imports/tests).
 PULLBACK_ZONE_HALF_WIDTH_ATR = env_float("PULLBACK_ZONE_HALF_WIDTH_ATR", 0.16)
 MAX_PULLBACK_DISTANCE_ATR = env_float("MAX_PULLBACK_DISTANCE_ATR", 2.50)
 PULLBACK_INVALIDATION_ATR = env_float("PULLBACK_INVALIDATION_ATR", 0.55)
@@ -58,10 +58,10 @@ SCAN_INTERVAL_SECONDS = max(300, env_int("SCAN_INTERVAL_SECONDS", 600))
 
 # Main engine: 15 legacy technical votes are retained as one input, not as the
 # sole gate. The composite engine dynamically renormalizes missing data.
-MIN_CONSENSUS_PCT = env_float("MIN_CONSENSUS_PCT", 70.0)
-MIN_VOTE_COVERAGE_PCT = env_float("MIN_VOTE_COVERAGE_PCT", 70.0)
-MIN_BASE_COVERAGE_FOR_SIGNAL = env_float("MIN_BASE_COVERAGE_FOR_SIGNAL", 65.0)
-MIN_COMPOSITE_COVERAGE_PCT = env_float("MIN_COMPOSITE_COVERAGE_PCT", 70.0)
+MIN_CONSENSUS_PCT = env_float("MIN_CONSENSUS_PCT", 50.0)
+MIN_VOTE_COVERAGE_PCT = env_float("MIN_VOTE_COVERAGE_PCT", 55.0)
+MIN_BASE_COVERAGE_FOR_SIGNAL = env_float("MIN_BASE_COVERAGE_FOR_SIGNAL", 55.0)
+MIN_COMPOSITE_COVERAGE_PCT = env_float("MIN_COMPOSITE_COVERAGE_PCT", 55.0)
 
 # One master ballot (weights sum to 100). The 15 legacy indicators share 30;
 # remaining vote weight is split across independent professional evidence families.
@@ -77,6 +77,8 @@ COMPOSITE_SECTION_WEIGHTS = {
 COMPOSITE_BIAS_THRESHOLD = env_float("COMPOSITE_BIAS_THRESHOLD", 0.20)
 # Explicit indicator-vote gate: directional support is measured against all valid
 # configured vote weight, while agreement excludes neutral votes.
+# Winning side must lead the opposite side by at least this many ballot points.
+MIN_VOTE_MARGIN_PCT = env_float("MIN_VOTE_MARGIN_PCT", 15.0)
 MIN_DIRECTIONAL_VOTE_WEIGHT_PCT = env_float("MIN_DIRECTIONAL_VOTE_WEIGHT_PCT", 50.0)
 MIN_INDICATOR_AGREEMENT_PCT = env_float("MIN_INDICATOR_AGREEMENT_PCT", 70.0)
 MIN_SUPPORTING_INDICATOR_VOTES = env_int("MIN_SUPPORTING_INDICATOR_VOTES", 6)
@@ -102,11 +104,11 @@ PRO_ANALYSIS_ENABLED = env_bool("PRO_ANALYSIS_ENABLED", True)
 # Entry timing filters are intentionally soft. The professional engine handles
 # confluence; only severe extension / invalid data are hard rejects.
 MAX_ATR_PCT = env_float("MAX_ATR_PCT", 14.0)
-MAX_STOP_RISK_PCT = env_float("MAX_STOP_RISK_PCT", 9.0)
+MAX_STOP_RISK_PCT = env_float("MAX_STOP_RISK_PCT", 6.0)
 MIN_STOP_ATR_MULT = env_float("MIN_STOP_ATR_MULT", 0.75)
-MAX_STOP_ATR_MULT = env_float("MAX_STOP_ATR_MULT", 3.40)
+MAX_STOP_ATR_MULT = env_float("MAX_STOP_ATR_MULT", 2.20)
 STOP_STRUCTURE_BUFFER_ATR = env_float("STOP_STRUCTURE_BUFFER_ATR", 0.25)
-MIN_TP1_ROOM_R = env_float("MIN_TP1_ROOM_R", 1.40)
+MIN_TP1_ROOM_R = env_float("MIN_TP1_ROOM_R", 1.10)
 MIN_5M_VOLUME_RATIO = env_float("MIN_5M_VOLUME_RATIO", 1.05)
 MAX_EMA20_EXTENSION_ATR = env_float("MAX_EMA20_EXTENSION_ATR", 3.80)
 REQUIRE_1H_TREND = env_bool("REQUIRE_1H_TREND", False)
@@ -116,9 +118,9 @@ REQUIRE_VOLUME_CONFIRMATION = env_bool("REQUIRE_VOLUME_CONFIRMATION", False)
 
 # Both data sources are used: KCEX-native public market data first, plus a
 # clearly labelled external Binance USD-M futures reference when available.
-NATIVE_FLOW_MAX_SYMBOLS_PER_SCAN = env_int("NATIVE_FLOW_MAX_SYMBOLS_PER_SCAN", 20)
+NATIVE_FLOW_MAX_SYMBOLS_PER_SCAN = env_int("NATIVE_FLOW_MAX_SYMBOLS_PER_SCAN", 40)
 EXTERNAL_FLOW_ENABLED = env_bool("EXTERNAL_FLOW_ENABLED", True)
-EXTERNAL_FLOW_MAX_SYMBOLS_PER_SCAN = env_int("EXTERNAL_FLOW_MAX_SYMBOLS_PER_SCAN", 12)
+EXTERNAL_FLOW_MAX_SYMBOLS_PER_SCAN = env_int("EXTERNAL_FLOW_MAX_SYMBOLS_PER_SCAN", 25)
 EXTERNAL_FLOW_BASE = os.getenv("EXTERNAL_FLOW_BASE", "https://fapi.binance.com").strip().rstrip("/")
 EXTERNAL_FLOW_TIMEOUT_SECONDS = env_int("EXTERNAL_FLOW_TIMEOUT_SECONDS", 7)
 EXTERNAL_FLOW_MAX_AGE_SECONDS = env_int("EXTERNAL_FLOW_MAX_AGE_SECONDS", 600)
@@ -132,6 +134,35 @@ LEVERAGE_MEDIUM_VOL = env_int("LEVERAGE_MEDIUM_VOL", 3)
 LEVERAGE_LOW_VOL = env_int("LEVERAGE_LOW_VOL", 5)
 ATR_HIGH_VOL_PCT = env_float("ATR_HIGH_VOL_PCT", 3.0)
 ATR_MEDIUM_VOL_PCT = env_float("ATR_MEDIUM_VOL_PCT", 1.5)
+
+# ---- Early entry (signal before the move, no pullback waiting stage) ----
+# Entry price is the current price. The move must still be young: price close
+# to EMA20 and at least one early trigger (5m break / squeeze release / 5m EMA9
+# cross with volume) must be present.
+EARLY_MAX_EXTENSION_ATR = env_float("EARLY_MAX_EXTENSION_ATR", 2.0)
+EARLY_MIN_TRIGGERS = env_int("EARLY_MIN_TRIGGERS", 1)
+EARLY_BREAK_LOOKBACK = env_int("EARLY_BREAK_LOOKBACK", 6)
+EARLY_MIN_VOLUME_RATIO = env_float("EARLY_MIN_VOLUME_RATIO", 0.9)
+# If the structural stop is too far, use an ATR stop instead of rejecting.
+ATR_STOP_MULT = env_float("ATR_STOP_MULT", 1.6)
+STRUCTURE_GATE_RELAXED = env_bool("STRUCTURE_GATE_RELAXED", True)
+
+# ---- Open-signal tracking (SL / TP notifications) ----
+TRACKING_ENABLED = env_bool("TRACKING_ENABLED", True)
+TRACK_MAX_HOURS = env_float("TRACK_MAX_HOURS", 24.0)
+TRACK_MOVE_SL_TO_BE_AFTER_TP1 = env_bool("TRACK_MOVE_SL_TO_BE_AFTER_TP1", True)
+TRACK_CLOSED_KEEP_HOURS = env_float("TRACK_CLOSED_KEEP_HOURS", 72.0)
+MAX_TRACKED_SIGNALS = env_int("MAX_TRACKED_SIGNALS", 60)
+
+# ---- Scan speed / reliability ----
+FETCH_WORKERS = max(1, env_int("FETCH_WORKERS", 6))
+SCAN_TIME_BUDGET_SECONDS = env_int("SCAN_TIME_BUDGET_SECONDS", 480)
+ALWAYS_SCAN_TOP_N = env_int("ALWAYS_SCAN_TOP_N", 60)
+MAX_CANDIDATES_PER_SCAN = env_int("MAX_CANDIDATES_PER_SCAN", 160)
+
+# ---- BTC market filter (do not fight a sharp BTC move on alts) ----
+BTC_FILTER_ENABLED = env_bool("BTC_FILTER_ENABLED", True)
+BTC_FILTER_MOVE_PCT = env_float("BTC_FILTER_MOVE_PCT", 1.2)
 
 STATE_FILE = os.getenv("STATE_FILE", "state.json")
 

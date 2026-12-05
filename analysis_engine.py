@@ -814,9 +814,10 @@ def calculate_master_vote_consensus(
 
     threshold = float(config.MIN_CONSENSUS_PCT)
     direction = NEUTRAL
-    if long_pct >= threshold:
+    margin = float(getattr(config, "MIN_VOTE_MARGIN_PCT", 0.0))
+    if long_pct >= threshold and long_pct - short_pct >= margin:
         direction = LONG
-    elif short_pct >= threshold:
+    elif short_pct >= threshold and short_pct - long_pct >= margin:
         direction = SHORT
     coverage_ok = coverage_pct >= float(config.MIN_COMPOSITE_COVERAGE_PCT)
     passed = direction in (LONG, SHORT) and coverage_ok
@@ -890,15 +891,24 @@ def structural_direction_gate(
         lower_lows = low_values[-1] < low_values[-2]
         if direction == LONG:
             trend_sequence_aligned = higher_highs and higher_lows and structure_bias > 0
+            if config.STRUCTURE_GATE_RELAXED and not trend_sequence_aligned:
+                trend_sequence_aligned = (higher_highs or higher_lows) and structure_bias > 0.05 and not (lower_highs and lower_lows)
             if not (trend_sequence_aligned or bullish_sweep):
                 reasons.append("swing_structure_not_bullish_or_no_bullish_sweep")
         else:
             trend_sequence_aligned = lower_highs and lower_lows and structure_bias < 0
+            if config.STRUCTURE_GATE_RELAXED and not trend_sequence_aligned:
+                trend_sequence_aligned = (lower_highs or lower_lows) and structure_bias < -0.05 and not (higher_highs and higher_lows)
             if not (trend_sequence_aligned or bearish_sweep):
                 reasons.append("swing_structure_not_bearish_or_no_bearish_sweep")
 
     sr_vote = votes.get("support_resistance")
-    if sr_vote != direction:
+    opposite = SHORT if direction == LONG else LONG
+    if config.STRUCTURE_GATE_RELAXED:
+        # Relaxed: a nearby opposing level is handled by the TP1-room check in
+        # make_risk_levels, so it is not a separate hard rejection any more.
+        pass
+    elif sr_vote != direction:
         reasons.append("support_resistance_not_aligned")
     details["swing_sequence_aligned"] = 1.0 if trend_sequence_aligned else 0.0
     details["liquidity_sweep_reversal"] = 1.0 if (
@@ -949,6 +959,10 @@ def make_risk_levels(direction: str, entry: float, atr_value: float,
         # Must sit below both the structural low and a minimum volatility buffer.
         stop = min(structural_stop, entry - min_distance)
         risk = entry - stop
+        if risk > max_distance:
+            # Structure is too far away: use a tight ATR stop instead of rejecting.
+            stop = entry - max(atr_value * config.ATR_STOP_MULT, min_distance)
+            risk = entry - stop
         if risk <= 0 or risk > max_distance:
             return None
         if risk / entry * 100.0 > config.MAX_STOP_RISK_PCT:
@@ -971,6 +985,9 @@ def make_risk_levels(direction: str, entry: float, atr_value: float,
         structural_stop = resistance + buffer if math.isfinite(resistance) and resistance > entry else entry + min_distance
         stop = max(structural_stop, entry + min_distance)
         risk = stop - entry
+        if risk > max_distance:
+            stop = entry + max(atr_value * config.ATR_STOP_MULT, min_distance)
+            risk = stop - entry
         if risk <= 0 or risk > max_distance:
             return None
         if risk / entry * 100.0 > config.MAX_STOP_RISK_PCT:

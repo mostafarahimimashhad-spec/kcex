@@ -11,7 +11,7 @@ from typing import Any
 import config
 
 _STATE_LOCK = threading.RLock()
-STATE_SCHEMA_VERSION = 2
+STATE_SCHEMA_VERSION = 3
 
 
 def _normalize_symbol_key(value: str) -> str:
@@ -31,63 +31,95 @@ def load_state() -> dict[str, Any]:
         with open(config.STATE_FILE, "r", encoding="utf-8") as handle:
             state = json.load(handle)
         if isinstance(state, dict):
-            # Keep OI history, but retire legacy market-entry cooldowns once
-            # because this release changes from instant entries to pullback setups.
-            try:
-                old_version = int(state.get("schema_version", 0) or 0)
-            except (TypeError, ValueError):
-                old_version = 0
             state.setdefault("open_interest", {})
             state.setdefault("signals", {})
-            state.setdefault("pending_setups", {})
-            if old_version < STATE_SCHEMA_VERSION:
-                state["signals"] = {}
-                state["pending_setups"] = {}
+            if not isinstance(state.get("tracked_signals"), dict):
+                state["tracked_signals"] = {}  # legacy list format
+            if not isinstance(state.get("stats"), dict):
+                state["stats"] = {}
+            # The pullback "stand-by" stage was removed; drop any leftovers.
+            state.pop("pending_setups", None)
             state["schema_version"] = STATE_SCHEMA_VERSION
             state.pop("discovery_signals", None)
-            state.pop("tracked_signals", None)
             state.pop("radar_watchlist", None)
             state.pop("radar_watchlist_tombstones", None)
             return state
     except (OSError, json.JSONDecodeError):
         pass
     return {
-        "open_interest": {}, "signals": {}, "pending_setups": {},
+        "open_interest": {}, "signals": {}, "tracked_signals": {}, "stats": {},
         "schema_version": STATE_SCHEMA_VERSION,
     }
 
 
+def _merge_tracked(current: Any, incoming: Any) -> dict[str, Any]:
+    """Union of tracked signals; per id the record with the newest `rev` wins.
+
+    Closed records are kept (until pruned) so a stale remote copy can never
+    resurrect a trade that this run already closed.
+    """
+    merged: dict[str, Any] = {}
+    for source in (current, incoming):
+        if not isinstance(source, dict):
+            continue
+        for key, record in source.items():
+            if not isinstance(record, dict):
+                continue
+            old = merged.get(key)
+            if old is None:
+                merged[key] = record
+                continue
+            try:
+                new_rev, old_rev = float(record.get("rev", 0)), float(old.get("rev", 0))
+            except (TypeError, ValueError):
+                new_rev, old_rev = 0.0, 0.0
+            closed_new = record.get("status") == "closed"
+            closed_old = old.get("status") == "closed"
+            if closed_new and not closed_old:
+                merged[key] = record
+            elif closed_old and not closed_new:
+                continue
+            elif new_rev >= old_rev:
+                merged[key] = record
+    return merged
+
+
+def _merge_stats(current: Any, incoming: Any) -> dict[str, int]:
+    result: dict[str, int] = {}
+    for source in (current, incoming):
+        if not isinstance(source, dict):
+            continue
+        for key, value in source.items():
+            try:
+                result[key] = max(result.get(key, 0), int(value))
+            except (TypeError, ValueError):
+                continue
+    return result
+
+
 def _merge_state(current: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
-    """Merge only scanner state: OI history and signal cooldown timestamps."""
+    """Merge scanner state: OI history, cooldown timestamps, tracked signals, stats."""
     merged = dict(current)
     merged.update(incoming)
-    for section in ("signals",):
-        values: dict[str, float] = {}
-        try:
-            current_version = int(current.get("schema_version", 0) or 0)
-        except (TypeError, ValueError):
-            current_version = 0
-        current_is_current_schema = current_version >= STATE_SCHEMA_VERSION
-        sources = (current.get(section, {}), incoming.get(section, {})) if current_is_current_schema else (incoming.get(section, {}),)
-        for source in sources:
-            if not isinstance(source, dict):
+    values: dict[str, float] = {}
+    for source in (current.get("signals", {}), incoming.get("signals", {})):
+        if not isinstance(source, dict):
+            continue
+        for key, value in source.items():
+            try:
+                timestamp = float(value)
+            except (TypeError, ValueError):
                 continue
-            for key, value in source.items():
-                try:
-                    timestamp = float(value)
-                except (TypeError, ValueError):
-                    continue
-                values[key] = max(values.get(key, timestamp), timestamp)
-        merged[section] = values
+            values[key] = max(values.get(key, timestamp), timestamp)
+    merged["signals"] = values
     oi = dict(current.get("open_interest", {})) if isinstance(current.get("open_interest"), dict) else {}
     if isinstance(incoming.get("open_interest"), dict):
         oi.update(incoming["open_interest"])
     merged["open_interest"] = oi
-    # Pending entry zones are setup alerts only, not active-trade tracking.
-    pending_source = incoming.get("pending_setups", current.get("pending_setups", {}))
-    merged["pending_setups"] = dict(pending_source) if isinstance(pending_source, dict) else {}
+    merged["tracked_signals"] = _merge_tracked(current.get("tracked_signals"), incoming.get("tracked_signals"))
+    merged["stats"] = _merge_stats(current.get("stats"), incoming.get("stats"))
     merged["schema_version"] = STATE_SCHEMA_VERSION
-    merged.pop("tracked_signals", None)
+    merged.pop("pending_setups", None)
     merged.pop("radar_watchlist", None)
     merged.pop("radar_watchlist_tombstones", None)
     merged.pop("discovery_signals", None)

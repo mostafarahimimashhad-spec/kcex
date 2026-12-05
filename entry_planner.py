@@ -113,3 +113,125 @@ def pullback_confirmed(
         if direction == SHORT and close < open_price and close <= midpoint and close >= zone_low - 0.55 * atr_value:
             return True
     return False
+
+
+# ---------------------------------------------------------------------------
+# Early entry: signal at the current price while the move is still young.
+# ---------------------------------------------------------------------------
+def early_triggers(direction: str, candles_5m: list[dict[str, float]],
+                   candles_15m: list[dict[str, float]]) -> list[str]:
+    """Return the early-move triggers that currently fire for this direction."""
+    from analysis_engine import bollinger, ema_series, rsi, sma
+    triggers: list[str] = []
+    if direction not in (LONG, SHORT) or len(candles_5m) < 30 or len(candles_15m) < 40:
+        return triggers
+    lookback = max(3, int(config.EARLY_BREAK_LOOKBACK))
+    last = candles_5m[-1]
+    prior = candles_5m[-1 - lookback:-1]
+    closes5 = [float(c["close"]) for c in candles_5m]
+
+    # 1) Micro-range break on the latest closed 5m candle.
+    if direction == LONG and last["close"] > max(float(c["high"]) for c in prior):
+        triggers.append("break_5m")
+    if direction == SHORT and last["close"] < min(float(c["low"]) for c in prior):
+        triggers.append("break_5m")
+
+    # 2) 5m close crossing EMA9 within the last three candles.
+    ema9 = ema_series(closes5, 9)
+    if len(ema9) >= 4:
+        offset = len(closes5) - len(ema9)
+        for i in (-1, -2, -3):
+            c_now, c_prev = closes5[i], closes5[i - 1]
+            e_now, e_prev = ema9[i], ema9[i - 1]
+            if direction == LONG and c_now > e_now and c_prev <= e_prev:
+                triggers.append("ema9_cross_5m")
+                break
+            if direction == SHORT and c_now < e_now and c_prev >= e_prev:
+                triggers.append("ema9_cross_5m")
+                break
+        _ = offset
+
+    # 3) RSI(5m) crossing 50 in direction within the last three candles.
+    r_now = rsi(closes5)
+    r_old = rsi(closes5[:-3])
+    if r_now is not None and r_old is not None:
+        if direction == LONG and r_old < 50 <= r_now:
+            triggers.append("rsi_cross_50")
+        if direction == SHORT and r_old > 50 >= r_now:
+            triggers.append("rsi_cross_50")
+
+    # 4) Squeeze release on 15m: tight Bollinger bandwidth then a directional expansion candle.
+    closes15 = [float(c["close"]) for c in candles_15m]
+    widths: list[float] = []
+    for end in range(len(closes15) - 60, len(closes15) + 1):
+        if end < 20:
+            continue
+        band = bollinger(closes15[:end])
+        if band and band[1] > 0:
+            widths.append((band[2] - band[0]) / band[1])
+    if len(widths) >= 30:
+        current_w = widths[-1]
+        ranked = sorted(widths)
+        pct_rank = ranked.index(current_w) / max(1, len(ranked) - 1)
+        prev_w = min(widths[-6:-1]) if len(widths) > 6 else current_w
+        last15 = candles_15m[-1]
+        avg_range = sma([float(c["high"]) - float(c["low"]) for c in candles_15m[-21:-1]], 20) or 0.0
+        expanding = (float(last15["high"]) - float(last15["low"])) > 1.2 * avg_range > 0
+        directional = (last15["close"] > last15["open"]) if direction == LONG else (last15["close"] < last15["open"])
+        if prev_w <= ranked[int(0.35 * (len(ranked) - 1))] and expanding and directional:
+            triggers.append("squeeze_release_15m")
+        _ = pct_rank
+    return triggers
+
+
+def make_early_entry(
+    direction: str,
+    candles_5m: list[dict[str, float]],
+    candles_15m: list[dict[str, float]],
+    atr_value: float,
+    support: float,
+    resistance: float,
+    live_price: float | None = None,
+) -> dict[str, Any] | None:
+    """Build an immediate entry plan; reject only stale/extended or unconfirmed moves."""
+    if direction not in (LONG, SHORT) or len(candles_15m) < 30 or len(candles_5m) < 30:
+        return None
+    if not math.isfinite(atr_value) or atr_value <= 0:
+        return None
+    last_close = float(candles_5m[-1]["close"])
+    entry = last_close
+    if live_price and live_price > 0 and abs(live_price / last_close - 1.0) <= 0.01:
+        entry = float(live_price)
+    closes15 = [float(c["close"]) for c in candles_15m]
+    ema20 = ema(closes15, 20)
+    if ema20 is None or entry <= 0:
+        return None
+    extension = abs(entry - ema20) / atr_value
+    if extension > config.EARLY_MAX_EXTENSION_ATR:
+        return None
+
+    triggers = early_triggers(direction, candles_5m, candles_15m)
+    if len(triggers) < config.EARLY_MIN_TRIGGERS:
+        return None
+
+    vols = [float(c["volume"]) for c in candles_5m[:-2]]
+    avg_vol = sum(vols[-20:]) / max(1, len(vols[-20:]))
+    recent_vol = max(float(candles_5m[-1]["volume"]), float(candles_5m[-2]["volume"]))
+    volume_ratio = recent_vol / avg_vol if avg_vol > 0 else 0.0
+    if volume_ratio < config.EARLY_MIN_VOLUME_RATIO:
+        return None
+
+    # Do not chase a candle that is already a giant spike.
+    last_range = float(candles_5m[-1]["high"]) - float(candles_5m[-1]["low"])
+    if last_range > 2.5 * atr_value:
+        return None
+
+    risk = make_risk_levels(direction, entry, atr_value, support, resistance)
+    if not risk:
+        return None
+    now = time.time()
+    return {
+        "direction": direction, "entry": float(entry), "risk": risk,
+        "triggers": triggers, "extension_atr": float(extension),
+        "volume_ratio": float(volume_ratio), "created_at": now,
+    }

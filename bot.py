@@ -24,8 +24,10 @@ from state_manager import (
 )
 from professional_engine import analyze_professional, blend_decision
 from external_flow import BinanceFuturesMarketData, build_kcex_flow_snapshot
-from entry_planner import make_pullback_plan, pullback_confirmed, setup_is_invalidated
-from telegram_sender import send_message
+from entry_planner import make_early_entry
+from telegram_sender import TelegramRateLimitError, send_message
+from tracker import add_tracked, check_tracked, open_signals, reversal_message
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 
 
 def contract_symbol(contract: dict[str, Any]) -> str:
@@ -153,6 +155,14 @@ def recommended_leverage(change_pct: float | None, atr_pct: float) -> int:
     return config.LEVERAGE_LOW_VOL
 
 
+TRIGGER_LABELS = {
+    "break_5m": "شکست رنج کوتاه ۵m",
+    "ema9_cross_5m": "کراس EMA9 در ۵m",
+    "rsi_cross_50": "عبور RSI از ۵۰",
+    "squeeze_release_15m": "خروج از فشردگی (Squeeze) ۱۵m",
+}
+
+
 def build_signal_message(
     symbol: str,
     ticker: dict[str, Any],
@@ -167,8 +177,9 @@ def build_signal_message(
     master_vote: dict[str, Any] | None = None,
     stage: str = "ENTRY",
     entry_zone: dict[str, float] | None = None,
+    triggers: list[str] | None = None,
 ) -> str:
-    """Compact Telegram signal card; only the unified vote is displayed."""
+    """Compact Telegram signal card: one clean early-entry signal (no stand-by stage)."""
     professional = professional or {}
     decision = decision or {}
     master_vote = master_vote or {}
@@ -192,19 +203,19 @@ def build_signal_message(
             f"حمایت/مقاومت: {'هم‌جهت با لانگ' if is_long else 'هم‌جهت با شورت'}",
         ]
     reasons = "\n".join(f"• {item}" for item in evidence[:3])
+    trigger_text = "، ".join(TRIGGER_LABELS.get(t, t) for t in (triggers or [])) or "—"
 
     lines = [
         "━━━━━━━━━━━━━━━━━━━━━━",
         f"{direction_emoji} <b>KCEX FUTURES | {direction}</b>",
         f"💠 <b>{symbol}</b>  ·  {priority}",
-        ("📡 آماده‌باش: منتظر پولبک به ناحیه ورود" if stage == "SETUP" else "🚀 ورود تأیید شد؛ پولبک در ۵m برگشت داد"),
-        "⏱ سبک: کوتاه‌مدت | تحلیل اصلی: ۱۵m | تأیید ورود: ۵m",
+        "⚡ سیگنال زودهنگام: ورود همین حالا، در ابتدای حرکت",
+        f"🔔 تریگر: {trigger_text}",
         "",
-        f"🗳 رأی نهایی وزنی: <b>{vote_pct:.1f}%</b>  |  حد لازم: <b>{config.MIN_CONSENSUS_PCT:.0f}%</b>",
+        f"🗳 رأی نهایی وزنی: <b>{vote_pct:.1f}%</b>",
         "",
-        ("<b>🎯 محدوده ورود مورد انتظار</b>" if stage == "SETUP" else "<b>🎯 سطوح ورود تأییدشده</b>"),
-        (f"محدوده │ <code>{fmt_price(float((entry_zone or {}).get('low', entry)))}</code> تا <code>{fmt_price(float((entry_zone or {}).get('high', entry)))}</code>" if stage == "SETUP" else f"ورود مرجع │ <code>{fmt_price(entry)}</code>"),
-        f"قیمت مطلوب │ <code>{fmt_price(entry)}</code>",
+        "<b>🎯 سطوح معامله</b>",
+        f"ورود      │ <code>{fmt_price(entry)}</code>",
         f"حد ضرر    │ <code>{fmt_price(float(risk['sl']))}</code> <b>({signed_pct(sl_pct)})</b>",
         f"هدف اول   │ <code>{fmt_price(float(risk['tp1']))}</code> <b>({signed_pct(tp_pct[0])})</b>",
         f"هدف دوم   │ <code>{fmt_price(float(risk['tp2']))}</code> <b>({signed_pct(tp_pct[1])})</b>",
@@ -215,11 +226,12 @@ def build_signal_message(
         "",
         "<b>🔎 شواهد اصلی</b>",
         reasons,
-        ("⏳ فقط پس از رسیدن قیمت به محدوده و تأیید برگشت ۵m، ورود نهایی ارسال می‌شود." if stage == "SETUP" else "✅ ورود با واکنش قیمت در محدوده و تأیید کندل ۵m فعال شده است."),
         "",
+        "📍 خوردن هدف‌ها و حد ضرر به‌صورت خودکار اعلام می‌شود.",
         "━━━━━━━━━━━━━━━━━━━━━━",
     ]
     return "\n".join(lines)
+
 
 def test_api(client: KcexClient) -> None:
     contracts_raw = client.get_contracts()
@@ -257,7 +269,120 @@ def test_api(client: KcexClient) -> None:
     print("Public market-data test passed. No order endpoint was called.")
 
 
+NON_CRYPTO_NO_BTC_FILTER = {"BTCUSDT", "XAUUSDT", "XAUTUSDT", "PAXGUSDT", "XAGUSDT", "COPPERUSDT", "NATGASUSDT"}
+
+
+def send_with_retry(text: str) -> None:
+    """Send to Telegram; on a 429 wait the requested time (max 30s) and retry once."""
+    try:
+        send_message(text)
+    except TelegramRateLimitError as exc:
+        wait = min(30, max(1, exc.retry_after))
+        print(f"TELEGRAM RATE LIMIT | waiting {wait}s")
+        time.sleep(wait)
+        send_message(text)
+
+
+def select_candidates(candidates: list[tuple], state: dict[str, Any]) -> list[tuple]:
+    """Always scan the most liquid/extreme names; rotate through the rest each run."""
+    cap = max(1, config.MAX_CANDIDATES_PER_SCAN)
+    if len(candidates) <= cap:
+        return candidates
+    head_n = min(max(0, config.ALWAYS_SCAN_TOP_N), cap)
+    head, tail = candidates[:head_n], candidates[head_n:]
+    take = cap - head_n
+    if take <= 0 or not tail:
+        return head
+    try:
+        cursor = int(state.get("scan_cursor", 0) or 0) % len(tail)
+    except (TypeError, ValueError):
+        cursor = 0
+    rotated = (tail[cursor:] + tail[:cursor])[:take]
+    state["scan_cursor"] = (cursor + take) % len(tail)
+    return head + rotated
+
+
+def fetch_bundle(client: KcexClient, external_client: Any, symbol: str, api_symbol: str,
+                 native_flow_symbols: set[str], external_flow_symbols: set[str]) -> dict[str, Any]:
+    """Network part of one symbol's analysis (runs in a worker thread)."""
+    delay = config.REQUEST_DELAY_SECONDS
+    bundle: dict[str, Any] = {}
+    bundle["c5"] = client.get_klines(api_symbol, "Min5", config.KLINE_LIMIT)
+    time.sleep(delay)
+    bundle["c15"] = client.get_klines(api_symbol, "Min15", config.KLINE_LIMIT)
+    time.sleep(delay)
+    bundle["c1h"] = client.get_klines(api_symbol, "Min60", config.KLINE_LIMIT)
+    bundle["depth"] = bundle["trades"] = None
+    if symbol in native_flow_symbols:
+        try:
+            bundle["depth"] = client.get_orderbook(api_symbol, 50)
+            time.sleep(delay)
+            bundle["trades"] = client.get_recent_trades(api_symbol)
+        except Exception as flow_exc:
+            print(f"KCEX FLOW UNAVAILABLE | {symbol}: {type(flow_exc).__name__}")
+    bundle["external"] = {}
+    if external_client is not None and symbol in external_flow_symbols:
+        try:
+            bundle["external"] = external_client.get_snapshot(symbol)
+        except Exception as flow_exc:
+            print(f"EXTERNAL FLOW UNAVAILABLE | {symbol}: {type(flow_exc).__name__}")
+    return bundle
+
+
+def merge_flow(ticker: dict[str, Any], state: dict[str, Any], symbol: str,
+               depth: Any, trades: Any, external_flow: dict[str, Any]) -> tuple[dict[str, Any], float | None, dict[str, Any]]:
+    native_flow = build_kcex_flow_snapshot(ticker, depth, trades)
+    oi_change = get_oi_change(state, symbol, ticker.get("open_interest"))
+    if oi_change is not None:
+        native_flow["oi_change_pct"] = oi_change
+        if "KCEX_NATIVE" not in native_flow.setdefault("sources", []):
+            native_flow["sources"].append("KCEX_NATIVE")
+    flow_data = dict(native_flow)
+    if external_flow.get("cvd_ratio") is not None:
+        flow_data["cvd_ratio"] = external_flow["cvd_ratio"]
+    if external_flow.get("trade_count") is not None:
+        flow_data["trade_count"] = external_flow["trade_count"]
+    if native_flow.get("native_cvd_ratio") is not None:
+        flow_data["last_trade_time"] = native_flow.get("native_last_trade_time")
+    elif external_flow.get("cvd_ratio") is not None:
+        flow_data["last_trade_time"] = external_flow.get("last_trade_time")
+    if external_flow.get("depth_imbalance") is not None:
+        flow_data["depth_imbalance"] = external_flow["depth_imbalance"]
+    if native_flow.get("funding_rate") is None and external_flow.get("funding_rate") is not None:
+        flow_data["funding_rate"] = external_flow["funding_rate"]
+    if native_flow.get("oi_change_pct") is None and external_flow.get("oi_change_pct") is not None:
+        flow_data["oi_change_pct"] = external_flow["oi_change_pct"]
+    if native_flow.get("native_trade_count") is not None:
+        flow_data["native_trade_count"] = native_flow["native_trade_count"]
+    if external_flow.get("long_short_ratio") is not None:
+        flow_data["long_short_ratio"] = external_flow["long_short_ratio"]
+    sources = list(native_flow.get("sources", []))
+    if external_flow.get("available"):
+        sources.append("BINANCE_UM")
+    flow_data["sources"] = list(dict.fromkeys(sources))
+    flow_data["external_reference"] = external_flow if external_flow else None
+    return flow_data, oi_change, native_flow
+
+
+def btc_trend_filter(client: KcexClient, contracts: dict[str, dict[str, Any]]) -> tuple[bool, bool, float | None]:
+    """Return (block_long, block_short, btc_1h_change_pct)."""
+    if not config.BTC_FILTER_ENABLED:
+        return False, False, None
+    contract = contracts.get("BTCUSDT")
+    if not contract:
+        return False, False, None
+    try:
+        candles = client.get_klines(str(contract["_api_symbol"]), "Min15", 40)
+        change = (float(candles[-1]["close"]) / float(candles[-5]["close"]) - 1.0) * 100.0
+    except Exception as exc:
+        print(f"BTC FILTER UNAVAILABLE | {type(exc).__name__}")
+        return False, False, None
+    return change <= -config.BTC_FILTER_MOVE_PCT, change >= config.BTC_FILTER_MOVE_PCT, change
+
+
 def run_scan(client: KcexClient) -> tuple[int, int, int]:
+    started = time.time()
+    deadline = started + max(60, config.SCAN_TIME_BUDGET_SECONDS)
     state = load_state()
     contracts_raw = client.get_contracts()
     ticker_raw = client.get_tickers()
@@ -272,16 +397,25 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         if old is None or (normalized.get("timestamp") or 0) >= (old.get("timestamp") or 0):
             tickers_by_symbol[normalized["symbol"]] = normalized
 
+    # 1) Follow up on open signals first: announce TP / SL hits.
+    tracked_events = 0
+    if config.TRACKING_ENABLED:
+        try:
+            tracked_events = check_tracked(state, client, tickers_by_symbol, send_with_retry)
+            save_state(state)
+        except Exception as exc:
+            print(f"TRACKING ERROR | {type(exc).__name__}: {exc}")
+
     stats = {
         "contracts_active_usdt": len(contracts), "ticker_matched": 0,
         "ticker_missing": 0, "turnover_missing": 0, "below_turnover": 0,
         "change_missing": 0, "candidates": 0, "analyzed": 0,
         "consensus_rejected": 0, "coverage_rejected": 0,
-        "volatility_rejected": 0, "risk_rejected": 0,
-        "quality_rejected": 0, "indicator_rejected": 0,
-        "professional_rejected": 0, "composite_rejected": 0, "structure_rejected": 0, "cooldown_suppressed": 0,
-        "signals_found": 0, "errors": 0, "native_flow_symbols": 0,
-        "external_flow_symbols": 0, "pending_setups_waiting": 0,
+        "volatility_rejected": 0, "risk_rejected": 0, "early_rejected": 0,
+        "quality_rejected": 0, "indicator_rejected": 0, "btc_rejected": 0,
+        "professional_rejected": 0, "composite_rejected": 0, "structure_rejected": 0,
+        "cooldown_suppressed": 0, "signals_found": 0, "errors": 0,
+        "native_flow_symbols": 0, "external_flow_symbols": 0, "time_budget_cut": 0,
     }
 
     candidates: list[tuple[int, float, float, str, dict[str, Any], dict[str, Any]]] = []
@@ -305,91 +439,54 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         priority = 1 if extreme else 0
         candidates.append((priority, turnover, abs(change), symbol, ticker, contract))
 
-    # Every eligible liquid contract is scanned; extreme movers only affect ordering.
     candidates.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
     stats["candidates"] = len(candidates)
+    candidates = select_candidates(candidates, state)
     native_flow_symbols = {x[3] for x in candidates[:max(0, config.NATIVE_FLOW_MAX_SYMBOLS_PER_SCAN)]}
     external_flow_symbols = {x[3] for x in candidates[:max(0, config.EXTERNAL_FLOW_MAX_SYMBOLS_PER_SCAN)]} if config.EXTERNAL_FLOW_ENABLED else set()
     external_client = BinanceFuturesMarketData() if external_flow_symbols else None
+    block_long, block_short, btc_change = btc_trend_filter(client, contracts)
 
     print(
         f"MARKET INVENTORY | raw_contracts={len(contracts_raw)} active_USDT={len(contracts)} "
         f"exclusions={contract_reasons} tickers={len(tickers_by_symbol)} "
-        f"matched={stats['ticker_matched']} candidates={len(candidates)} "
-    )
-    print(
-        "FILTER COUNTS | "
-        f"ticker_missing={stats['ticker_missing']} turnover_missing={stats['turnover_missing']} "
-        f"below_min_turnover={stats['below_turnover']} change_missing={stats['change_missing']}"
+        f"matched={stats['ticker_matched']} scanning={len(candidates)}/{stats['candidates']} "
+        f"btc_1h={'n/a' if btc_change is None else f'{btc_change:+.2f}%'} tracked_events={tracked_events}"
     )
 
     signal_candidates: list[dict[str, Any]] = []
+    executor = ThreadPoolExecutor(max_workers=config.FETCH_WORKERS)
+    futures = {}
     for _priority, _turnover, _abs_change, symbol, ticker, contract in candidates:
+        futures[symbol] = executor.submit(
+            fetch_bundle, client, external_client, symbol, str(contract["_api_symbol"]),
+            native_flow_symbols, external_flow_symbols,
+        )
+
+    for _priority, _turnover, _abs_change, symbol, ticker, contract in candidates:
+        remaining = deadline - time.time()
+        if remaining <= 0:
+            stats["time_budget_cut"] = 1
+            print("TIME BUDGET REACHED | remaining symbols skipped this run")
+            break
         try:
             api_symbol = str(contract["_api_symbol"])
-            candles_5m = client.get_klines(api_symbol, "Min5", config.KLINE_LIMIT)
-            time.sleep(config.REQUEST_DELAY_SECONDS)
-            candles_15m = client.get_klines(api_symbol, "Min15", config.KLINE_LIMIT)
-            time.sleep(config.REQUEST_DELAY_SECONDS)
-            candles_1h = client.get_klines(api_symbol, "Min60", config.KLINE_LIMIT)
+            try:
+                bundle = futures[symbol].result(timeout=remaining)
+            except FutureTimeout:
+                stats["time_budget_cut"] = 1
+                print("TIME BUDGET REACHED | remaining symbols skipped this run")
+                break
+            candles_5m, candles_15m, candles_1h = bundle["c5"], bundle["c15"], bundle["c1h"]
             stats["analyzed"] += 1
 
-            # KCEX-native public depth/tape (best effort). A missing or
-            # unsupported KCEX route simply leaves that factor unavailable.
-            native_depth = native_trades = None
-            if symbol in native_flow_symbols:
-                try:
-                    native_depth = client.get_orderbook(api_symbol, 50)
-                    time.sleep(config.REQUEST_DELAY_SECONDS)
-                    native_trades = client.get_recent_trades(api_symbol)
-                except Exception as flow_exc:
-                    print(f"KCEX FLOW UNAVAILABLE | {symbol}: {type(flow_exc).__name__}")
-            native_flow = build_kcex_flow_snapshot(ticker, native_depth, native_trades)
+            flow_data, oi_change, native_flow = merge_flow(
+                ticker, state, symbol, bundle["depth"], bundle["trades"], bundle["external"] or {}
+            )
             if native_flow.get("available"):
                 stats["native_flow_symbols"] += 1
-
-            # Track native OI history separately from the external reference.
-            oi_change = get_oi_change(state, symbol, ticker.get("open_interest"))
-            if oi_change is not None:
-                native_flow["oi_change_pct"] = oi_change
-                if "KCEX_NATIVE" not in native_flow.setdefault("sources", []):
-                    native_flow["sources"].append("KCEX_NATIVE")
-
-            external_flow: dict[str, Any] = {}
-            if external_client is not None and symbol in external_flow_symbols:
-                try:
-                    external_flow = external_client.get_snapshot(symbol)
-                    if external_flow.get("available"):
-                        stats["external_flow_symbols"] += 1
-                except Exception as flow_exc:
-                    print(f"EXTERNAL FLOW UNAVAILABLE | {symbol}: {type(flow_exc).__name__}")
-
-            # Keep source-specific fields distinct. Prefer the KCEX-native
-            # funding/OI when present; use external values only as fallback.
-            flow_data = dict(native_flow)
-            if external_flow.get("cvd_ratio") is not None:
-                flow_data["cvd_ratio"] = external_flow["cvd_ratio"]
-            if external_flow.get("trade_count") is not None:
-                flow_data["trade_count"] = external_flow["trade_count"]
-            if native_flow.get("native_cvd_ratio") is not None:
-                flow_data["last_trade_time"] = native_flow.get("native_last_trade_time")
-            elif external_flow.get("cvd_ratio") is not None:
-                flow_data["last_trade_time"] = external_flow.get("last_trade_time")
-            if external_flow.get("depth_imbalance") is not None:
-                flow_data["depth_imbalance"] = external_flow["depth_imbalance"]
-            if native_flow.get("funding_rate") is None and external_flow.get("funding_rate") is not None:
-                flow_data["funding_rate"] = external_flow["funding_rate"]
-            if native_flow.get("oi_change_pct") is None and external_flow.get("oi_change_pct") is not None:
-                flow_data["oi_change_pct"] = external_flow["oi_change_pct"]
-            if native_flow.get("native_trade_count") is not None:
-                flow_data["native_trade_count"] = native_flow["native_trade_count"]
-            if external_flow.get("long_short_ratio") is not None:
-                flow_data["long_short_ratio"] = external_flow["long_short_ratio"]
-            sources = list(native_flow.get("sources", []))
-            if external_flow.get("available"):
-                sources.append("BINANCE_UM")
-            flow_data["sources"] = list(dict.fromkeys(sources))
-            flow_data["external_reference"] = external_flow if external_flow else None
+            if (bundle["external"] or {}).get("available"):
+                stats["external_flow_symbols"] += 1
 
             votes, metrics = build_votes(candles_5m, candles_15m, candles_1h, ticker, oi_change)
             base_consensus = calculate_consensus(votes)
@@ -405,24 +502,19 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 }
             decision = blend_decision(base_consensus, professional)
 
-            # One weighted ballot now governs every signal path. Each section
-            # contributes its real LONG/SHORT/neutral share; unavailable feeds
-            # reduce coverage and never become synthetic votes.
             master_vote = calculate_master_vote_consensus(votes, professional)
             direction = str(master_vote.get("direction", NEUTRAL))
             if not master_vote.get("passed"):
                 stats["composite_rejected"] += 1
-                print(
-                    f"MASTER VOTE REJECTED | {symbol} direction={direction} "
-                    f"long={master_vote.get('long_pct', 0.0):.1f}% "
-                    f"short={master_vote.get('short_pct', 0.0):.1f}% "
-                    f"neutral={master_vote.get('neutral_pct', 0.0):.1f}% "
-                    f"coverage={master_vote.get('coverage_pct', 0.0):.1f}% "
-                    f"required={master_vote.get('threshold_pct', config.MIN_CONSENSUS_PCT):.1f}%"
-                )
                 continue
             if direction not in (LONG, SHORT):
                 stats["consensus_rejected"] += 1
+                continue
+
+            if symbol not in NON_CRYPTO_NO_BTC_FILTER and (
+                (direction == LONG and block_long) or (direction == SHORT and block_short)
+            ):
+                stats["btc_rejected"] += 1
                 continue
 
             structure_ok, structure_reasons, structure_details = structural_direction_gate(
@@ -430,15 +522,10 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             )
             if not structure_ok:
                 stats["structure_rejected"] += 1
-                print(
-                    f"STRUCTURE REJECTED | {symbol} {direction} "
-                    f"reasons={','.join(structure_reasons)}"
-                )
+                print(f"STRUCTURE REJECTED | {symbol} {direction} reasons={','.join(structure_reasons)}")
                 continue
             metrics.update(structure_details)
 
-            # Master weighted votes decide direction. Keep the blended engine's
-            # technical confidence as a descriptive/ranking field only.
             decision = dict(decision)
             blended_direction = str(decision.get("direction", NEUTRAL))
             decision["direction"] = direction
@@ -448,8 +535,6 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 blended_direction in (LONG, SHORT) and blended_direction != direction
             )
 
-            # Preserve familiar diagnostic fields in the signal card; these
-            # diagnostics no longer act as separate competing signal gates.
             _, _, indicator_details = indicator_vote_gate(direction, votes)
             _, _, professional_details = professional_confluence_gate(direction, professional)
             metrics.update(indicator_details)
@@ -457,8 +542,6 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             metrics["master_consensus_pct"] = float(master_vote.get("consensus_pct", 0.0))
             metrics["master_coverage_pct"] = float(master_vote.get("coverage_pct", 0.0))
 
-            # Blend structural levels from the legacy pivot engine and the
-            # new SMC swing engine; choose the nearest valid levels around price.
             entry_reference = float(metrics.get("entry_reference", candles_15m[-1]["close"]))
             features = professional.get("features", {})
             pro_support = features.get("recent_support")
@@ -470,45 +553,14 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             metrics["recent_support"] = support
             metrics["recent_resistance"] = resistance
 
-            # Existing setup: wait for a fresh touch of its zone and a 5m reversal.
-            pending_map = state.setdefault("pending_setups", {})
-            pending = pending_map.get(symbol)
-            if pending:
-                current_price = float(candles_5m[-1]["close"])
-                if str(pending.get("direction")) != direction or setup_is_invalidated(pending, current_price):
-                    pending_map.pop(symbol, None)
-                    print(f"PULLBACK SETUP CANCELLED | {symbol} reason=direction_changed_or_invalidated")
-                    pending = None
-                else:
-                    zone_low = float(pending["zone_low"])
-                    zone_high = float(pending["zone_high"])
-                    was_triggered = bool(pending.get("triggered")) and abs(current_price - float(pending["entry"])) <= max(metrics.get("atr", 0.0) * 0.9, float(pending["entry"]) * 0.002)
-                    confirmed = was_triggered or pullback_confirmed(
-                        direction, candles_5m, zone_low, zone_high, float(metrics.get("atr", 0.0)),
-                        not_before=float(pending.get("created_at", 0.0)),
-                    )
-                    if confirmed:
-                        risk = dict(pending["risk"])
-                        quality_score, quality_components = score_signal_quality(
-                            direction, base_consensus, professional, decision, metrics, risk
-                        )
-                        metrics.update(quality_components)
-                        signal_candidates.append({
-                            "symbol": symbol, "direction": direction, "ticker": ticker,
-                            "consensus": base_consensus, "votes": votes, "metrics": metrics,
-                            "risk": risk, "oi_change": oi_change, "priority": "🎯 پولبک به ناحیه ورود تأیید شد",
-                            "professional": professional, "decision": decision,
-                            "quality_score": quality_score, "api_symbol": api_symbol,
-                            "master_vote": master_vote, "stage": "ENTRY",
-                            "entry_zone": {"low": zone_low, "high": zone_high},
-                        })
-                        stats["signals_found"] += 1
-                        print(f"PULLBACK ENTRY CONFIRMED | {symbol} {direction} zone={zone_low:.8g}-{zone_high:.8g}")
-                    else:
-                        stats["pending_setups_waiting"] = stats.get("pending_setups_waiting", 0) + 1
-                        print(f"PULLBACK SETUP WAITING | {symbol} {direction} zone={zone_low:.8g}-{zone_high:.8g}")
-                    # Do not publish duplicate setup alerts while one is pending.
-                    continue
+            # No duplicates: cooldown, or an identical trade that is still open.
+            open_same = any(
+                s.get("symbol") == symbol and s.get("direction") == direction
+                for s in open_signals(state).values()
+            )
+            if open_same or signal_is_on_cooldown(state, symbol, direction):
+                stats["cooldown_suppressed"] += 1
+                continue
 
             atr_for_quality = metrics.get("atr", float("nan"))
             quality_ok, quality_reasons, quality_details = entry_quality_filters(
@@ -518,7 +570,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             )
             if not quality_ok:
                 stats["quality_rejected"] += 1
-                print(f"QUALITY REJECTED | {symbol} {direction} reasons={','.join(quality_reasons)} details={quality_details}")
+                print(f"QUALITY REJECTED | {symbol} {direction} reasons={','.join(quality_reasons)}")
                 continue
             metrics.update(quality_details)
 
@@ -526,12 +578,13 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             if not math.isfinite(atr_pct) or atr_pct <= 0 or atr_pct > config.MAX_ATR_PCT:
                 stats["volatility_rejected"] += 1
                 continue
-            plan = make_pullback_plan(
-                direction, candles_5m, candles_15m, metrics["atr"], support, resistance
+
+            plan = make_early_entry(
+                direction, candles_5m, candles_15m, metrics["atr"], support, resistance,
+                live_price=ticker.get("last_price"),
             )
             if not plan:
-                stats["risk_rejected"] += 1
-                print(f"PULLBACK PLAN REJECTED | {symbol} {direction} reason=no_valid_nearby_retest_zone")
+                stats["early_rejected"] += 1
                 continue
             risk = dict(plan["risk"])
 
@@ -539,10 +592,6 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 direction, base_consensus, professional, decision, metrics, risk
             )
             metrics.update(quality_components)
-            # Quality is retained for ranking; the single 70% master ballot is the vote gate.
-            if signal_is_on_cooldown(state, symbol, direction):
-                stats["cooldown_suppressed"] += 1
-                continue
 
             change = ticker.get("change_pct")
             extreme = change is not None and (change >= config.LONG_EXTREME_CHANGE_PCT or change <= config.SHORT_EXTREME_CHANGE_PCT)
@@ -553,23 +602,17 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 "risk": risk, "oi_change": oi_change, "priority": priority_text,
                 "professional": professional, "decision": decision,
                 "quality_score": quality_score, "api_symbol": api_symbol,
-                "master_vote": master_vote, "stage": "SETUP",
-                "entry_zone": {"low": plan["zone_low"], "high": plan["zone_high"]},
-                "plan": plan,
+                "master_vote": master_vote, "triggers": plan["triggers"],
             })
             stats["signals_found"] += 1
             print(
-                f"SIGNAL CANDIDATE | {symbol} {direction} "
-                f"composite={decision['confidence']:.1f}/100 "
-                f"master_votes={master_vote.get('consensus_pct', 0.0):.1f}% "
-                f"pro_coverage={professional.get('coverage_pct', 0):.0f}% "
-                f"quality={quality_score:.1f}/100"
+                f"SIGNAL CANDIDATE | {symbol} {direction} votes={master_vote.get('consensus_pct', 0.0):.1f}% "
+                f"triggers={plan['triggers']} quality={quality_score:.1f}/100"
             )
         except Exception as exc:
             stats["errors"] += 1
             print(f"ANALYSIS ERROR | {symbol}: {type(exc).__name__}: {exc}")
-        finally:
-            time.sleep(config.REQUEST_DELAY_SECONDS)
+    executor.shutdown(wait=False, cancel_futures=True)
 
     signal_candidates.sort(
         key=lambda item: (
@@ -580,44 +623,38 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         ),
         reverse=True,
     )
-    # The configuration itself is clamped to 1..4, and this local hard cap
-    # protects the signal output even if env is mis-set.
-    max_total_alerts = 4
-    main_signal_limit = min(max_total_alerts, config.MAX_SIGNALS_PER_SCAN)
-    signals_to_send = signal_candidates[:main_signal_limit]
+    # Hard cap: never more than four market signals per scan.
+    signals_to_send = signal_candidates[:min(4, config.MAX_SIGNALS_PER_SCAN)]
     if len(signal_candidates) > len(signals_to_send):
-        print(
-            f"MASTER VOTE TOP-4 | main_sent_limit={len(signals_to_send)} "
-            f"qualified_held_back={len(signal_candidates) - len(signals_to_send)}"
-        )
+        print(f"TOP-4 | sent_limit={len(signals_to_send)} held_back={len(signal_candidates) - len(signals_to_send)}")
 
     sent = 0
     for item in signals_to_send:
         symbol, direction = item["symbol"], item["direction"]
-        stage = item.get("stage", "ENTRY")
         message = build_signal_message(
             symbol, item["ticker"], item["consensus"], item["votes"],
             item["metrics"], item["risk"], item["oi_change"], item["priority"],
             professional=item["professional"], decision=item["decision"],
-            master_vote=item["master_vote"], stage=stage, entry_zone=item.get("entry_zone"),
+            master_vote=item["master_vote"], triggers=item.get("triggers"),
         )
         try:
-            send_message(message)
-            if stage == "SETUP":
-                plan = item["plan"]
-                state.setdefault("pending_setups", {})[symbol] = {
-                    "direction": direction, "entry": float(plan["entry"]),
-                    "zone_low": float(plan["zone_low"]), "zone_high": float(plan["zone_high"]),
-                    "risk": dict(plan["risk"]), "created_at": float(plan["created_at"]),
-                    "expires_at": float(plan["expires_at"]),
-                    "current_at_setup": float(plan["current_at_setup"]),
-                    "atr_at_setup": float(plan["atr_at_setup"]),
-                }
-                print(f"SETUP ALERT SENT | {symbol} {direction} entry={plan['entry']:.8g}")
-            else:
-                mark_signal_sent(state, symbol, direction)
-                state.setdefault("pending_setups", {}).pop(symbol, None)
-                print(f"ENTRY SIGNAL SENT | {symbol} {direction} composite={item['decision']['confidence']:.1f}")
+            # Opposite trade still open on this symbol: suggest closing it first.
+            for key, old in list(open_signals(state).items()):
+                if old.get("symbol") == symbol and old.get("direction") != direction:
+                    live = float(item["ticker"].get("last_price") or item["risk"]["entry"])
+                    try:
+                        send_with_retry(reversal_message(old, direction, live))
+                    except Exception as rev_exc:
+                        print(f"REVERSAL TELEGRAM ERROR | {symbol}: {type(rev_exc).__name__}")
+                    old["status"] = "closed"
+                    old["result"] = "REVERSED"
+                    old["closed_at"] = time.time()
+                    old["rev"] = time.time()
+            send_with_retry(message)
+            mark_signal_sent(state, symbol, direction)
+            if config.TRACKING_ENABLED:
+                add_tracked(state, symbol, item["api_symbol"], direction, item["risk"])
+            print(f"SIGNAL SENT | {symbol} {direction} entry={item['risk']['entry']:.8g}")
             save_state(state)
             sent += 1
             time.sleep(config.TELEGRAM_SEND_DELAY_SECONDS)
@@ -630,17 +667,17 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         "SCAN COMPLETE | "
         f"active_USDT={stats['contracts_active_usdt']} matched={stats['ticker_matched']} "
         f"candidates={stats['candidates']} analyzed={stats['analyzed']} "
-        f"signals_found={stats['signals_found']} sent={sent} "
+        f"signals_found={stats['signals_found']} sent={sent} tracked_events={tracked_events} "
         f"native_flow={stats['native_flow_symbols']} external_flow={stats['external_flow_symbols']} "
-        f"coverage_rejected={stats['coverage_rejected']} indicator_rejected={stats['indicator_rejected']} "
-        f"structure_rejected={stats['structure_rejected']} "
-        f"professional_rejected={stats['professional_rejected']} composite_rejected={stats['composite_rejected']} quality_rejected={stats['quality_rejected']} "
-        f"consensus_rejected={stats['consensus_rejected']} volatility_rejected={stats['volatility_rejected']} "
-        f"risk_rejected={stats['risk_rejected']} cooldown={stats['cooldown_suppressed']} "
-        f"pending_waiting={stats.get('pending_setups_waiting', 0)} "
-        f"errors={stats['errors']}"
+        f"structure_rejected={stats['structure_rejected']} composite_rejected={stats['composite_rejected']} "
+        f"quality_rejected={stats['quality_rejected']} early_rejected={stats['early_rejected']} "
+        f"btc_rejected={stats['btc_rejected']} consensus_rejected={stats['consensus_rejected']} "
+        f"volatility_rejected={stats['volatility_rejected']} cooldown={stats['cooldown_suppressed']} "
+        f"time_cut={stats['time_budget_cut']} errors={stats['errors']} "
+        f"elapsed={time.time() - started:.0f}s"
     )
     return stats["analyzed"], sent, stats["errors"]
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
