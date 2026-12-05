@@ -20,6 +20,7 @@ import os
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -116,11 +117,23 @@ def make_ticker(base: dict[str, Any], c5: list, c1h: list) -> dict[str, Any]:
     return t
 
 
-def run_backtest(client: Any, days: float, n_symbols: int, step_min: int, out_dir: str) -> dict[str, Any]:
+def run_backtest(
+    client: Any, days: float, n_symbols: int, step_min: int, out_dir: str,
+    min_quality_score: float = 0.0, end_time: int | None = None,
+    start_time: int | None = None,
+) -> dict[str, Any]:
+    """Replay the shared signal pipeline; optional quality gate is backtest-only.
+
+    A zero threshold preserves the baseline. Positive thresholds reject weak
+    candidates without changing the live scanner or its configuration.
+    """
     # This throttling applies only to the client passed into this backtest.
     enable_backtest_api_protection(client)
-    end = int(time.time())
-    start = end - int(days * 86400)
+    end = int(end_time if end_time is not None else time.time())
+    start = int(start_time) if start_time is not None else end - int(days * 86400)
+    if start >= end:
+        raise ValueError("backtest start time must be earlier than end time")
+    actual_days = (end - start) / 86400
     contracts, _ = eligible_contracts(client.get_contracts())
     tickers: dict[str, dict[str, Any]] = {}
     for raw in client.get_tickers():
@@ -134,7 +147,9 @@ def run_backtest(client: Any, days: float, n_symbols: int, step_min: int, out_di
     chosen = ranked[:n_symbols]
     if "BTCUSDT" in contracts and "BTCUSDT" not in chosen:
         chosen.append("BTCUSDT")
-    print(f"BACKTEST | {len(chosen)} symbols, {days:g} days, step {step_min} min")
+    start_label = datetime.fromtimestamp(start, timezone.utc).strftime("%Y-%m-%d")
+    end_label = datetime.fromtimestamp(end, timezone.utc).strftime("%Y-%m-%d")
+    print(f"BACKTEST | {len(chosen)} symbols, {start_label} to {end_label} UTC (end exclusive), {actual_days:g} days, step {step_min} min")
 
     data: dict[str, dict[str, Series]] = {}
     # Historical downloads are deliberately sequential to avoid KCEX API bursts.
@@ -234,11 +249,28 @@ def run_backtest(client: Any, days: float, n_symbols: int, step_min: int, out_di
                 if cand is None:
                     rejects[reject] = rejects.get(reject, 0) + 1
                 else:
+                    quality = float(cand.get("quality_score", 0.0) or 0.0)
+                    if quality < max(0.0, min(100.0, min_quality_score)):
+                        rejects["quality_floor_rejected"] = rejects.get("quality_floor_rejected", 0) + 1
+                        continue
                     candidates.append(cand)
-            candidates.sort(key=lambda c: (
-                float(c["master_vote"].get("consensus_pct", 0.0)), float(c.get("quality_score", 0.0)),
-                float(c["decision"].get("confidence", 0.0)), float(c["ticker"].get("turnover_usdt") or 0.0)),
-                reverse=True)
+            # Keep the baseline ordering byte-for-byte equivalent when the
+            # experimental filter is disabled. In experiment mode, rank by the
+            # independent quality score first, then use the old tie-breakers.
+            if min_quality_score > 0:
+                candidates.sort(key=lambda c: (
+                    float(c.get("quality_score", 0.0)),
+                    float(c["master_vote"].get("consensus_pct", 0.0)),
+                    float(c["decision"].get("confidence", 0.0)),
+                    float(c["ticker"].get("turnover_usdt") or 0.0)),
+                    reverse=True)
+            else:
+                candidates.sort(key=lambda c: (
+                    float(c["master_vote"].get("consensus_pct", 0.0)),
+                    float(c.get("quality_score", 0.0)),
+                    float(c["decision"].get("confidence", 0.0)),
+                    float(c["ticker"].get("turnover_usdt") or 0.0)),
+                    reverse=True)
             open_dir = {LONG: 0, SHORT: 0}
             for s in open_trades:
                 open_dir[s["direction"]] += 1
@@ -262,13 +294,17 @@ def run_backtest(client: Any, days: float, n_symbols: int, step_min: int, out_di
                     "cost_ratio": (2 * config.TAKER_FEE_PCT + config.ASSUMED_SLIPPAGE_PCT) / max(1e-9, float(risk["risk_pct"])),
                     "triggers": "|".join(cand.get("triggers") or []),
                     "votes_pct": float(cand["master_vote"].get("consensus_pct", 0.0)),
+                    "quality_score": float(cand.get("quality_score", 0.0) or 0.0),
                 })
         if steps % 200 == 0:
             print(f"BACKTEST PROGRESS | step {steps} | signals so far {len(closed) + len(open_trades)} | {time.time() - t0:.0f}s")
         t += step_min * 60
 
     # trades still open at the end are reported separately
-    report = summarize(closed, open_trades, rejects, days, len(data))
+    report = summarize(closed, open_trades, rejects, actual_days, len(data))
+    report["start_time"] = start
+    report["end_time"] = end
+    report["min_quality_score"] = max(0.0, min(100.0, min_quality_score))
     write_outputs(closed, report, out_dir)
     return report
 
@@ -341,7 +377,7 @@ def summarize(closed: list[dict[str, Any]], still_open: list[dict[str, Any]], re
 def write_outputs(closed: list[dict[str, Any]], report: dict[str, Any], out_dir: str) -> None:
     os.makedirs(out_dir, exist_ok=True)
     fields = ["symbol", "direction", "group", "created_at", "entry", "sl_initial", "tp1", "tp2", "tp3",
-              "result", "tp_hit", "gross_r", "net_r", "risk_pct", "votes_pct", "triggers"]
+              "result", "tp_hit", "gross_r", "net_r", "risk_pct", "votes_pct", "quality_score", "triggers"]
     with open(os.path.join(out_dir, "backtest_trades.csv"), "w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
@@ -355,6 +391,7 @@ def format_report(r: dict[str, Any]) -> str:
     n = r["signals"]
     lines = [
         f"بک‌تست {r['days']:g} روز گذشته | {r['symbols']} ارز | همان منطق ربات",
+        f"حداقل امتیاز کیفیت آزمایشی: {r.get('min_quality_score', 0):.0f}/100 | این فیلتر فقط در بک‌تست فعال است",
         "━━━━━━━━━━━━━━━━━━━━━━",
         f"کل سیگنال‌های بسته‌شده: {n}  (هنوز باز: {r['still_open']})",
         f"✅ مثبت (حداقل TP1): {r['positive_tp1_plus']}  ({r['tp1_rate'] * 100:.0f}٪)",
@@ -387,9 +424,38 @@ def main() -> int:
     parser.add_argument("--symbols", type=int, default=40)
     parser.add_argument("--step-min", type=int, default=15)
     parser.add_argument("--out", default="backtest_out")
+    parser.add_argument(
+        "--min-quality-score", type=float, default=0.0,
+        help="Backtest-only quality gate (0 disables it; try 55/60/65/70).",
+    )
+    parser.add_argument(
+        "--end-time", type=int, default=None,
+        help="Fixed Unix timestamp so baseline and experiments replay identical dates.",
+    )
+    parser.add_argument(
+        "--previous-2-months", action="store_true",
+        help="Use the two most recently completed UTC calendar months (exclude current month).",
+    )
     parser.add_argument("--telegram", action="store_true")
     args = parser.parse_args()
-    report = run_backtest(KcexClient(), args.days, args.symbols, args.step_min, args.out)
+    start_time = None
+    end_time = args.end_time
+    if args.previous_2_months:
+        now = datetime.now(timezone.utc)
+        current_month_start = datetime(now.year, now.month, 1, tzinfo=timezone.utc)
+        end_dt = current_month_start
+        if current_month_start.month <= 2:
+            start_dt = datetime(current_month_start.year - 1, current_month_start.month + 10, 1, tzinfo=timezone.utc)
+        else:
+            start_dt = datetime(current_month_start.year, current_month_start.month - 2, 1, tzinfo=timezone.utc)
+        start_time = int(start_dt.timestamp())
+        end_time = int(end_dt.timestamp())
+        print(f"DATE RANGE | {start_dt:%Y-%m-%d} to {end_dt:%Y-%m-%d} UTC (end exclusive)")
+    report = run_backtest(
+        KcexClient(), args.days, args.symbols, args.step_min, args.out,
+        min_quality_score=args.min_quality_score, end_time=end_time,
+        start_time=start_time,
+    )
     text = format_report(report)
     print(text)
     if args.telegram and os.getenv("TELEGRAM_TOKEN"):
