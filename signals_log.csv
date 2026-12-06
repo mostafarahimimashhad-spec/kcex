@@ -1,1 +1,3 @@
 id,time_utc,hour_utc,symbol,group,direction,entry,sl,tp1,tp2,tp3,risk_pct,votes_pct,quality,triggers,atr_pct,btc_1h_pct,turnover_usdt,change_24h_pct,spread_pct,cost_ratio,result,r_multiple,tp_hit,closed_utc
+MUUSDT:LONG:1796581797,2026-12-06 18:29,18,MUUSDT,crypto,LONG,745.62,737.6314285714286,757.6028571428571,757.6028571428571,757.6028571428571,1.071,77.1,83.0,ema9_cross_5m,0.670,,10744316,0.56,0.0013,0.048,,,,
+KORUUSDT:LONG:1796581798,2026-12-06 18:29,18,KORUUSDT,crypto,LONG,7.865,7.698371428571429,8.114942857142857,8.114942857142857,8.114942857142857,2.119,64.9,79.1,ema9_cross_5m,1.327,,13446161,1.06,0.0127,0.030,,,,
