@@ -1,2 +1,2 @@
 id,time_utc,hour_utc,symbol,group,direction,entry,sl,tp1,tp2,tp3,risk_pct,votes_pct,quality,triggers,atr_pct,btc_1h_pct,turnover_usdt,change_24h_pct,spread_pct,cost_ratio,result,r_multiple,tp_hit,closed_utc
-ACTUSDT:LONG:1796512214,2026-12-05 23:10,23,ACTUSDT,crypto,LONG,0.009447,0.00925797142857143,0.009730542857142855,0.009730542857142855,0.009730542857142855,2.001,60.6,76.0,ema9_cross_5m|rsi_cross_50,1.258,,5293535,3.60,0.0106,0.030,,,,
+ACTUSDT:LONG:1796512214,2026-12-05 23:10,23,ACTUSDT,crypto,LONG,0.009447,0.00925797142857143,0.009730542857142855,0.009730542857142855,0.009730542857142855,2.001,60.6,76.0,ema9_cross_5m|rsi_cross_50,1.258,,5293535,3.60,0.0106,0.030,TP,1.500,1,2026-12-06 01:58
