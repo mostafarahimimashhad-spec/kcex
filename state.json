@@ -1,13 +1,13 @@
 {
   "open_interest": {
-    "BTCUSDT": 310213484.0,
-    "ETHUSDT": 550051092.0,
-    "SOLUSDT": 456772230.0,
-    "CKBUSDT": 17096194.0,
-    "BNBUSDT": 1412842.0,
-    "ZECUSDT": 682625.0,
+    "BTCUSDT": 342588148.0,
+    "ETHUSDT": 568455318.0,
+    "SOLUSDT": 463008000.0,
+    "CKBUSDT": 17141748.0,
+    "BNBUSDT": 1413896.0,
+    "ZECUSDT": 118225.0,
     "DOGEUSDT": 26220220.0,
-    "ANTUSDT": 4313050.0,
+    "ANTUSDT": 4314750.0,
     "HYPEUSDT": 1072656.0,
     "SOXLUSDT": 123896450.0,
     "BCHUSDT": 1421260.0,
@@ -16,21 +16,21 @@
     "SNDKUSDT": 339455100.0,
     "QNTUSDT": 32830.0,
     "NVDAUSDT": 17406060.0,
-    "NEARUSDT": 1722179.0,
+    "NEARUSDT": 1744174.0,
     "PEPEUSDT": 56244351.0,
     "SKHYNIXUSDT": 225822.0,
-    "BTWUSDT": 768.0,
-    "SOXSUSDT": 211854.0,
+    "BTWUSDT": 853.0,
+    "SOXSUSDT": 211884.0,
     "PONSUSDT": 7376.0,
     "FIGHTUSDT": 71527.0,
-    "ENAUSDT": 7825814.0,
+    "ENAUSDT": 8009914.0,
     "PUMPFUNUSDT": 5585877.0,
-    "LINKUSDT": 3908169.0,
+    "LINKUSDT": 3946300.0,
     "SPCXUSDT": 3417660.0,
     "TRUMPUSDT": 14953350.0,
     "EVAAUSDT": 853426.0,
-    "MSTRUSDT": 1557881.0,
-    "AAPLUSDT": 404733.0,
+    "MSTRUSDT": 1558381.0,
+    "AAPLUSDT": 405236.0,
     "QQQUSDT": 235900.0,
     "CRCLUSDT": 33856.0,
     "MNTUSDT": 15105.0,
@@ -45,7 +45,7 @@
     "MUUSDT": 184491.0,
     "OUSDT": 136550.0,
     "POWERUSDT": 835600.0,
-    "AAVEUSDT": 942820.0,
+    "AAVEUSDT": 1155883.0,
     "BSVUSDT": 266316.0,
     "WLDUSDT": 20130171.0,
     "DATAUSDT": 1861.0,
@@ -57,12 +57,13 @@
     "KORUUSDT": 102608430.0,
     "ADAUSDT": 4653310.0,
     "XAGUSDT": 30276725.0,
-    "AVAAIUSDT": 5982490.0,
+    "AVAAIUSDT": 8229283.0,
     "HBARUSDT": 3880874.0,
     "BULLAUSDT": 4363501.0,
     "MUBARAKUSDT": 278523.0,
     "ESPORTSUSDT": 9390908.0,
-    "PAXGUSDT": 415682.0
+    "PAXGUSDT": 415682.0,
+    "ARBUSDT": 43118495.0
   },
   "signals": {
     "MUUSDT:LONG": 1796581797.7113929,
@@ -82,8 +83,8 @@
       "status": "open",
       "tp_hit": 0,
       "created_at": 1796581797.7114086,
-      "checked_until": 1796595172.4936185,
-      "rev": 1796595172.4936185,
+      "checked_until": 1796598115.5419703,
+      "rev": 1796598115.5419703,
       "closed_at": null,
       "result": null
     },
@@ -117,10 +118,10 @@
   "pause_until": 0.0,
   "loss_streak": 1,
   "scan_cursor": 0,
-  "last_scan_at": 1796595170.798658,
-  "updated_at": 1796595182,
+  "last_scan_at": 1796598113.6839094,
+  "updated_at": 1796598123,
   "news_intelligence": {
-    "fetched_at": 1796595174.2126727,
+    "fetched_at": 1796598117.166877,
     "items": [
       {
         "source": "CoinDesk",
@@ -760,15 +761,6 @@
         "summary": "The law covers AI data centers and crypto mining sites and follows a pledge from Big Tech firms in March to cover the cost of their energy demands.",
         "url": "https://cointelegraph.com/news/trump-signs-law-making-data-centers-pay-their-own-grid-costs?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
         "published_at": 1796344639.0
-      },
-      {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "Metaplanet expands to US and plunges 15%, Nvidia’s Chinese chips: Asia Express",
-        "summary": "Japan’s Metaplanet launched a subsidiary in the US just as Bitcoin crashed to new lows. Nvidia boss tells Senators he believes its chips are being smuggled into China.",
-        "url": "https://cointelegraph.com/magazine/metaplanet-expands-to-us-and-plunges-15-nvidias-chinese-chips-asia-express?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796336833.0
       }
     ],
     "fear_greed": {
@@ -784,6 +776,6 @@
       "Reddit Ethereum:HTTPError"
     ],
     "feed_count": 9,
-    "headline_count": 72
+    "headline_count": 71
   }
 }
