@@ -1,13 +1,13 @@
 {
   "open_interest": {
-    "BTCUSDT": 271381068.0,
-    "ETHUSDT": 491148396.0,
-    "SOLUSDT": 447869680.0,
-    "CKBUSDT": 17036454.0,
-    "BNBUSDT": 1404328.0,
+    "BTCUSDT": 294868336.0,
+    "ETHUSDT": 506752290.0,
+    "SOLUSDT": 450467880.0,
+    "CKBUSDT": 17064273.0,
+    "BNBUSDT": 1410262.0,
     "ZECUSDT": 487625.0,
     "DOGEUSDT": 25705894.0,
-    "ANTUSDT": 4305050.0,
+    "ANTUSDT": 4298350.0,
     "HYPEUSDT": 1072656.0,
     "SOXLUSDT": 123896450.0,
     "BCHUSDT": 1396378.0,
@@ -16,11 +16,11 @@
     "SNDKUSDT": 339455100.0,
     "QNTUSDT": 32830.0,
     "NVDAUSDT": 17193540.0,
-    "NEARUSDT": 1639953.0,
+    "NEARUSDT": 1722179.0,
     "PEPEUSDT": 55123845.0,
     "SKHYNIXUSDT": 225822.0,
-    "BTWUSDT": 312.0,
-    "SOXSUSDT": 211702.0,
+    "BTWUSDT": 768.0,
+    "SOXSUSDT": 211854.0,
     "PONSUSDT": 7334.0,
     "FIGHTUSDT": 71527.0,
     "ENAUSDT": 7825814.0,
@@ -29,8 +29,8 @@
     "SPCXUSDT": 3417660.0,
     "TRUMPUSDT": 14953350.0,
     "EVAAUSDT": 690806.0,
-    "MSTRUSDT": 1557371.0,
-    "AAPLUSDT": 404522.0,
+    "MSTRUSDT": 1557381.0,
+    "AAPLUSDT": 404732.0,
     "QQQUSDT": 235900.0,
     "CRCLUSDT": 33856.0,
     "MNTUSDT": 15105.0,
@@ -57,7 +57,7 @@
     "KORUUSDT": 102607612.0,
     "ADAUSDT": 4653310.0,
     "XAGUSDT": 30276725.0,
-    "AVAAIUSDT": 3268285.0,
+    "AVAAIUSDT": 5982490.0,
     "HBARUSDT": 3819130.0,
     "BULLAUSDT": 4177042.0,
     "MUBARAKUSDT": 278523.0,
@@ -81,8 +81,8 @@
       "status": "open",
       "tp_hit": 0,
       "created_at": 1796581797.7114086,
-      "checked_until": 1796588714.528102,
-      "rev": 1796588714.528102,
+      "checked_until": 1796591966.795787,
+      "rev": 1796591966.795787,
       "closed_at": null,
       "result": null
     },
@@ -96,25 +96,30 @@
       "tp1": 8.114942857142857,
       "tp2": 8.114942857142857,
       "tp3": 8.114942857142857,
-      "status": "open",
+      "status": "closed",
       "tp_hit": 0,
       "created_at": 1796581798.4752774,
       "checked_until": 1796588714.528102,
-      "rev": 1796588714.528102,
-      "closed_at": null,
-      "result": null
+      "rev": 1796591966.795787,
+      "closed_at": 1796591966.795787,
+      "result": "SL",
+      "logged": true
     }
   },
-  "stats": {},
+  "stats": {
+    "sl": 1
+  },
   "schema_version": 3,
-  "sl_lock": {},
+  "sl_lock": {
+    "KORUUSDT": 1796597367.1522534
+  },
   "pause_until": 0.0,
-  "loss_streak": 0,
+  "loss_streak": 1,
   "scan_cursor": 0,
-  "last_scan_at": 1796588712.889245,
-  "updated_at": 1796588720,
+  "last_scan_at": 1796591965.620791,
+  "updated_at": 1796591973,
   "news_intelligence": {
-    "fetched_at": 1796588715.8529363,
+    "fetched_at": 1796591969.3585443,
     "items": [
       {
         "source": "CoinDesk",
@@ -790,24 +795,6 @@
         "summary": "Starknet targets a Q1 2027 mainnet launch as crypto industry leaders seek access to undisclosed findings on cryptographic vulnerabilities.",
         "url": "https://cointelegraph.com/news/strk-jumps-starknet-quantum-resistant-l1-nikita-bier?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
         "published_at": 1796335104.0
-      },
-      {
-        "source": "Decrypt",
-        "category": "news",
-        "trust": 0.7,
-        "title": "'Code Red': Coinbase CEO Orders Employees to Accelerate Post-Quantum Protections",
-        "summary": "Coinbase is making quantum-resistant security its top priority after a U.S. intelligence warning rattled crypto markets, despite CEO Brian Armstrong saying customer assets face no immediate threat from recent discoveries.",
-        "url": "https://decrypt.co/384535/code-red-coinbase-ceo-orders-employees-accelerate-post-quantum",
-        "published_at": 1796332562.0
-      },
-      {
-        "source": "Decrypt",
-        "category": "news",
-        "trust": 0.7,
-        "title": "Zcash Pumps as Bitcoin Crashes, With a Quantum-Safe Upgrade Due in Weeks",
-        "summary": "Zakura’s proposed “Bonsai” signature scheme, which developers reached broad consensus to deploy in December, sent ZEC up 17% even as Bitcoin plunged to a multi-year low on the same quantum fears.",
-        "url": "https://decrypt.co/384534/zcash-pumps-bitcoin-crashes-quantum-safe-upgrade",
-        "published_at": 1796330188.0
       }
     ],
     "fear_greed": {
@@ -818,11 +805,11 @@
     "source_errors": [
       "Coinbase Blog:HTTPError",
       "Solana News:HTTPError",
+      "Reddit Ethereum:HTTPError",
       "Reddit Bitcoin:HTTPError",
-      "Reddit CryptoCurrency:HTTPError",
-      "Reddit Ethereum:HTTPError"
+      "Reddit CryptoCurrency:HTTPError"
     ],
     "feed_count": 9,
-    "headline_count": 77
+    "headline_count": 75
   }
 }
