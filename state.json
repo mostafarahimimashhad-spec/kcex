@@ -1,13 +1,13 @@
 {
   "open_interest": {
-    "BTCUSDT": 231515704.0,
-    "ETHUSDT": 471793050.0,
-    "SOLUSDT": 446433780.0,
-    "CKBUSDT": 17007216.0,
-    "BNBUSDT": 1399804.0,
-    "ZECUSDT": 398000.0,
-    "DOGEUSDT": 25367200.0,
-    "ANTUSDT": 4296800.0,
+    "BTCUSDT": 271381068.0,
+    "ETHUSDT": 491148396.0,
+    "SOLUSDT": 447869680.0,
+    "CKBUSDT": 17036454.0,
+    "BNBUSDT": 1404328.0,
+    "ZECUSDT": 487625.0,
+    "DOGEUSDT": 25705894.0,
+    "ANTUSDT": 4305050.0,
     "HYPEUSDT": 1072656.0,
     "SOXLUSDT": 123896450.0,
     "BCHUSDT": 1396378.0,
@@ -22,12 +22,12 @@
     "BTWUSDT": 312.0,
     "SOXSUSDT": 211702.0,
     "PONSUSDT": 7334.0,
-    "FIGHTUSDT": 65207.0,
+    "FIGHTUSDT": 71527.0,
     "ENAUSDT": 7825814.0,
     "PUMPFUNUSDT": 5585877.0,
     "LINKUSDT": 3908169.0,
-    "SPCXUSDT": 3258390.0,
-    "TRUMPUSDT": 14950394.0,
+    "SPCXUSDT": 3417660.0,
+    "TRUMPUSDT": 14953350.0,
     "EVAAUSDT": 690806.0,
     "MSTRUSDT": 1557371.0,
     "AAPLUSDT": 404522.0,
@@ -46,7 +46,7 @@
     "OUSDT": 136550.0,
     "POWERUSDT": 539487.0,
     "AAVEUSDT": 942820.0,
-    "BSVUSDT": 265394.0,
+    "BSVUSDT": 265406.0,
     "WLDUSDT": 20130171.0,
     "DATAUSDT": 1861.0,
     "VVVUSDT": 287714.0,
@@ -55,10 +55,10 @@
     "ALGOUSDT": 3539316.0,
     "COMPUSDT": 91417.0,
     "KORUUSDT": 102607612.0,
-    "ADAUSDT": 4646290.0,
+    "ADAUSDT": 4653310.0,
     "XAGUSDT": 30276725.0,
     "AVAAIUSDT": 3268285.0,
-    "HBARUSDT": 3461968.0,
+    "HBARUSDT": 3819130.0,
     "BULLAUSDT": 4177042.0,
     "MUBARAKUSDT": 278523.0,
     "ESPORTSUSDT": 9390908.0
@@ -81,8 +81,8 @@
       "status": "open",
       "tp_hit": 0,
       "created_at": 1796581797.7114086,
-      "checked_until": 1796585443.7747867,
-      "rev": 1796585443.7747867,
+      "checked_until": 1796588714.528102,
+      "rev": 1796588714.528102,
       "closed_at": null,
       "result": null
     },
@@ -99,8 +99,8 @@
       "status": "open",
       "tp_hit": 0,
       "created_at": 1796581798.4752774,
-      "checked_until": 1796585443.7747867,
-      "rev": 1796585443.7747867,
+      "checked_until": 1796588714.528102,
+      "rev": 1796588714.528102,
       "closed_at": null,
       "result": null
     }
@@ -111,10 +111,10 @@
   "pause_until": 0.0,
   "loss_streak": 0,
   "scan_cursor": 0,
-  "last_scan_at": 1796585442.286233,
-  "updated_at": 1796585455,
+  "last_scan_at": 1796588712.889245,
+  "updated_at": 1796588720,
   "news_intelligence": {
-    "fetched_at": 1796585445.5541852,
+    "fetched_at": 1796588715.8529363,
     "items": [
       {
         "source": "CoinDesk",
@@ -808,15 +808,6 @@
         "summary": "Zakura’s proposed “Bonsai” signature scheme, which developers reached broad consensus to deploy in December, sent ZEC up 17% even as Bitcoin plunged to a multi-year low on the same quantum fears.",
         "url": "https://decrypt.co/384534/zcash-pumps-bitcoin-crashes-quantum-safe-upgrade",
         "published_at": 1796330188.0
-      },
-      {
-        "source": "Decrypt",
-        "category": "news",
-        "trust": 0.7,
-        "title": "Elon Musk Says Bitcoin Is 'Safe for Now': What Does That Mean Exactly?",
-        "summary": "A cryptic tweet from Elon Musk followed warnings from the U.S. government and tech giants about cryptography. Here's what is known about the potential threat to Bitcoin and its security.",
-        "url": "https://decrypt.co/384526/elon-musk-bitcoin-safe-for-now-what-does-that-mean-exactly",
-        "published_at": 1796326682.0
       }
     ],
     "fear_greed": {
@@ -826,12 +817,12 @@
     },
     "source_errors": [
       "Coinbase Blog:HTTPError",
-      "Reddit Ethereum:HTTPError",
-      "Reddit CryptoCurrency:HTTPError",
       "Solana News:HTTPError",
-      "Reddit Bitcoin:HTTPError"
+      "Reddit Bitcoin:HTTPError",
+      "Reddit CryptoCurrency:HTTPError",
+      "Reddit Ethereum:HTTPError"
     ],
     "feed_count": 9,
-    "headline_count": 78
+    "headline_count": 77
   }
 }
