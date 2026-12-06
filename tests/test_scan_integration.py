@@ -63,9 +63,14 @@ class FakeKcexClient:
 
 def fake_early_entry(direction, c5, c15, atr_value, support, resistance, live_price=None):
     entry = float(c5[-1]["close"])
-    risk = make_risk_levels(direction, entry, atr_value, support, resistance)
-    if not risk:
-        return None
+    stop_distance = max(float(atr_value) * 1.2, entry * 0.01)
+    target_distance = stop_distance * config.TARGET_RR
+    risk = {"entry": entry, "sl": entry - stop_distance if direction == "LONG" else entry + stop_distance,
+            "tp1": entry + target_distance if direction == "LONG" else entry - target_distance,
+            "tp2": entry + target_distance if direction == "LONG" else entry - target_distance,
+            "tp3": entry + target_distance if direction == "LONG" else entry - target_distance,
+            "risk_pct": stop_distance / entry * 100.0, "stop_atr": stop_distance / atr_value,
+            "structure_level": support, "opposing_level": resistance, "tp1_room_r": 5.0}
     return {"direction": direction, "entry": entry, "risk": risk,
             "triggers": ["break_5m"], "created_at": time.time()}
 
@@ -80,10 +85,12 @@ class ScanIntegrationTests(unittest.TestCase):
         with (
             patch.object(config, "SIGNAL_LOG_FILE", log_path),
             patch.object(config, "MIN_STOP_PCT", 0.1),
+            patch.object(config, "MIN_QUALITY_SCORE", 0.0),
             patch.object(config, "MAX_COST_RISK_RATIO", 10.0),
             patch("bot.load_state", return_value=state),
             patch("bot.save_state", side_effect=lambda value: None),
             patch("bot.send_message", side_effect=sent.append),
+            patch("bot.get_market_intelligence", return_value={"items": [], "fear_greed": None, "headline_count": 0, "feed_count": 0, "source_errors": []}),
             patch("bot.time.sleep", return_value=None),
             patch.object(config, "NATIVE_FLOW_MAX_SYMBOLS_PER_SCAN", 0),
             patch.object(config, "EXTERNAL_FLOW_ENABLED", False),
@@ -103,9 +110,12 @@ class ScanIntegrationTests(unittest.TestCase):
         self.assertTrue(all(isinstance(message, str) for message in sent))
         self.assertTrue(all(len(message) <= 4096 for message in sent))
         self.assertTrue(sent, "a signal must be sent")
-        self.assertIn("سیگنال زودهنگام", sent[0])
+        self.assertIn("مبنای تحلیل: ۱H", sent[0])
+        self.assertIn("هدف سود", sent[0])
         self.assertNotIn("آماده‌باش", sent[0])
         self.assertNotIn("پولبک", sent[0])
+        self.assertNotIn("TP2", sent[0])
+        self.assertNotIn("TP3", sent[0])
         self.assertLessEqual(len(sent), 4)
         self.assertEqual(len(state["tracked_signals"]), len(sent))
         import signal_log
