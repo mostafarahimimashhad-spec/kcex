@@ -1,25 +1,25 @@
 {
   "open_interest": {
-    "BTCUSDT": 342588148.0,
-    "ETHUSDT": 568455318.0,
-    "SOLUSDT": 463008000.0,
-    "CKBUSDT": 17141748.0,
-    "BNBUSDT": 1413896.0,
+    "BTCUSDT": 367556728.0,
+    "ETHUSDT": 583226010.0,
+    "SOLUSDT": 469710650.0,
+    "CKBUSDT": 17178828.0,
+    "BNBUSDT": 1416272.0,
     "ZECUSDT": 118225.0,
-    "DOGEUSDT": 26220220.0,
-    "ANTUSDT": 4314750.0,
-    "HYPEUSDT": 1072656.0,
+    "DOGEUSDT": 26725918.0,
+    "ANTUSDT": 4317050.0,
+    "HYPEUSDT": 1612676.0,
     "SOXLUSDT": 123896450.0,
-    "BCHUSDT": 1421260.0,
+    "BCHUSDT": 1434451.0,
     "XRPUSDT": 1097033.0,
-    "STRKUSDT": 71081918.0,
+    "STRKUSDT": 81145341.0,
     "SNDKUSDT": 339455100.0,
     "QNTUSDT": 32830.0,
-    "NVDAUSDT": 17406060.0,
-    "NEARUSDT": 1744174.0,
-    "PEPEUSDT": 56244351.0,
+    "NVDAUSDT": 17510880.0,
+    "NEARUSDT": 1749350.0,
+    "PEPEUSDT": 56773609.0,
     "SKHYNIXUSDT": 225822.0,
-    "BTWUSDT": 853.0,
+    "BTWUSDT": 915.0,
     "SOXSUSDT": 211884.0,
     "PONSUSDT": 7376.0,
     "FIGHTUSDT": 71527.0,
@@ -34,14 +34,14 @@
     "QQQUSDT": 235900.0,
     "CRCLUSDT": 33856.0,
     "MNTUSDT": 15105.0,
-    "SNXXUSDT": 11019.0,
+    "SNXXUSDT": 11289.0,
     "SUIUSDT": 29719716.0,
     "SKHYUSDT": 1008679.0,
     "RENDERUSDT": 443422.0,
     "UNIUSDT": 178244.0,
     "WLFIUSDT": 7389868.0,
     "MEMEUSDT": 30438565.0,
-    "XAUUSDT": 3653080.0,
+    "XAUUSDT": 5062192.0,
     "MUUSDT": 184491.0,
     "OUSDT": 136550.0,
     "POWERUSDT": 835600.0,
@@ -51,17 +51,17 @@
     "DATAUSDT": 1861.0,
     "VVVUSDT": 287714.0,
     "SPYUSDT": 250532.0,
-    "XPLUSDT": 11598069.0,
+    "XPLUSDT": 16384598.0,
     "ALGOUSDT": 3896226.0,
     "COMPUSDT": 91417.0,
-    "KORUUSDT": 102608430.0,
-    "ADAUSDT": 4653310.0,
+    "KORUUSDT": 102614970.0,
+    "ADAUSDT": 4659241.0,
     "XAGUSDT": 30276725.0,
     "AVAAIUSDT": 8229283.0,
-    "HBARUSDT": 3880874.0,
+    "HBARUSDT": 110168.0,
     "BULLAUSDT": 4363501.0,
     "MUBARAKUSDT": 278523.0,
-    "ESPORTSUSDT": 9390908.0,
+    "ESPORTSUSDT": 10390235.0,
     "PAXGUSDT": 415682.0,
     "ARBUSDT": 43118495.0
   },
@@ -80,13 +80,14 @@
       "tp1": 757.6028571428571,
       "tp2": 757.6028571428571,
       "tp3": 757.6028571428571,
-      "status": "open",
+      "status": "closed",
       "tp_hit": 0,
       "created_at": 1796581797.7114086,
       "checked_until": 1796598115.5419703,
-      "rev": 1796598115.5419703,
-      "closed_at": null,
-      "result": null
+      "rev": 1796600881.9531758,
+      "closed_at": 1796600881.9531758,
+      "result": "SL",
+      "logged": true
     },
     "KORUUSDT:LONG:1796581798": {
       "symbol": "KORUUSDT",
@@ -109,20 +110,30 @@
     }
   },
   "stats": {
-    "sl": 1
+    "sl": 2
   },
   "schema_version": 3,
   "sl_lock": {
-    "KORUUSDT": 1796597367.1522534
+    "KORUUSDT": 1796597367.1522534,
+    "MUUSDT": 1796606282.3393195
   },
   "pause_until": 0.0,
-  "loss_streak": 1,
+  "loss_streak": 2,
   "scan_cursor": 0,
-  "last_scan_at": 1796598113.6839094,
-  "updated_at": 1796598123,
+  "last_scan_at": 1796600879.6447563,
+  "updated_at": 1796600892,
   "news_intelligence": {
-    "fetched_at": 1796598117.166877,
+    "fetched_at": 1796600884.2802649,
     "items": [
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "Crypto fights back! Did AI find a secret NSA backdoor? Hodler’s Digest",
+        "summary": "The crypto industry is in the fight of its life as the race to PQAI begins. Some cryptographers and politicians believe AI may be uncovering attacks already known to the NSA.",
+        "url": "https://cointelegraph.com/magazine/crypto-fights-back-did-ai-find-a-secret-nsa-backdoor-hodlers-digest?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796599098.0
+      },
       {
         "source": "CoinDesk",
         "category": "news",
@@ -769,13 +780,13 @@
       "timestamp": 1796515200
     },
     "source_errors": [
-      "Coinbase Blog:HTTPError",
-      "Solana News:HTTPError",
-      "Reddit Bitcoin:HTTPError",
       "Reddit CryptoCurrency:HTTPError",
-      "Reddit Ethereum:HTTPError"
+      "Reddit Bitcoin:HTTPError",
+      "Coinbase Blog:HTTPError",
+      "Reddit Ethereum:HTTPError",
+      "Solana News:HTTPError"
     ],
     "feed_count": 9,
-    "headline_count": 71
+    "headline_count": 72
   }
 }
