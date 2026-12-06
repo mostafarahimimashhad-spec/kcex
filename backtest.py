@@ -104,7 +104,11 @@ def load_symbol(client: Any, api_symbol: str, start: int, end: int) -> dict[str,
             warm = step * (config.KLINE_LIMIT + 5)
             rows: list[dict[str, float]] = []
             for chunk in (900, 400, 150):
-                rows = client.get_klines_range(api_symbol, interval, start - warm, end, chunk=chunk)
+                try:
+                    rows = client.get_klines_range(api_symbol, interval, start - warm, end, chunk=chunk)
+                except TypeError:
+                    # Small test adapters and older clients may not expose chunk=.
+                    rows = client.get_klines_range(api_symbol, interval, start - warm, end)
                 if len(rows) >= 2:
                     span = (rows[-1]["time"] - rows[0]["time"]) / step + 1
                     if len(rows) >= 0.9 * span:
@@ -138,7 +142,8 @@ def make_ticker(base: dict[str, Any], c5: list, c1h: list) -> dict[str, Any]:
     return t
 
 
-def run_backtest(client: Any, days: float, n_symbols: int, step_min: int, out_dir: str) -> dict[str, Any]:
+def run_backtest(client: Any, days: float, n_symbols: int, step_min: int, out_dir: str,
+                 min_quality_score: float | None = None) -> dict[str, Any]:
     end = int(time.time())
     start = end - int(days * 86400)
     contracts, _ = eligible_contracts(client.get_contracts())
@@ -183,7 +188,7 @@ def run_backtest(client: Any, days: float, n_symbols: int, step_min: int, out_di
 
     def close_trade(sig: dict[str, Any], price: float, t_now: float) -> None:
         result = str(sig["result"])
-        price = float(sig["tp3"]) if result == "TP3" else float(price)
+        price = float(sig["tp1"]) if result == "TP" else float(price)
         gross = tracker.r_multiple(sig, result, price)
         cost_r = float(sig["cost_ratio"])
         sig["gross_r"], sig["net_r"], sig["closed_at_bt"] = gross, gross - cost_r, t_now
@@ -201,7 +206,7 @@ def run_backtest(client: Any, days: float, n_symbols: int, step_min: int, out_di
                 if name == "SL":
                     loss_streak += 1
                     sl_lock[sig["symbol"]] = t + config.SYMBOL_SL_LOCK_HOURS * 3600
-                elif name in ("TP", "TP1", "TP2", "TP3"):
+                elif name == "TP":
                     loss_streak = 0
             if sig["status"] == tracker.CLOSED:
                 last = events[-1][1] if events else s5.candles[hi - 1]["close"]
@@ -253,6 +258,8 @@ def run_backtest(client: Any, days: float, n_symbols: int, step_min: int, out_di
                     continue
                 if cand is None:
                     rejects[reject] = rejects.get(reject, 0) + 1
+                elif min_quality_score is not None and float(cand.get("quality_score", 0.0)) < float(min_quality_score):
+                    rejects["quality_floor_rejected"] = rejects.get("quality_floor_rejected", 0) + 1
                 else:
                     candidates.append(cand)
             candidates.sort(key=lambda c: (
@@ -293,6 +300,7 @@ def run_backtest(client: Any, days: float, n_symbols: int, step_min: int, out_di
         trade["grid"] = replay_grid(trade, data[trade["symbol"]]["Min5"])
     covered = sorted((end - series["Min5"].candles[0]["time"]) / 86400.0 for series in data.values())
     report = summarize(closed, open_trades, rejects, days, len(data), covered_days=covered[len(covered) // 2])
+    report["min_quality_score"] = min_quality_score
     write_outputs(closed, report, out_dir)
     return report
 
@@ -407,7 +415,7 @@ def summarize(closed: list[dict[str, Any]], still_open: list[dict[str, Any]], re
         "symbols": symbols, "signals": n, "still_open": len(still_open),
         "positive_tp1_plus": positive, "negative_sl": negative,
         "tp2_plus": sum(1 for s in closed if int(s["tp_hit"]) >= 2),
-        "tp3": sum(1 for s in closed if s["result"] == "TP3"),
+        "tp3": 0,
         "breakeven": sum(1 for s in closed if s["result"] == "BE"),
         "expired": sum(1 for s in closed if s["result"] == "EXPIRED"),
         "tp1_rate": positive / n if n else 0.0,

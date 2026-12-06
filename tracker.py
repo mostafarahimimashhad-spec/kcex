@@ -95,9 +95,14 @@ def evaluate(sig: dict[str, Any], candles: list[dict[str, float]], now: float,
     events: list[tuple[str, float, float]] = []
     direction = sig["direction"]
     start = float(sig.get("checked_until", sig.get("created_at", 0)))
-    single = bool(getattr(config, "SINGLE_TARGET_MODE", False))
+    signal_created_at = float(sig.get("created_at", start))
+    single = bool(getattr(config, "SINGLE_TARGET_MODE", True))
     for candle in candles:
         t = float(candle["time"])
+        # OHLC cannot reveal whether a level was touched before or after a signal's
+        # creation inside the same candle. Skip that candle conservatively.
+        if t < signal_created_at:
+            continue
         if t + step <= start:  # candle finished before the last check
             continue
         high, low = float(candle["high"]), float(candle["low"])
