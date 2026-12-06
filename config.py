@@ -45,21 +45,21 @@ HTTP_TIMEOUT_SECONDS = env_int("HTTP_TIMEOUT_SECONDS", 18)
 REQUEST_DELAY_SECONDS = env_float("REQUEST_DELAY_SECONDS", 0.15)
 TELEGRAM_SEND_DELAY_SECONDS = env_float("TELEGRAM_SEND_DELAY_SECONDS", 0.35)
 # Quality-first limit: no more than three signals can be sent in one discovery run.
-_raw_max_signals = env_int("MAX_SIGNALS_PER_SCAN", 3)
-MAX_SIGNALS_PER_SCAN = min(3, max(1, _raw_max_signals if _raw_max_signals > 0 else 3))
-SIGNAL_COOLDOWN_MINUTES = env_int("SIGNAL_COOLDOWN_MINUTES", 180)
+_raw_max_signals = env_int("MAX_SIGNALS_PER_SCAN", 4)
+MAX_SIGNALS_PER_SCAN = min(4, max(1, _raw_max_signals if _raw_max_signals > 0 else 4))
+SIGNAL_COOLDOWN_MINUTES = env_int("SIGNAL_COOLDOWN_MINUTES", 90)
 # Legacy pullback settings (kept only for backwards-compatible imports/tests).
 PULLBACK_ZONE_HALF_WIDTH_ATR = env_float("PULLBACK_ZONE_HALF_WIDTH_ATR", 0.16)
 MAX_PULLBACK_DISTANCE_ATR = env_float("MAX_PULLBACK_DISTANCE_ATR", 2.50)
 PULLBACK_INVALIDATION_ATR = env_float("PULLBACK_INVALIDATION_ATR", 0.55)
 PULLBACK_SETUP_TTL_SECONDS = env_int("PULLBACK_SETUP_TTL_SECONDS", 21600)
 # The workflow wakes every 5m; new market discovery defaults to every 15m.
-SCAN_INTERVAL_SECONDS = max(300, env_int("SCAN_INTERVAL_SECONDS", 900))
+SCAN_INTERVAL_SECONDS = max(240, env_int("SCAN_INTERVAL_SECONDS", 240))
 TRACK_CHECK_INTERVAL_SECONDS = max(300, env_int("TRACK_CHECK_INTERVAL_SECONDS", 300))
 
 # Main engine: 15 legacy technical votes are retained as one input, not as the
 # sole gate. The composite engine dynamically renormalizes missing data.
-MIN_CONSENSUS_PCT = env_float("MIN_CONSENSUS_PCT", 75.0)
+MIN_CONSENSUS_PCT = env_float("MIN_CONSENSUS_PCT", 62.0)
 MIN_VOTE_COVERAGE_PCT = env_float("MIN_VOTE_COVERAGE_PCT", 55.0)
 MIN_BASE_COVERAGE_FOR_SIGNAL = env_float("MIN_BASE_COVERAGE_FOR_SIGNAL", 55.0)
 MIN_COMPOSITE_COVERAGE_PCT = env_float("MIN_COMPOSITE_COVERAGE_PCT", 62.0)
@@ -79,7 +79,7 @@ COMPOSITE_BIAS_THRESHOLD = env_float("COMPOSITE_BIAS_THRESHOLD", 0.20)
 # Explicit indicator-vote gate: directional support is measured against all valid
 # configured vote weight, while agreement excludes neutral votes.
 # Winning side must lead the opposite side by at least this many ballot points.
-MIN_VOTE_MARGIN_PCT = env_float("MIN_VOTE_MARGIN_PCT", 18.0)
+MIN_VOTE_MARGIN_PCT = env_float("MIN_VOTE_MARGIN_PCT", 12.0)
 MIN_DIRECTIONAL_VOTE_WEIGHT_PCT = env_float("MIN_DIRECTIONAL_VOTE_WEIGHT_PCT", 55.0)
 MIN_INDICATOR_AGREEMENT_PCT = env_float("MIN_INDICATOR_AGREEMENT_PCT", 70.0)
 MIN_SUPPORTING_INDICATOR_VOTES = env_int("MIN_SUPPORTING_INDICATOR_VOTES", 6)
@@ -180,9 +180,9 @@ TAKER_FEE_PCT = env_float("TAKER_FEE_PCT", 0.01)
 ASSUMED_SLIPPAGE_PCT = env_float("ASSUMED_SLIPPAGE_PCT", 0.03)
 MAX_COST_RISK_RATIO = env_float("MAX_COST_RISK_RATIO", 0.15)
 # Correlation cap: open trades in one direction behave like one big BTC bet.
-MAX_OPEN_SAME_DIRECTION = env_int("MAX_OPEN_SAME_DIRECTION", 2)
+MAX_OPEN_SAME_DIRECTION = env_int("MAX_OPEN_SAME_DIRECTION", 4)
 # Loss protection.
-SYMBOL_SL_LOCK_HOURS = env_float("SYMBOL_SL_LOCK_HOURS", 4.0)
+SYMBOL_SL_LOCK_HOURS = env_float("SYMBOL_SL_LOCK_HOURS", 1.5)
 LOSS_STREAK_PAUSE_COUNT = env_int("LOSS_STREAK_PAUSE_COUNT", 4)
 LOSS_STREAK_PAUSE_MINUTES = env_int("LOSS_STREAK_PAUSE_MINUTES", 60)
 
@@ -196,7 +196,7 @@ SINGLE_TARGET_ROOM_FACTOR = env_float("SINGLE_TARGET_ROOM_FACTOR", 0.9)
 # momentum (24h/72h/168h returns) and a 200-period EMA (Paul Tudor Jones style),
 # plus BTC regime for altcoins. TREND_GATE_SET picks which ones are required.
 TREND_GATES_ENABLED = env_bool("TREND_GATES_ENABLED", True)
-TREND_GATE_SET = os.getenv("TREND_GATE_SET", "ema200,tsmom")
+TREND_GATE_SET = os.getenv("TREND_GATE_SET", "ema200")
 TSMOM_MIN_AGREE = env_int("TSMOM_MIN_AGREE", 2)
 DONCHIAN_LEN = env_int("DONCHIAN_LEN", 55)
 DONCHIAN_MIN_POSITION = env_float("DONCHIAN_MIN_POSITION", 0.6)

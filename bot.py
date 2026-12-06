@@ -626,8 +626,8 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         ),
         reverse=True,
     )
-    # Quality-first hard cap: no more than three signals per discovery run.
-    max_send = min(3, config.MAX_SIGNALS_PER_SCAN)
+    # Hard cap: no more than MAX_SIGNALS_PER_SCAN (4) signals per discovery run.
+    max_send = config.MAX_SIGNALS_PER_SCAN
     open_by_direction = {LONG: 0, SHORT: 0}
     for open_sig in open_signals(state).values():
         if open_sig.get("direction") in open_by_direction:
@@ -642,7 +642,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         open_by_direction[item["direction"]] = open_by_direction.get(item["direction"], 0) + 1
         signals_to_send.append(item)
     if len(signal_candidates) > len(signals_to_send):
-        print(f"TOP-3 | sent_limit={len(signals_to_send)} held_back={len(signal_candidates) - len(signals_to_send)} corr_capped={stats['corr_capped']}")
+        print(f"TOP-N | sent_limit={len(signals_to_send)} held_back={len(signal_candidates) - len(signals_to_send)} corr_capped={stats['corr_capped']}")
 
     sent = 0
     for item in signals_to_send:
@@ -731,7 +731,14 @@ def main() -> int:
         else:
             run_scan(client)
         return 0
+    except KcexAPIError as exc:
+        # Temporary exchange/network failure, not a code bug: exit 0 so the
+        # 5-minute workflow stays green and the next run simply retries.
+        print(f"BOT WARNING (temporary API failure, will retry next run): {exc}", file=sys.stderr)
+        return 0
     except Exception as exc:
+        import traceback
+        traceback.print_exc()
         print(f"BOT ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
 
