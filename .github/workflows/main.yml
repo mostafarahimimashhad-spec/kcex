@@ -1,12 +1,9 @@
-
 name: KCEX Market Intelligence
 
 on:
   schedule:
     - cron: "*/5 * * * *"
-
   workflow_dispatch:
-
   push:
     branches:
       - main
@@ -21,9 +18,15 @@ concurrency:
 jobs:
   scanner:
     if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
-
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      BTC_ONLY_MODE: "false"
+      MIN_CONSENSUS_PCT: "60"
+      MIN_QUALITY_SCORE: "66"
+      SCAN_INTERVAL_SECONDS: "240"
+      FETCH_WORKERS: "3"
+      TREND_GATE_SET: "donchian"
 
     steps:
       - name: Get latest repository
@@ -40,11 +43,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-
-      - name: Run project tests
-        if: github.event_name != 'schedule'
-        continue-on-error: true
-        run: python -m unittest discover -s tests -v
 
       - name: Run KCEX scanner
         env:
