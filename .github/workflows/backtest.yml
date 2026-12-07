@@ -1,0 +1,49 @@
+name: KCEX Backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Number of days to test"
+        default: "60"
+      symbols:
+        description: "Number of most liquid coins"
+        default: "15"
+      step_min:
+        description: "Minutes between replayed scans"
+        default: "30"
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Run tests
+        run: python -m unittest discover -s tests
+
+      - name: Run backtest
+        env:
+          MIN_24H_TURNOVER_USDT: "20000000"
+          EARLY_MIN_TRIGGERS: "2"
+          EARLY_MIN_VOLUME_RATIO: "1.3"
+          MIN_STOP_ATR_MULT: "1.5"
+          TREND_GATE_SET: "donchian"
+        run: python -u backtest.py --days ${{ inputs.days }} --symbols ${{ inputs.symbols }} --step-min ${{ inputs.step_min }} --cache candles_cache.json
+
+      - name: Upload results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: backtest-results
+          path: |
+            backtest_summary.txt
+            backtest_trades.csv
