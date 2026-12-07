@@ -47,9 +47,19 @@ class RiskTests(unittest.TestCase):
 
 
 class TriggerTests(unittest.TestCase):
-    def test_no_ema9_trigger(self):
-        trig = early_triggers(LONG, candles(60), candles(60, step=900))
-        self.assertNotIn("ema9_cross_5m", trig)
+    def test_triggers_are_15m_only(self):
+        trig = early_triggers(LONG, candles(80, step=900))
+        self.assertFalse(any(t.endswith("_5m") for t in trig))
+
+    def test_break_15m_fires(self):
+        rows = candles(80, step=900)
+        rows[-1] = {"time": rows[-1]["time"], "open": 100.0, "high": 102.0, "low": 99.9, "close": 101.5, "volume": 300.0}
+        self.assertIn("break_15m", early_triggers(LONG, rows))
+        self.assertNotIn("break_15m", early_triggers(SHORT, rows))
+
+    def test_4h_gate_required_by_default(self):
+        from trend_filters import required_gates
+        self.assertIn("4h", required_gates())
 
     def test_min_triggers_config(self):
         self.assertGreaterEqual(config.EARLY_MIN_TRIGGERS, 2)
