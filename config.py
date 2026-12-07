@@ -41,7 +41,7 @@ BTC_ONLY_MODE = env_bool("BTC_ONLY_MODE", False)
 BTC_SYMBOL = os.getenv("BTC_SYMBOL", "BTCUSDT").strip().upper() or "BTCUSDT"
 
 # Universe and scheduling.
-MIN_24H_TURNOVER_USDT = env_float("MIN_24H_TURNOVER_USDT", 5_000_000.0)
+MIN_24H_TURNOVER_USDT = env_float("MIN_24H_TURNOVER_USDT", 20_000_000.0)
 LONG_EXTREME_CHANGE_PCT = env_float("LONG_EXTREME_CHANGE_PCT", 100.0)
 SHORT_EXTREME_CHANGE_PCT = env_float("SHORT_EXTREME_CHANGE_PCT", -50.0)
 KLINE_LIMIT = env_int("KLINE_LIMIT", 220)
@@ -50,16 +50,11 @@ REQUEST_DELAY_SECONDS = env_float("REQUEST_DELAY_SECONDS", 0.15)
 TELEGRAM_SEND_DELAY_SECONDS = env_float("TELEGRAM_SEND_DELAY_SECONDS", 0.35)
 # Status report to Telegram when no signal was sent for this many hours (0 = off).
 HEARTBEAT_HOURS = env_float("HEARTBEAT_HOURS", 3.0)
-# Quality-first limit: no more than three signals can be sent in one discovery run.
+# Quality-first limit: at most four signals can be sent in one discovery run.
 _raw_max_signals = env_int("MAX_SIGNALS_PER_SCAN", 4)
 MAX_SIGNALS_PER_SCAN = min(4, max(1, _raw_max_signals if _raw_max_signals > 0 else 4))
 SIGNAL_COOLDOWN_MINUTES = env_int("SIGNAL_COOLDOWN_MINUTES", 90)
-# Legacy pullback settings (kept only for backwards-compatible imports/tests).
-PULLBACK_ZONE_HALF_WIDTH_ATR = env_float("PULLBACK_ZONE_HALF_WIDTH_ATR", 0.16)
-MAX_PULLBACK_DISTANCE_ATR = env_float("MAX_PULLBACK_DISTANCE_ATR", 2.50)
-PULLBACK_INVALIDATION_ATR = env_float("PULLBACK_INVALIDATION_ATR", 0.55)
-PULLBACK_SETUP_TTL_SECONDS = env_int("PULLBACK_SETUP_TTL_SECONDS", 21600)
-# The workflow wakes every 5m; new market discovery defaults to every 15m.
+# The workflow wakes every 5m; new market discovery runs at most every 4 minutes.
 SCAN_INTERVAL_SECONDS = max(240, env_int("SCAN_INTERVAL_SECONDS", 240))
 TRACK_CHECK_INTERVAL_SECONDS = max(300, env_int("TRACK_CHECK_INTERVAL_SECONDS", 300))
 
@@ -112,8 +107,8 @@ PRO_ANALYSIS_ENABLED = env_bool("PRO_ANALYSIS_ENABLED", True)
 # confluence; only severe extension / invalid data are hard rejects.
 MAX_ATR_PCT = env_float("MAX_ATR_PCT", 14.0)
 MAX_STOP_RISK_PCT = env_float("MAX_STOP_RISK_PCT", 6.0)
-MIN_STOP_ATR_MULT = env_float("MIN_STOP_ATR_MULT", 0.75)
-MAX_STOP_ATR_MULT = env_float("MAX_STOP_ATR_MULT", 2.20)
+MIN_STOP_ATR_MULT = env_float("MIN_STOP_ATR_MULT", 1.5)   # stop is never closer than 1.5 ATR
+MAX_STOP_ATR_MULT = env_float("MAX_STOP_ATR_MULT", 3.00)
 STOP_STRUCTURE_BUFFER_ATR = env_float("STOP_STRUCTURE_BUFFER_ATR", 0.25)
 MIN_TP1_ROOM_R = env_float("MIN_TP1_ROOM_R", 1.10)
 MIN_5M_VOLUME_RATIO = env_float("MIN_5M_VOLUME_RATIO", 1.05)
@@ -146,14 +141,14 @@ ATR_MEDIUM_VOL_PCT = env_float("ATR_MEDIUM_VOL_PCT", 1.5)
 
 # ---- Early entry (signal before the move, no pullback waiting stage) ----
 # Entry price is the current price. The move must still be young: price close
-# to EMA20 and at least one early trigger (5m break / squeeze release / 5m EMA9
-# cross with volume) must be present.
+# to EMA20 and at least two early triggers (5m break / 5m RSI cross of 50 / 15m squeeze
+# release) must fire together with above-average volume.
 EARLY_MAX_EXTENSION_ATR = env_float("EARLY_MAX_EXTENSION_ATR", 2.0)
-EARLY_MIN_TRIGGERS = env_int("EARLY_MIN_TRIGGERS", 1)
+EARLY_MIN_TRIGGERS = env_int("EARLY_MIN_TRIGGERS", 2)
 EARLY_BREAK_LOOKBACK = env_int("EARLY_BREAK_LOOKBACK", 6)
-EARLY_MIN_VOLUME_RATIO = env_float("EARLY_MIN_VOLUME_RATIO", 0.9)
+EARLY_MIN_VOLUME_RATIO = env_float("EARLY_MIN_VOLUME_RATIO", 1.3)
 # If the structural stop is too far, use an ATR stop instead of rejecting.
-ATR_STOP_MULT = env_float("ATR_STOP_MULT", 1.6)
+ATR_STOP_MULT = env_float("ATR_STOP_MULT", 1.8)
 STRUCTURE_GATE_RELAXED = env_bool("STRUCTURE_GATE_RELAXED", True)
 
 # ---- Open-signal tracking (SL / TP notifications) ----
