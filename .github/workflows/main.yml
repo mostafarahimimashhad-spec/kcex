@@ -26,7 +26,7 @@ jobs:
       MIN_QUALITY_SCORE: "66"
       SCAN_INTERVAL_SECONDS: "240"
       FETCH_WORKERS: "3"
-      TREND_GATE_SET: "donchian"
+      TREND_GATE_SET: "4h,donchian"
       MIN_24H_TURNOVER_USDT: "20000000"
       EARLY_MIN_TRIGGERS: "2"
       EARLY_MIN_VOLUME_RATIO: "1.3"
