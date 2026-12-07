@@ -1,39 +1,39 @@
 {
   "open_interest": {
-    "BTCUSDT": 58155916.0,
-    "ETHUSDT": 188248050.0,
-    "SOLUSDT": 525566710.0,
-    "ANTUSDT": 4506700.0,
-    "XAUUSDT": 2880328.0,
-    "BNBUSDT": 1540968.0,
-    "SOXLUSDT": 148220300.0,
-    "ZECUSDT": 608225.0,
-    "CKBUSDT": 19162925.0,
-    "DOGEUSDT": 35956810.0,
+    "BTCUSDT": 71122716.0,
+    "ETHUSDT": 198262566.0,
+    "SOLUSDT": 529526080.0,
+    "ANTUSDT": 4506750.0,
+    "XAUUSDT": 3893112.0,
+    "BNBUSDT": 1549042.0,
+    "SOXLUSDT": 148390250.0,
+    "ZECUSDT": 693000.0,
+    "CKBUSDT": 19189792.0,
+    "DOGEUSDT": 36247242.0,
     "SKHYNIXUSDT": 226765.0,
-    "NVDAUSDT": 20526240.0,
-    "EVAAUSDT": 1724567.0,
-    "SNDKUSDT": 347046000.0,
-    "XAGUSDT": 31613999.0,
-    "TRUMPUSDT": 15270453.0,
-    "POWERUSDT": 937025.0,
-    "HYPEUSDT": 3474055.0,
-    "SOXSUSDT": 220759.0,
-    "XRPUSDT": 1791758.0,
-    "KORUUSDT": 103302491.0,
-    "STRKUSDT": 19024390.0,
-    "BCHUSDT": 1469562.0,
-    "MUUSDT": 196091.0,
+    "NVDAUSDT": 20617520.0,
+    "EVAAUSDT": 1757001.0,
+    "SNDKUSDT": 347363875.0,
+    "XAGUSDT": 31710289.0,
+    "TRUMPUSDT": 15271626.0,
+    "POWERUSDT": 968210.0,
+    "HYPEUSDT": 3690310.0,
+    "SOXSUSDT": 220824.0,
+    "XRPUSDT": 1798845.0,
+    "KORUUSDT": 103322289.0,
+    "STRKUSDT": 21369197.0,
+    "BCHUSDT": 1476622.0,
+    "MUUSDT": 196111.0,
     "AAPLUSDT": 406355.0,
-    "PEPEUSDT": 69566223.0,
-    "MUBARAKUSDT": 319447.0,
+    "PEPEUSDT": 70384705.0,
+    "MUBARAKUSDT": 321352.0,
     "QQQUSDT": 238140.0,
-    "QNTUSDT": 44142.0,
+    "QNTUSDT": 45589.0,
     "SKHYUSDT": 1008686.0,
     "MSTRUSDT": 1561041.0,
-    "AVAAIUSDT": 3711857.0,
+    "AVAAIUSDT": 3712940.0,
     "SPCXUSDT": 4357670.0,
-    "CLUSDT": 2442455.0,
+    "CLUSDT": 2448023.0,
     "UNITREEUSDT": 1031421.0,
     "NEARUSDT": 1903714.0,
     "BTWUSDT": 3648.0,
@@ -72,8 +72,9 @@
     "TQQQUSDT": 69808.0,
     "SAMSUNGUSDT": 78746.0,
     "XAUTUSDT": 646538.0,
-    "BZUSDT": 877429.0,
-    "TSLAUSDT": 274330.0
+    "BZUSDT": 877657.0,
+    "TSLAUSDT": 274330.0,
+    "CRWVUSDT": 1506707.0
   },
   "signals": {
     "MUUSDT:LONG": 1796581797.7113929,
@@ -123,16 +124,43 @@
     "sl": 2
   },
   "schema_version": 3,
-  "last_scan_at": 1796651016.509461,
-  "updated_at": 1796652030,
+  "last_scan_at": 1796652970.1465473,
+  "updated_at": 1796653005,
   "sl_lock": {
     "KORUUSDT": 1796597367.1522534,
     "MUUSDT": 1796606282.3393195
   },
   "pause_until": 0.0,
   "news_intelligence": {
-    "fetched_at": 1796651021.0568206,
+    "fetched_at": 1796652972.2571816,
     "items": [
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "Here’s what happened in crypto today",
+        "summary": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.",
+        "url": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796652609.0
+      },
+      {
+        "source": "Decrypt",
+        "category": "news",
+        "trust": 0.7,
+        "title": "Strategy Buys $24M in Bitcoin, Says the 'Fear Is Louder Than the Threat'",
+        "summary": "Michael Saylor's firm also repurchased $293 million of its STRC preferred stock, as rival Bitcoin treasury firms take a more defensive stance.",
+        "url": "https://decrypt.co/384675/strategy-buys-24m-in-bitcoin-says-the-fear-is-louder-than-the-threat",
+        "published_at": 1796651501.0
+      },
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "UK to extend digital securities sandbox to 2032 under Project Athena",
+        "summary": "The UK Treasury expects tax guidance on tokenized funds by year-end and plans to replace paper share certificates with digital records from December 2027.",
+        "url": "https://cointelegraph.com/news/uk-project-athena-accelerate-financial-markets-tokenization?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796651467.0
+      },
       {
         "source": "Cointelegraph",
         "category": "news",
@@ -393,15 +421,6 @@
         "summary": "The Ethereum Foundation says a curve used by Tornado Cash and other privacy tools is insecure, even against non-quantum attackers.",
         "url": "https://decrypt.co/384656/tornado-cash-users-told-to-calmly-withdraw-as-ethereum-foundation-flags-bn254-flaw",
         "published_at": 1796570300.0
-      },
-      {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "Here’s what happened in crypto today",
-        "summary": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.",
-        "url": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796566800.0
       },
       {
         "source": "Cointelegraph",
@@ -780,15 +799,6 @@
         "summary": "The bank now sees Bitcoin ending 2026 at $60,000, as holders lock in what Glassnode called \"the largest capitulation day ever.\"",
         "url": "https://decrypt.co/384551/standard-chartered-halves-long-term-bitcoin-forecasts-over-ai-quantum-risks",
         "published_at": 1796399142.0
-      },
-      {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "Hyperliquid’s post-quantum technical proposal expected in Q1 2027",
-        "summary": "Hyperliquid is the latest crypto protocol to accelerate its post-quantum security shift after warnings from US security agencies about AI’s emerging threat to encryption systems.",
-        "url": "https://cointelegraph.com/news/hyperliquid-post-quantum-technical-proposal-q1-2027?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796392140.0
       }
     ],
     "fear_greed": {
@@ -797,14 +807,14 @@
       "timestamp": 1796601600
     },
     "source_errors": [
-      "Reddit Bitcoin:HTTPError",
       "Coinbase Blog:HTTPError",
-      "Reddit CryptoCurrency:HTTPError",
       "Solana News:HTTPError",
+      "Reddit Bitcoin:HTTPError",
+      "Reddit CryptoCurrency:HTTPError",
       "Reddit Ethereum:HTTPError"
     ],
     "feed_count": 9,
-    "headline_count": 73
+    "headline_count": 74
   },
   "last_signal_or_heartbeat_at": 1796651053.8874238,
   "loss_streak": 2,
