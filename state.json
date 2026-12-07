@@ -1,27 +1,27 @@
 {
   "open_interest": {
-    "BTCUSDT": 335709220.0,
-    "ETHUSDT": 146188422.0,
-    "SOLUSDT": 514236610.0,
+    "BTCUSDT": 337257144.0,
+    "ETHUSDT": 146273364.0,
+    "SOLUSDT": 514243140.0,
     "ANTUSDT": 4453300.0,
-    "XAUUSDT": 5091768.0,
-    "BNBUSDT": 1466582.0,
+    "XAUUSDT": 5098944.0,
+    "BNBUSDT": 1467036.0,
     "SOXLUSDT": 147445250.0,
-    "ZECUSDT": 314100.0,
+    "ZECUSDT": 316000.0,
     "CKBUSDT": 19001118.0,
     "DOGEUSDT": 34374646.0,
     "SKHYNIXUSDT": 226758.0,
     "NVDAUSDT": 19922460.0,
-    "EVAAUSDT": 1518565.0,
+    "EVAAUSDT": 1518601.0,
     "SNDKUSDT": 344038450.0,
     "XAGUSDT": 31527828.0,
     "TRUMPUSDT": 15230414.0,
-    "POWERUSDT": 725984.0,
-    "HYPEUSDT": 3087240.0,
+    "POWERUSDT": 726341.0,
+    "HYPEUSDT": 3087331.0,
     "SOXSUSDT": 216716.0,
-    "XRPUSDT": 1768385.0,
+    "XRPUSDT": 1768677.0,
     "KORUUSDT": 103302491.0,
-    "STRKUSDT": 16010560.0,
+    "STRKUSDT": 16011115.0,
     "BCHUSDT": 1464338.0,
     "MUUSDT": 196091.0,
     "AAPLUSDT": 406140.0,
@@ -40,12 +40,12 @@
   "tracked_signals": {},
   "stats": {},
   "schema_version": 3,
-  "last_scan_at": 1796644102.1563096,
-  "updated_at": 1796644135,
+  "last_scan_at": 1796644146.5720599,
+  "updated_at": 1796644179,
   "sl_lock": {},
   "pause_until": 0.0,
   "news_intelligence": {
-    "fetched_at": 1796644105.5579991,
+    "fetched_at": 1796644149.2680967,
     "items": [
       {
         "source": "CoinDesk",
@@ -731,12 +731,12 @@
     "source_errors": [
       "Coinbase Blog:HTTPError",
       "Solana News:HTTPError",
-      "Reddit Bitcoin:HTTPError",
       "Reddit CryptoCurrency:HTTPError",
+      "Reddit Bitcoin:HTTPError",
       "Reddit Ethereum:HTTPError"
     ],
     "feed_count": 9,
     "headline_count": 75
   },
-  "last_signal_or_heartbeat_at": 1796644134.7025661
+  "last_signal_or_heartbeat_at": 1796644178.8431299
 }
