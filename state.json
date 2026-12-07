@@ -1,23 +1,23 @@
 {
   "open_interest": {
-    "BTCUSDT": 331975224.0,
-    "ETHUSDT": 143354646.0,
-    "SOLUSDT": 514065910.0,
-    "CKBUSDT": 18997646.0,
-    "BNBUSDT": 1466352.0,
-    "ZECUSDT": 299475.0,
-    "DOGEUSDT": 34302528.0,
+    "BTCUSDT": 333527292.0,
+    "ETHUSDT": 144818118.0,
+    "SOLUSDT": 514131060.0,
+    "CKBUSDT": 19001118.0,
+    "BNBUSDT": 1466488.0,
+    "ZECUSDT": 306100.0,
+    "DOGEUSDT": 34354340.0,
     "ANTUSDT": 4453300.0,
-    "HYPEUSDT": 3075735.0,
+    "HYPEUSDT": 3076853.0,
     "SOXLUSDT": 147445250.0,
-    "BCHUSDT": 1463749.0,
-    "XRPUSDT": 1767134.0,
-    "STRKUSDT": 15912084.0,
-    "SNDKUSDT": 343860200.0,
+    "BCHUSDT": 1464338.0,
+    "XRPUSDT": 1767665.0,
+    "STRKUSDT": 15925674.0,
+    "SNDKUSDT": 344038450.0,
     "QNTUSDT": 42818.0,
-    "NVDAUSDT": 19877540.0,
+    "NVDAUSDT": 19922460.0,
     "NEARUSDT": 1903714.0,
-    "PEPEUSDT": 67382719.0,
+    "PEPEUSDT": 67468921.0,
     "SKHYNIXUSDT": 226758.0,
     "BTWUSDT": 1274.0,
     "SOXSUSDT": 216715.0,
@@ -28,7 +28,7 @@
     "LINKUSDT": 3965655.0,
     "SPCXUSDT": 3559360.0,
     "TRUMPUSDT": 15200776.0,
-    "EVAAUSDT": 1507009.0,
+    "EVAAUSDT": 1509877.0,
     "MSTRUSDT": 1558933.0,
     "AAPLUSDT": 406105.0,
     "QQQUSDT": 238131.0,
@@ -41,10 +41,10 @@
     "UNIUSDT": 200587.0,
     "WLFIUSDT": 7389868.0,
     "MEMEUSDT": 30438565.0,
-    "XAUUSDT": 4953224.0,
+    "XAUUSDT": 4972048.0,
     "MUUSDT": 196091.0,
     "OUSDT": 136550.0,
-    "POWERUSDT": 720712.0,
+    "POWERUSDT": 721314.0,
     "AAVEUSDT": 1270858.0,
     "BSVUSDT": 268122.0,
     "WLDUSDT": 20130171.0,
@@ -56,11 +56,11 @@
     "COMPUSDT": 99683.0,
     "KORUUSDT": 103302491.0,
     "ADAUSDT": 4659241.0,
-    "XAGUSDT": 31523785.0,
+    "XAGUSDT": 31527828.0,
     "AVAAIUSDT": 3360354.0,
     "HBARUSDT": 152812.0,
     "BULLAUSDT": 4590771.0,
-    "MUBARAKUSDT": 315238.0,
+    "MUBARAKUSDT": 315294.0,
     "ESPORTSUSDT": 11126945.0,
     "PAXGUSDT": 280940.0,
     "ARBUSDT": 43118495.0,
@@ -69,7 +69,7 @@
     "DRAMUSDT": 176253.0,
     "MINIMAXUSDT": 104097.0,
     "TQQQUSDT": 69808.0,
-    "CLUSDT": 2358075.0,
+    "CLUSDT": 2358147.0,
     "SAMSUNGUSDT": 78746.0,
     "XAUTUSDT": 646538.0
   },
@@ -128,11 +128,47 @@
   "pause_until": 0.0,
   "loss_streak": 2,
   "scan_cursor": 0,
-  "last_scan_at": 1796643658.4757543,
-  "updated_at": 1796643761,
+  "last_scan_at": 1796643906.1776643,
+  "updated_at": 1796643938,
   "news_intelligence": {
-    "fetched_at": 1796642827.6992586,
+    "fetched_at": 1796643908.8602624,
     "items": [
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "Bitcoin bounces after hitting two-year low as AI firms play down encryption threat",
+        "summary": "",
+        "url": "https://www.coindesk.com/markets/2026/12/07/bitcoin-bounces-after-hitting-two-year-low-as-ai-firms-play-down-encryption-threat",
+        "published_at": 1796643710.0
+      },
+      {
+        "source": "Decrypt",
+        "category": "news",
+        "trust": 0.7,
+        "title": "UK Regulators Target 2028 for Permanent Tokenized Securities Regime",
+        "summary": "The FCA and the Bank of England have published 18 commitments to help firms issue, trade and settle tokenized assets in UK wholesale markets.",
+        "url": "https://decrypt.co/384672/uk-regulators-target-2028-for-permanent-tokenized-securities-regime",
+        "published_at": 1796643649.0
+      },
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "Quantum-exposed Bitcoin supply falls 3.7% as early miner moves $714M",
+        "summary": "Galaxy Research traced 15,400 BTC to 308 block rewards from 2009 and 2010. Separately, Binance moved about $15 billion in BTC to eight new addresses.",
+        "url": "https://cointelegraph.com/news/quantum-exposed-bitcoin-falls-miner-moves-galaxy?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796643508.0
+      },
+      {
+        "source": "Decrypt",
+        "category": "news",
+        "trust": 0.7,
+        "title": "UK's Smarter Web Company Sells Over a Quarter of Its Bitcoin to Repay Coinbase Loan",
+        "summary": "The London-listed firm sold 805 BTC at about a third of its average purchase price, as it seeks to remove liquidation risk.",
+        "url": "https://decrypt.co/384669/uks-smarter-web-company-sells-over-a-quarter-of-its-bitcoin-to-repay-coinbase-loan",
+        "published_at": 1796642915.0
+      },
       {
         "source": "Decrypt",
         "category": "news",
@@ -771,15 +807,6 @@
         "summary": "The Tokyo-listed Bitcoin treasury firm says it may sell part of its stack to fund share buybacks, as Bitcoin slumps to two-year lows.",
         "url": "https://decrypt.co/384545/metaplanet-could-sell-15-of-its-bitcoin-ditches-100000-btc-target",
         "published_at": 1796387255.0
-      },
-      {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "Quantum security scare aside, don’t forget the dollar and U.S. payrolls data",
-        "summary": "",
-        "url": "https://www.coindesk.com/daybook-us/2026/12/04/quantum-security-scare-aside-don-t-forget-the-dollar-and-u-s-payrolls-data",
-        "published_at": 1796386646.0
       }
     ],
     "fear_greed": {
@@ -788,14 +815,14 @@
       "timestamp": 1796601600
     },
     "source_errors": [
-      "Solana News:HTTPError",
       "Coinbase Blog:HTTPError",
+      "Solana News:HTTPError",
+      "Reddit Ethereum:HTTPError",
       "Reddit Bitcoin:HTTPError",
-      "Reddit CryptoCurrency:HTTPError",
-      "Reddit Ethereum:HTTPError"
+      "Reddit CryptoCurrency:HTTPError"
     ],
     "feed_count": 9,
-    "headline_count": 72
+    "headline_count": 75
   },
   "last_signal_or_heartbeat_at": 1796642856.8919883
 }
