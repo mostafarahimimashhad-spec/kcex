@@ -145,7 +145,7 @@ ATR_MEDIUM_VOL_PCT = env_float("ATR_MEDIUM_VOL_PCT", 1.5)
 # release) must fire together with above-average volume.
 EARLY_MAX_EXTENSION_ATR = env_float("EARLY_MAX_EXTENSION_ATR", 2.0)
 EARLY_MIN_TRIGGERS = env_int("EARLY_MIN_TRIGGERS", 2)
-EARLY_BREAK_LOOKBACK = env_int("EARLY_BREAK_LOOKBACK", 6)
+EARLY_BREAK_LOOKBACK = env_int("EARLY_BREAK_LOOKBACK", 8)  # 15m candles
 EARLY_MIN_VOLUME_RATIO = env_float("EARLY_MIN_VOLUME_RATIO", 1.3)
 # If the structural stop is too far, use an ATR stop instead of rejecting.
 ATR_STOP_MULT = env_float("ATR_STOP_MULT", 1.8)
@@ -199,7 +199,7 @@ SINGLE_TARGET_ROOM_FACTOR = env_float("SINGLE_TARGET_ROOM_FACTOR", 0.9)
 # momentum (24h/72h/168h returns) and a 200-period EMA (Paul Tudor Jones style),
 # plus BTC regime for altcoins. TREND_GATE_SET picks which ones are required.
 TREND_GATES_ENABLED = env_bool("TREND_GATES_ENABLED", True)
-TREND_GATE_SET = os.getenv("TREND_GATE_SET", "donchian")
+TREND_GATE_SET = os.getenv("TREND_GATE_SET", "4h,donchian")
 TSMOM_MIN_AGREE = env_int("TSMOM_MIN_AGREE", 2)
 DONCHIAN_LEN = env_int("DONCHIAN_LEN", 55)
 DONCHIAN_MIN_POSITION = env_float("DONCHIAN_MIN_POSITION", 0.6)

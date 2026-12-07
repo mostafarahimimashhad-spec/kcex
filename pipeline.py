@@ -17,7 +17,7 @@ from analysis_engine import (
 )
 from entry_planner import make_early_entry, trade_cost_ratio
 from professional_engine import analyze_professional, blend_decision
-from trend_filters import passes, trend_features
+from trend_filters import passes, required_gates, trend_features
 
 NON_CRYPTO_NO_BTC_FILTER = {"BTCUSDT", "XAUUSDT", "XAUTUSDT", "PAXGUSDT", "XAGUSDT", "COPPERUSDT", "NATGASUSDT"}
 
@@ -86,8 +86,10 @@ def evaluate_symbol(
         # 4h remains a context/quality input and is not a hard veto for a
         # well-confirmed 1h reversal or a high-quality countertrend setup.
         failed_required = [k for k in trend if k in {"ema200", "tsmom", "donchian", "btc"} and not trend[k]]
-        if failed_required and not reversal_ok:
-            return None, "trend_rejected", ",".join(failed_required)
+        # The 4h trend is never bypassed: 1h/4h decide the direction, 15m only times the entry.
+        failed_4h = [k for k in trend if k == "4h" and "4h" in required_gates() and not trend[k]]
+        if failed_4h or (failed_required and not reversal_ok):
+            return None, "trend_rejected", ",".join(failed_4h + failed_required)
 
     structure_ok, structure_reasons, structure_details = structural_direction_gate(
         direction, professional, votes, metrics

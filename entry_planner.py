@@ -1,4 +1,4 @@
-"""Early entries: signal at the current price while the move is still young."""
+"""Entries: 1h/4h decide the direction, the 15m chart times the entry."""
 from __future__ import annotations
 
 import math
@@ -12,42 +12,40 @@ from analysis_engine import LONG, SHORT, atr, ema, make_risk_levels
 # ---------------------------------------------------------------------------
 # Early entry: signal at the current price while the move is still young.
 # ---------------------------------------------------------------------------
-def early_triggers(direction: str, candles_5m: list[dict[str, float]],
-                   candles_15m: list[dict[str, float]]) -> list[str]:
-    """Return the early-move triggers that currently fire for this direction."""
+def early_triggers(direction: str, candles_15m: list[dict[str, float]]) -> list[str]:
+    """15m entry triggers that currently fire for this direction."""
     from analysis_engine import bollinger, rsi, sma
     triggers: list[str] = []
-    if direction not in (LONG, SHORT) or len(candles_5m) < 30 or len(candles_15m) < 40:
+    if direction not in (LONG, SHORT) or len(candles_15m) < 60:
         return triggers
     lookback = max(3, int(config.EARLY_BREAK_LOOKBACK))
-    closes5 = [float(c["close"]) for c in candles_5m]
+    closes15 = [float(c["close"]) for c in candles_15m]
 
-    # 1) Micro-range break on either of the last two closed 5m candles.
+    # 1) Range break on either of the last two closed 15m candles.
     # (GitHub cron can start a few minutes late, so one candle is too narrow.)
     for back in (1, 2):
-        idx = len(candles_5m) - back
-        cand = candles_5m[idx]
-        prior = candles_5m[idx - lookback:idx]
+        idx = len(candles_15m) - back
+        cand = candles_15m[idx]
+        prior = candles_15m[idx - lookback:idx]
         if len(prior) < lookback:
             continue
         if direction == LONG and float(cand["close"]) > max(float(c["high"]) for c in prior):
-            triggers.append("break_5m")
+            triggers.append("break_15m")
             break
         if direction == SHORT and float(cand["close"]) < min(float(c["low"]) for c in prior):
-            triggers.append("break_5m")
+            triggers.append("break_15m")
             break
 
-    # 2) RSI(5m) crossing 50 in direction within the last three candles.
-    r_now = rsi(closes5)
-    r_old = rsi(closes5[:-4])
+    # 2) RSI(15m) crossing 50 in the trade direction within the last few candles.
+    r_now = rsi(closes15)
+    r_old = rsi(closes15[:-4])
     if r_now is not None and r_old is not None:
         if direction == LONG and r_old < 50 <= r_now:
-            triggers.append("rsi_cross_50")
+            triggers.append("rsi_cross_50_15m")
         if direction == SHORT and r_old > 50 >= r_now:
-            triggers.append("rsi_cross_50")
+            triggers.append("rsi_cross_50_15m")
 
     # 3) Squeeze release on 15m: tight Bollinger bandwidth then a directional expansion candle.
-    closes15 = [float(c["close"]) for c in candles_15m]
     widths: list[float] = []
     for end in range(len(closes15) - 60, len(closes15) + 1):
         if end < 20:
@@ -58,7 +56,6 @@ def early_triggers(direction: str, candles_5m: list[dict[str, float]],
     if len(widths) >= 30:
         current_w = widths[-1]
         ranked = sorted(widths)
-        pct_rank = ranked.index(current_w) / max(1, len(ranked) - 1)
         prev_w = min(widths[-6:-1]) if len(widths) > 6 else current_w
         last15 = candles_15m[-1]
         avg_range = sma([float(c["high"]) - float(c["low"]) for c in candles_15m[-21:-1]], 20) or 0.0
@@ -66,7 +63,7 @@ def early_triggers(direction: str, candles_5m: list[dict[str, float]],
         directional = (last15["close"] > last15["open"]) if direction == LONG else (last15["close"] < last15["open"])
         if prev_w <= ranked[int(0.35 * (len(ranked) - 1))] and expanding and directional:
             triggers.append("squeeze_release_15m")
-        _ = pct_rank
+        _ = current_w
     return triggers
 
 
@@ -93,25 +90,25 @@ def make_early_entry(
     if ema20 is None or entry <= 0:
         return None
     atr_15m = atr(candles_15m) or atr_value
-    atr_5m = atr(candles_5m) or atr_15m
     extension = abs(entry - ema20) / atr_15m if atr_15m > 0 else float("inf")
     if extension > config.EARLY_MAX_EXTENSION_ATR:
         return None
 
-    triggers = early_triggers(direction, candles_5m, candles_15m)
+    triggers = early_triggers(direction, candles_15m)
     if len(triggers) < config.EARLY_MIN_TRIGGERS:
         return None
 
-    vols = [float(c["volume"]) for c in candles_5m[:-2]]
+    # Volume confirmation on 15m: one of the last two closed candles must beat the 20-candle average.
+    vols = [float(c["volume"]) for c in candles_15m[:-2]]
     avg_vol = sum(vols[-20:]) / max(1, len(vols[-20:]))
-    recent_vol = max(float(candles_5m[-1]["volume"]), float(candles_5m[-2]["volume"]))
+    recent_vol = max(float(candles_15m[-1]["volume"]), float(candles_15m[-2]["volume"]))
     volume_ratio = recent_vol / avg_vol if avg_vol > 0 else 0.0
     if volume_ratio < config.EARLY_MIN_VOLUME_RATIO:
         return None
 
     # Do not chase a candle that is already a giant spike.
-    last_range = float(candles_5m[-1]["high"]) - float(candles_5m[-1]["low"])
-    if last_range > 2.5 * atr_5m:
+    last_range = float(candles_15m[-1]["high"]) - float(candles_15m[-1]["low"])
+    if last_range > 2.5 * atr_15m:
         return None
 
     risk = make_risk_levels(direction, entry, atr_value, support, resistance)

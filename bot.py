@@ -160,9 +160,8 @@ def recommended_leverage(change_pct: float | None, atr_pct: float) -> int:
 
 
 TRIGGER_LABELS = {
-    "break_5m": "شکست رنج کوتاه ۵m",
-    "ema9_cross_5m": "کراس EMA9 در ۵m",
-    "rsi_cross_50": "عبور RSI از ۵۰",
+    "break_15m": "شکست رنج ۱۵m",
+    "rsi_cross_50_15m": "عبور RSI از ۵۰ در ۱۵m",
     "squeeze_release_15m": "خروج از فشردگی (Squeeze) ۱۵m",
 }
 
