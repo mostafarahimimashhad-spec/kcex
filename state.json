@@ -1,42 +1,42 @@
 {
   "open_interest": {
-    "BTCUSDT": 49659288.0,
-    "ETHUSDT": 384263928.0,
-    "SOLUSDT": 622383460.0,
-    "ANTUSDT": 4739900.0,
-    "XAUUSDT": 4088560.0,
-    "BNBUSDT": 1609520.0,
+    "BTCUSDT": 119377048.0,
+    "ETHUSDT": 406276182.0,
+    "SOLUSDT": 631286560.0,
+    "ANTUSDT": 4749250.0,
+    "XAUUSDT": 4659016.0,
+    "BNBUSDT": 1617258.0,
     "SOXLUSDT": 154287650.0,
-    "ZECUSDT": 829900.0,
-    "CKBUSDT": 19620274.0,
-    "DOGEUSDT": 40384098.0,
+    "ZECUSDT": 431500.0,
+    "CKBUSDT": 19667160.0,
+    "DOGEUSDT": 41224164.0,
     "SKHYNIXUSDT": 226772.0,
-    "NVDAUSDT": 23202800.0,
-    "EVAAUSDT": 1982394.0,
-    "SNDKUSDT": 360778725.0,
-    "XAGUSDT": 32541730.0,
-    "TRUMPUSDT": 15465910.0,
-    "POWERUSDT": 385966.0,
-    "HYPEUSDT": 1355042.0,
-    "SOXSUSDT": 221817.0,
-    "XRPUSDT": 1906575.0,
+    "NVDAUSDT": 24819540.0,
+    "EVAAUSDT": 2039889.0,
+    "SNDKUSDT": 361775575.0,
+    "XAGUSDT": 32609911.0,
+    "TRUMPUSDT": 15470441.0,
+    "POWERUSDT": 457351.0,
+    "HYPEUSDT": 2048189.0,
+    "SOXSUSDT": 223282.0,
+    "XRPUSDT": 1935640.0,
     "KORUUSDT": 103323326.0,
-    "STRKUSDT": 28562417.0,
-    "BCHUSDT": 1532186.0,
+    "STRKUSDT": 31883339.0,
+    "BCHUSDT": 1536339.0,
     "MUUSDT": 204652.0,
     "AAPLUSDT": 406978.0,
-    "PEPEUSDT": 74469951.0,
-    "MUBARAKUSDT": 328957.0,
-    "QQQUSDT": 256652.0,
-    "QNTUSDT": 56151.0,
+    "PEPEUSDT": 75184695.0,
+    "MUBARAKUSDT": 329774.0,
+    "QQQUSDT": 257240.0,
+    "QNTUSDT": 57820.0,
     "SKHYUSDT": 1008749.0,
-    "MSTRUSDT": 1573663.0,
+    "MSTRUSDT": 1573763.0,
     "AVAAIUSDT": 3844267.0,
-    "SPCXUSDT": 5227770.0,
-    "CLUSDT": 588529.0,
+    "SPCXUSDT": 5251970.0,
+    "CLUSDT": 651997.0,
     "UNITREEUSDT": 1033084.0,
     "NEARUSDT": 1903714.0,
-    "BTWUSDT": 5080.0,
+    "BTWUSDT": 5359.0,
     "PONSUSDT": 7376.0,
     "FIGHTUSDT": 71527.0,
     "ENAUSDT": 8046953.0,
@@ -56,7 +56,7 @@
     "WLDUSDT": 20130171.0,
     "DATAUSDT": 3673.0,
     "VVVUSDT": 287714.0,
-    "SPYUSDT": 270681.0,
+    "SPYUSDT": 27641.0,
     "XPLUSDT": 16384598.0,
     "ALGOUSDT": 4443484.0,
     "COMPUSDT": 99683.0,
@@ -72,11 +72,12 @@
     "TQQQUSDT": 69808.0,
     "SAMSUNGUSDT": 78746.0,
     "XAUTUSDT": 646538.0,
-    "BZUSDT": 962799.0,
-    "TSLAUSDT": 324596.0,
-    "CRWVUSDT": 1633178.0,
-    "PIEVERSEUSDT": 40324.0,
-    "GOOGLUSDT": 541695.0
+    "BZUSDT": 965874.0,
+    "TSLAUSDT": 331471.0,
+    "CRWVUSDT": 1659849.0,
+    "PIEVERSEUSDT": 41014.0,
+    "GOOGLUSDT": 541695.0,
+    "ZETAUSDT": 25405160.0
   },
   "signals": {
     "MUUSDT:LONG": 1796581797.7113929,
@@ -126,16 +127,70 @@
     "sl": 2
   },
   "schema_version": 3,
-  "last_scan_at": 1796670162.0998456,
-  "updated_at": 1796670200,
+  "last_scan_at": 1796675716.8994837,
+  "updated_at": 1796675758,
   "sl_lock": {
     "KORUUSDT": 1796597367.1522534,
     "MUUSDT": 1796606282.3393195
   },
   "pause_until": 0.0,
   "news_intelligence": {
-    "fetched_at": 1796670166.271781,
+    "fetched_at": 1796675721.5232913,
     "items": [
+      {
+        "source": "Decrypt",
+        "category": "news",
+        "trust": 0.7,
+        "title": "Binance Moves $15 Billion in Bitcoin to New Wallets Amid AI, Quantum Security Fears",
+        "summary": "Binance has moved more than 340,000 BTC into fresh addresses and pledged at least $10 million to help the crypto industry prepare for future threats from AI and quantum computing.",
+        "url": "https://decrypt.co/384764/binance-moves-15-billion-bitcoin-wallets-ai-quantum-security-fears",
+        "published_at": 1796675621.0
+      },
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "Kalshi asks Supreme Court to hold off on sports betting case",
+        "summary": "The prediction market operator argues that new CFTC rules could resolve a split among US courts over whether states can regulate sports event contracts.",
+        "url": "https://cointelegraph.com/news/kalshi-supreme-court-new-jersey-sports-betting-case?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796674885.0
+      },
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "BlackRock, Fidelity back plan to shield Bitcoin from quantum attacks",
+        "summary": "Nine Bitcoin Security Consortium members have pledged resources to help implement post-quantum signatures on the Bitcoin network.",
+        "url": "https://cointelegraph.com/news/blackrock-fidelity-back-plan-bitcoin-quantum-attack?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796673378.0
+      },
+      {
+        "source": "Decrypt",
+        "category": "news",
+        "trust": 0.7,
+        "title": "Nestlé Probes Breach as Hackers Demand $80 Million in Bitcoin or Monero",
+        "summary": "Hackers threatened to leak the food giant's internal data unless it pays $80 million in Bitcoin or Monero, in an attack attributed to the same group blamed for last month's Holcim hack.",
+        "url": "https://decrypt.co/384761/nestle-probes-breach-hackers-demand-80-million-bitcoin-monero",
+        "published_at": 1796672023.0
+      },
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "Too early for Supreme Court intervention, Kalshi says, citing CFTC rulemakings",
+        "summary": "",
+        "url": "https://www.coindesk.com/policy/2026/12/07/too-early-for-supreme-court-intervention-kalshi-says-citing-cftc-rulemakings",
+        "published_at": 1796670550.0
+      },
+      {
+        "source": "Decrypt",
+        "category": "news",
+        "trust": 0.7,
+        "title": "Nvidia Shares Plunge as Secret China Deal Surfaces, Board Sued Over Jensen Huang’s Return",
+        "summary": "The chipmaker has lost nearly half its value since October, with a shareholder challenging Huang’s reinstatement as CEO and newly disclosed accounting weaknesses adding to the company’s mounting legal troubles.",
+        "url": "https://decrypt.co/384753/nvidia-shares-plunge-secret-china-deal-board-sued-jensen-huang",
+        "published_at": 1796670129.0
+      },
       {
         "source": "CoinDesk",
         "category": "news",
@@ -668,15 +723,6 @@
         "published_at": 1796486462.0
       },
       {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "FinCEN delays U.S. transfer ban on crypto exchange MEXC over money laundering concerns",
-        "summary": "",
-        "url": "https://www.coindesk.com/business/2026/12/05/fincen-delays-u-s-transfer-ban-on-crypto-exchange-mexc-over-money-laundering-concerns",
-        "published_at": 1796480931.0
-      },
-      {
         "source": "Cointelegraph",
         "category": "news",
         "trust": 0.72,
@@ -765,33 +811,6 @@
         "summary": "Memecoin trading proved Solana could support institutional-scale activity, helping attract financial firms, says the Solana Foundation’s Nick Ducoff.",
         "url": "https://cointelegraph.com/interview/memecoins-had-to-walk-so-tokenized-rwas-could-run-solana-exec?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
         "published_at": 1796416785.0
-      },
-      {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "Bitcoin exchange inflows reach highest level since FTX collapse",
-        "summary": "Bitcoin fell below $50,000 as exchange inflows surged and investors recorded $4 billion in losses amid quantum security fears.",
-        "url": "https://cointelegraph.com/news/bitcoin-exchange-inflows-hit-four-year-high-investor-losses?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796415303.0
-      },
-      {
-        "source": "Decrypt",
-        "category": "news",
-        "trust": 0.7,
-        "title": "Cathie Wood’s ARK Buys $37 Million in Crypto Stocks, Bitcoin ETF as Market Crashes",
-        "summary": "ARK Invest increased its exposure to Coinbase, Circle, and Bitcoin as fears over advances in cryptography sent crypto markets tumbling and developers accelerated plans for a quantum-resistant upgrade.",
-        "url": "https://decrypt.co/384602/cathie-woods-ark-buys-37-million-crypto-stocks-bitcoin-etf",
-        "published_at": 1796414766.0
-      },
-      {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "Token Terminal to acquire Artemis’ crypto data business",
-        "summary": "Artemis will focus on AI-powered investment research across asset classes, with its crypto data customers moving to Token Terminal.",
-        "url": "https://cointelegraph.com/news/token-terminal-acquire-artemis-crypto-data-business?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796413930.0
       }
     ],
     "fear_greed": {
@@ -801,15 +820,15 @@
     },
     "source_errors": [
       "Coinbase Blog:HTTPError",
+      "Solana News:HTTPError",
       "Reddit Bitcoin:HTTPError",
       "Reddit CryptoCurrency:HTTPError",
-      "Reddit Ethereum:HTTPError",
-      "Solana News:HTTPError"
+      "Reddit Ethereum:HTTPError"
     ],
     "feed_count": 9,
-    "headline_count": 73
+    "headline_count": 75
   },
-  "last_signal_or_heartbeat_at": 1796662395.803142,
+  "last_signal_or_heartbeat_at": 1796675757.030641,
   "loss_streak": 2,
   "scan_cursor": 0
 }
