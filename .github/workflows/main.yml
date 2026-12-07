@@ -1,9 +1,12 @@
+
 name: KCEX Market Intelligence
 
 on:
   schedule:
     - cron: "*/5 * * * *"
+
   workflow_dispatch:
+
   push:
     branches:
       - main
@@ -20,11 +23,13 @@ jobs:
     if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
     env:
       BTC_ONLY_MODE: "false"
       MIN_CONSENSUS_PCT: "60"
       MIN_QUALITY_SCORE: "66"
       SCAN_INTERVAL_SECONDS: "240"
+      TRACK_CHECK_INTERVAL_SECONDS: "300"
       FETCH_WORKERS: "3"
       TREND_GATE_SET: "4h,donchian"
       MIN_24H_TURNOVER_USDT: "20000000"
@@ -33,12 +38,12 @@ jobs:
       MIN_STOP_ATR_MULT: "1.5"
 
     steps:
-      - name: Get latest repository
+      - name: Checkout repository
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - name: Install Python
+      - name: Setup Python
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -49,7 +54,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run tests
-        run: python -m unittest discover -s tests
+        run: python -m unittest discover -s tests -v
 
       - name: Run KCEX scanner
         env:
