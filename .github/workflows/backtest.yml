@@ -2,26 +2,47 @@
 name: KCEX Backtest
 
 on:
+  # Automatic daily backtest at 02:00 UTC
+  schedule:
+    - cron: "0 2 * * *"
+
+  # Manual execution
   workflow_dispatch:
     inputs:
       days:
-        description: "Number of days to test"
+        description: "Number of historical days"
         required: true
         default: "60"
         type: string
+
       symbols:
-        description: "Number of most liquid coins"
+        description: "Number of liquid coins"
         required: true
         default: "15"
         type: string
+
       step_min:
         description: "Minutes between replayed scans"
         required: true
         default: "30"
         type: string
 
-  schedule:
-    - cron: "0 2 * * *"
+  # Run when relevant project files change
+  push:
+    branches:
+      - main
+    paths:
+      - "backtest.py"
+      - ".github/workflows/backtest.yml"
+      - "requirements.txt"
+      - "config.py"
+      - "analysis_engine.py"
+      - "entry_planner.py"
+      - "market_intelligence.py"
+      - "pipeline.py"
+      - "professional_engine.py"
+      - "trend_filters.py"
+      - "tests/**"
 
 permissions:
   contents: read
@@ -49,10 +70,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run tests
-        run: python -m unittest discover -s tests -v
+      - name: Run unit tests
+        run: |
+          python -m unittest discover -s tests -v
 
-      - name: Run backtest
+      - name: Run historical backtest
         env:
           MIN_24H_TURNOVER_USDT: "20000000"
           EARLY_MIN_TRIGGERS: "2"
@@ -70,7 +92,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: backtest-results
+          name: KCEX-backtest-results
           path: |
             backtest_summary.txt
             backtest_trades.csv
