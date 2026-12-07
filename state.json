@@ -1,42 +1,42 @@
 {
   "open_interest": {
-    "BTCUSDT": 208546828.0,
-    "ETHUSDT": 253281042.0,
-    "SOLUSDT": 545956280.0,
-    "ANTUSDT": 4667800.0,
-    "XAUUSDT": 2160888.0,
-    "BNBUSDT": 1571924.0,
-    "SOXLUSDT": 149980100.0,
-    "ZECUSDT": 185600.0,
-    "CKBUSDT": 19342571.0,
-    "DOGEUSDT": 38469804.0,
-    "SKHYNIXUSDT": 226765.0,
-    "NVDAUSDT": 22679260.0,
-    "EVAAUSDT": 1871803.0,
-    "SNDKUSDT": 358421275.0,
-    "XAGUSDT": 31853704.0,
-    "TRUMPUSDT": 15355313.0,
-    "POWERUSDT": 91384.0,
-    "HYPEUSDT": 4288999.0,
-    "SOXSUSDT": 220828.0,
-    "XRPUSDT": 1859280.0,
-    "KORUUSDT": 103322289.0,
-    "STRKUSDT": 24928999.0,
-    "BCHUSDT": 1502232.0,
-    "MUUSDT": 196332.0,
+    "BTCUSDT": 283202388.0,
+    "ETHUSDT": 308117898.0,
+    "SOLUSDT": 566949580.0,
+    "ANTUSDT": 4721150.0,
+    "XAUUSDT": 3010272.0,
+    "BNBUSDT": 1582076.0,
+    "SOXLUSDT": 154090800.0,
+    "ZECUSDT": 337400.0,
+    "CKBUSDT": 19417332.0,
+    "DOGEUSDT": 38865146.0,
+    "SKHYNIXUSDT": 226772.0,
+    "NVDAUSDT": 23156860.0,
+    "EVAAUSDT": 1911246.0,
+    "SNDKUSDT": 359865250.0,
+    "XAGUSDT": 31930288.0,
+    "TRUMPUSDT": 15375308.0,
+    "POWERUSDT": 213455.0,
+    "HYPEUSDT": 643240.0,
+    "SOXSUSDT": 220988.0,
+    "XRPUSDT": 1891122.0,
+    "KORUUSDT": 103322724.0,
+    "STRKUSDT": 25825151.0,
+    "BCHUSDT": 1515336.0,
+    "MUUSDT": 204402.0,
     "AAPLUSDT": 406948.0,
-    "PEPEUSDT": 71630988.0,
-    "MUBARAKUSDT": 325454.0,
-    "QQQUSDT": 238160.0,
-    "QNTUSDT": 47660.0,
+    "PEPEUSDT": 72652689.0,
+    "MUBARAKUSDT": 326600.0,
+    "QQQUSDT": 238911.0,
+    "QNTUSDT": 49338.0,
     "SKHYUSDT": 1008749.0,
     "MSTRUSDT": 1566141.0,
-    "AVAAIUSDT": 3764207.0,
-    "SPCXUSDT": 4893640.0,
-    "CLUSDT": 2494753.0,
+    "AVAAIUSDT": 3782361.0,
+    "SPCXUSDT": 4960400.0,
+    "CLUSDT": 490809.0,
     "UNITREEUSDT": 1033084.0,
     "NEARUSDT": 1903714.0,
-    "BTWUSDT": 4304.0,
+    "BTWUSDT": 4624.0,
     "PONSUSDT": 7376.0,
     "FIGHTUSDT": 71527.0,
     "ENAUSDT": 8046953.0,
@@ -72,9 +72,11 @@
     "TQQQUSDT": 69808.0,
     "SAMSUNGUSDT": 78746.0,
     "XAUTUSDT": 646538.0,
-    "BZUSDT": 906001.0,
-    "TSLAUSDT": 317646.0,
-    "CRWVUSDT": 1584639.0
+    "BZUSDT": 957070.0,
+    "TSLAUSDT": 324524.0,
+    "CRWVUSDT": 1612725.0,
+    "PIEVERSEUSDT": 39928.0,
+    "GOOGLUSDT": 541686.0
   },
   "signals": {
     "MUUSDT:LONG": 1796581797.7113929,
@@ -124,16 +126,79 @@
     "sl": 2
   },
   "schema_version": 3,
-  "last_scan_at": 1796658698.772636,
-  "updated_at": 1796658736,
+  "last_scan_at": 1796662357.3376663,
+  "updated_at": 1796662396,
   "sl_lock": {
     "KORUUSDT": 1796597367.1522534,
     "MUUSDT": 1796606282.3393195
   },
   "pause_until": 0.0,
   "news_intelligence": {
-    "fetched_at": 1796658702.1065192,
+    "fetched_at": 1796662360.7516513,
     "items": [
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "Bitcoin selloff triggers biggest liquidations since 2021 as losses hit records",
+        "summary": "",
+        "url": "https://www.coindesk.com/markets/2026/12/07/bitcoin-selloff-triggers-biggest-liquidations-since-2021-as-losses-hit-records",
+        "published_at": 1796662047.0
+      },
+      {
+        "source": "Decrypt",
+        "category": "news",
+        "trust": 0.7,
+        "title": "Bitcoin Bounces as Crypto Market Fear Hits All-Time High: Is the Worst Over?",
+        "summary": "Bitcoin recovered from a near-three-year low as AI developers downplayed cryptographic risks, but record market fear and a looming Federal Reserve rate hike threaten to derail the cryptocurrency's tentative rebound.",
+        "url": "https://decrypt.co/384686/bitcoin-price-bounces-crypto-market-fear-all-time-high",
+        "published_at": 1796661962.0
+      },
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "From Wall Street's trading floors to collateral: 3 tokenization trends for 2027",
+        "summary": "",
+        "url": "https://www.coindesk.com/business/2026/12/07/from-wall-street-s-trading-floors-to-collateral-3-tokenization-trends-for-2027",
+        "published_at": 1796661444.0
+      },
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "Chainalysis acquires AI-agent crypto payments startup Gen Labs in $100 million deal",
+        "summary": "",
+        "url": "https://www.coindesk.com/business/2026/12/07/chainalysis-acquires-ai-agent-crypto-payments-startup-gen-labs-in-usd100-million-deal",
+        "published_at": 1796661171.0
+      },
+      {
+        "source": "Decrypt",
+        "category": "news",
+        "trust": 0.7,
+        "title": "'Fire, Ready, Aim': Tom Lee Buys the Ethereum Dip Through the Quantum Crash",
+        "summary": "Bitmine Chairman Tom Lee dismissed the quantum- and AI-driven crash as a \"fire, ready, aim\" reaction, citing Anthropic and OpenAI's assurance that their findings don't affect post-quantum standards.",
+        "url": "https://decrypt.co/384712/fire-ready-aim-tom-lee-buys-ethereum-dip-quantum-crash",
+        "published_at": 1796660706.0
+      },
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "Bitcoin’s extreme moves probably aren't going away. Here's why it matters",
+        "summary": "",
+        "url": "https://www.coindesk.com/markets/2026/12/07/bitcoin-s-volatility-is-down-but-tail-risk-isn-t-going-away-here-s-why-it-matters",
+        "published_at": 1796659475.0
+      },
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "DTCC's tokenized stocks are getting shareholder voting, with Broadridge's help",
+        "summary": "",
+        "url": "https://www.coindesk.com/business/2026/12/07/dtcc-s-tokenized-stocks-are-getting-shareholder-voting-with-broadridge-s-help",
+        "published_at": 1796659201.0
+      },
       {
         "source": "Decrypt",
         "category": "news",
@@ -219,7 +284,7 @@
         "source": "CoinDesk",
         "category": "news",
         "trust": 0.78,
-        "title": "Live updates: Modest bounce for bitcoin as markets brace for Fed rate hike",
+        "title": "Live updates: Bitcoin buoyed by hopes for quantum-resistant plan",
         "summary": "",
         "url": "https://www.coindesk.com/tech/2026/12/07/live-news-bitcoin-recovers-from-weekend-rout-as-tech-futures-slip",
         "published_at": 1796644180.0
@@ -603,42 +668,6 @@
         "published_at": 1796436669.0
       },
       {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "Margin calls are going out across the industry as bitcoin nosedives, Maple Finance says",
-        "summary": "",
-        "url": "https://www.coindesk.com/business/2026/12/04/margin-calls-are-going-out-across-the-industry-as-bitcoin-nosedives-maple-finance-says",
-        "published_at": 1796434383.0
-      },
-      {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "Custody firm Anchorage says it was never Trump Media's bitcoin custodian, despite SEC filings",
-        "summary": "",
-        "url": "https://www.coindesk.com/markets/2026/12/04/custody-firm-anchorage-says-it-was-never-trump-media-s-bitcoin-custodian-despite-sec-filings",
-        "published_at": 1796428774.0
-      },
-      {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "Trump Media reportedly hit by margin call on bitcoin-backed $200 million loan",
-        "summary": "",
-        "url": "https://www.coindesk.com/markets/2026/12/04/trump-media-hit-reportedly-hit-by-margin-call-on-bitcoin-backed-usd200-million-loan",
-        "published_at": 1796428300.0
-      },
-      {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "Kraken parent Payward clears key hurdle to become U.S. crypto trust bank",
-        "summary": "",
-        "url": "https://www.coindesk.com/policy/2026/12/04/kraken-parent-payward-clears-key-hurdle-to-become-u-s-crypto-trust-bank",
-        "published_at": 1796425702.0
-      },
-      {
         "source": "Cointelegraph",
         "category": "news",
         "trust": 0.72,
@@ -691,15 +720,6 @@
         "summary": "Memecoin trading proved Solana could support institutional-scale activity, helping attract financial firms, says the Solana Foundation’s Nick Ducoff.",
         "url": "https://cointelegraph.com/interview/memecoins-had-to-walk-so-tokenized-rwas-could-run-solana-exec?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
         "published_at": 1796416785.0
-      },
-      {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "Bitcoin’s plunge raises liquidation risk for Trump Media’s $200 million loan",
-        "summary": "",
-        "url": "https://www.coindesk.com/markets/2026/12/04/bitcoin-s-plunge-raises-liquidation-risk-for-trump-media-s-usd200-million-loan",
-        "published_at": 1796415760.0
       },
       {
         "source": "Cointelegraph",
@@ -790,15 +810,6 @@
         "summary": "Google plans to stop trusting certain digital certificates in March as quantum fears rattle crypto markets. Bitcoin uses a different mathematical curve with the same underlying digital signature algorithm.",
         "url": "https://decrypt.co/384555/google-block-elliptic-curve-cryptography-what-means-bitcoin",
         "published_at": 1796403430.0
-      },
-      {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "Espresso clocks 17-second average in quantum-resistant Bitcoin test",
-        "summary": "Across five MacBook Pro tests, Espresso timed only the puzzle-solving step for spending protected Bitcoin, excluding final signing and confirmation.",
-        "url": "https://cointelegraph.com/news/espresso-clocks-average-quantum-resistant-bitcoin-test?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796400000.0
       }
     ],
     "fear_greed": {
@@ -809,14 +820,14 @@
     "source_errors": [
       "Coinbase Blog:HTTPError",
       "Solana News:HTTPError",
-      "Reddit Bitcoin:HTTPError",
       "Reddit CryptoCurrency:HTTPError",
-      "Reddit Ethereum:HTTPError"
+      "Reddit Ethereum:HTTPError",
+      "Reddit Bitcoin:HTTPError"
     ],
     "feed_count": 9,
-    "headline_count": 74
+    "headline_count": 75
   },
-  "last_signal_or_heartbeat_at": 1796651053.8874238,
+  "last_signal_or_heartbeat_at": 1796662395.803142,
   "loss_streak": 2,
   "scan_cursor": 0
 }
