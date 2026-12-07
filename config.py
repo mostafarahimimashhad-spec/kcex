@@ -36,6 +36,10 @@ API_BASES = [
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
+# Bitcoin-only mode: scan just BTC_SYMBOL.
+BTC_ONLY_MODE = env_bool("BTC_ONLY_MODE", False)
+BTC_SYMBOL = os.getenv("BTC_SYMBOL", "BTCUSDT").strip().upper() or "BTCUSDT"
+
 # Universe and scheduling.
 MIN_24H_TURNOVER_USDT = env_float("MIN_24H_TURNOVER_USDT", 5_000_000.0)
 LONG_EXTREME_CHANGE_PCT = env_float("LONG_EXTREME_CHANGE_PCT", 100.0)
@@ -44,6 +48,8 @@ KLINE_LIMIT = env_int("KLINE_LIMIT", 220)
 HTTP_TIMEOUT_SECONDS = env_int("HTTP_TIMEOUT_SECONDS", 18)
 REQUEST_DELAY_SECONDS = env_float("REQUEST_DELAY_SECONDS", 0.15)
 TELEGRAM_SEND_DELAY_SECONDS = env_float("TELEGRAM_SEND_DELAY_SECONDS", 0.35)
+# Status report to Telegram when no signal was sent for this many hours (0 = off).
+HEARTBEAT_HOURS = env_float("HEARTBEAT_HOURS", 3.0)
 # Quality-first limit: no more than three signals can be sent in one discovery run.
 _raw_max_signals = env_int("MAX_SIGNALS_PER_SCAN", 4)
 MAX_SIGNALS_PER_SCAN = min(4, max(1, _raw_max_signals if _raw_max_signals > 0 else 4))
@@ -59,7 +65,7 @@ TRACK_CHECK_INTERVAL_SECONDS = max(300, env_int("TRACK_CHECK_INTERVAL_SECONDS", 
 
 # Main engine: 15 legacy technical votes are retained as one input, not as the
 # sole gate. The composite engine dynamically renormalizes missing data.
-MIN_CONSENSUS_PCT = env_float("MIN_CONSENSUS_PCT", 62.0)
+MIN_CONSENSUS_PCT = env_float("MIN_CONSENSUS_PCT", 60.0)
 MIN_VOTE_COVERAGE_PCT = env_float("MIN_VOTE_COVERAGE_PCT", 55.0)
 MIN_BASE_COVERAGE_FOR_SIGNAL = env_float("MIN_BASE_COVERAGE_FOR_SIGNAL", 55.0)
 MIN_COMPOSITE_COVERAGE_PCT = env_float("MIN_COMPOSITE_COVERAGE_PCT", 62.0)
@@ -79,7 +85,7 @@ COMPOSITE_BIAS_THRESHOLD = env_float("COMPOSITE_BIAS_THRESHOLD", 0.20)
 # Explicit indicator-vote gate: directional support is measured against all valid
 # configured vote weight, while agreement excludes neutral votes.
 # Winning side must lead the opposite side by at least this many ballot points.
-MIN_VOTE_MARGIN_PCT = env_float("MIN_VOTE_MARGIN_PCT", 12.0)
+MIN_VOTE_MARGIN_PCT = env_float("MIN_VOTE_MARGIN_PCT", 10.0)
 MIN_DIRECTIONAL_VOTE_WEIGHT_PCT = env_float("MIN_DIRECTIONAL_VOTE_WEIGHT_PCT", 55.0)
 MIN_INDICATOR_AGREEMENT_PCT = env_float("MIN_INDICATOR_AGREEMENT_PCT", 70.0)
 MIN_SUPPORTING_INDICATOR_VOTES = env_int("MIN_SUPPORTING_INDICATOR_VOTES", 6)
@@ -158,7 +164,9 @@ TRACK_CLOSED_KEEP_HOURS = env_float("TRACK_CLOSED_KEEP_HOURS", 72.0)
 MAX_TRACKED_SIGNALS = env_int("MAX_TRACKED_SIGNALS", 100)
 
 # ---- Scan speed / reliability ----
-FETCH_WORKERS = max(1, env_int("FETCH_WORKERS", 6))
+FETCH_WORKERS = max(1, env_int("FETCH_WORKERS", 3))
+HTTP_RETRIES = max(1, env_int("HTTP_RETRIES", 4))
+MAX_REQUESTS_PER_SECOND = env_float("MAX_REQUESTS_PER_SECOND", 6.0)
 SCAN_TIME_BUDGET_SECONDS = env_int("SCAN_TIME_BUDGET_SECONDS", 480)
 ALWAYS_SCAN_TOP_N = env_int("ALWAYS_SCAN_TOP_N", 60)
 MAX_CANDIDATES_PER_SCAN = env_int("MAX_CANDIDATES_PER_SCAN", 160)
@@ -196,7 +204,7 @@ SINGLE_TARGET_ROOM_FACTOR = env_float("SINGLE_TARGET_ROOM_FACTOR", 0.9)
 # momentum (24h/72h/168h returns) and a 200-period EMA (Paul Tudor Jones style),
 # plus BTC regime for altcoins. TREND_GATE_SET picks which ones are required.
 TREND_GATES_ENABLED = env_bool("TREND_GATES_ENABLED", True)
-TREND_GATE_SET = os.getenv("TREND_GATE_SET", "ema200")
+TREND_GATE_SET = os.getenv("TREND_GATE_SET", "donchian")
 TSMOM_MIN_AGREE = env_int("TSMOM_MIN_AGREE", 2)
 DONCHIAN_LEN = env_int("DONCHIAN_LEN", 55)
 DONCHIAN_MIN_POSITION = env_float("DONCHIAN_MIN_POSITION", 0.6)
@@ -231,7 +239,7 @@ assert abs(sum(PRO_GROUP_WEIGHTS.values()) - 100.0) < 1e-9
 assert abs(sum(COMPOSITE_SECTION_WEIGHTS.values()) - 100.0) < 1e-9
 
 # ---- Free market/news intelligence ----
-MIN_QUALITY_SCORE = env_float("MIN_QUALITY_SCORE", 72.0)
+MIN_QUALITY_SCORE = env_float("MIN_QUALITY_SCORE", 66.0)
 NEWS_INTELLIGENCE_ENABLED = env_bool("NEWS_INTELLIGENCE_ENABLED", True)
 NEWS_REFRESH_SECONDS = max(300, env_int("NEWS_REFRESH_SECONDS", 900))
 PUBLIC_TELEGRAM_CHANNELS = os.getenv("PUBLIC_TELEGRAM_CHANNELS", "").strip()
