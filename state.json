@@ -1,42 +1,42 @@
 {
   "open_interest": {
-    "BTCUSDT": 347569516.0,
-    "ETHUSDT": 341413560.0,
-    "SOLUSDT": 588454070.0,
-    "ANTUSDT": 4736900.0,
-    "XAUUSDT": 3653480.0,
-    "BNBUSDT": 1597138.0,
-    "SOXLUSDT": 154193200.0,
-    "ZECUSDT": 539725.0,
-    "CKBUSDT": 19536347.0,
-    "DOGEUSDT": 39619988.0,
+    "BTCUSDT": 49659288.0,
+    "ETHUSDT": 384263928.0,
+    "SOLUSDT": 622383460.0,
+    "ANTUSDT": 4739900.0,
+    "XAUUSDT": 4088560.0,
+    "BNBUSDT": 1609520.0,
+    "SOXLUSDT": 154287650.0,
+    "ZECUSDT": 829900.0,
+    "CKBUSDT": 19620274.0,
+    "DOGEUSDT": 40384098.0,
     "SKHYNIXUSDT": 226772.0,
-    "NVDAUSDT": 23185440.0,
-    "EVAAUSDT": 1951882.0,
-    "SNDKUSDT": 360170700.0,
-    "XAGUSDT": 31976109.0,
-    "TRUMPUSDT": 15450491.0,
-    "POWERUSDT": 318069.0,
-    "HYPEUSDT": 1089920.0,
-    "SOXSUSDT": 221416.0,
-    "XRPUSDT": 1897261.0,
+    "NVDAUSDT": 23202800.0,
+    "EVAAUSDT": 1982394.0,
+    "SNDKUSDT": 360778725.0,
+    "XAGUSDT": 32541730.0,
+    "TRUMPUSDT": 15465910.0,
+    "POWERUSDT": 385966.0,
+    "HYPEUSDT": 1355042.0,
+    "SOXSUSDT": 221817.0,
+    "XRPUSDT": 1906575.0,
     "KORUUSDT": 103323326.0,
-    "STRKUSDT": 26806295.0,
-    "BCHUSDT": 1522505.0,
-    "MUUSDT": 204402.0,
-    "AAPLUSDT": 406948.0,
-    "PEPEUSDT": 73364901.0,
-    "MUBARAKUSDT": 328013.0,
+    "STRKUSDT": 28562417.0,
+    "BCHUSDT": 1532186.0,
+    "MUUSDT": 204652.0,
+    "AAPLUSDT": 406978.0,
+    "PEPEUSDT": 74469951.0,
+    "MUBARAKUSDT": 328957.0,
     "QQQUSDT": 256652.0,
-    "QNTUSDT": 52405.0,
+    "QNTUSDT": 56151.0,
     "SKHYUSDT": 1008749.0,
     "MSTRUSDT": 1573663.0,
     "AVAAIUSDT": 3844267.0,
-    "SPCXUSDT": 5092130.0,
-    "CLUSDT": 527510.0,
+    "SPCXUSDT": 5227770.0,
+    "CLUSDT": 588529.0,
     "UNITREEUSDT": 1033084.0,
     "NEARUSDT": 1903714.0,
-    "BTWUSDT": 4902.0,
+    "BTWUSDT": 5080.0,
     "PONSUSDT": 7376.0,
     "FIGHTUSDT": 71527.0,
     "ENAUSDT": 8046953.0,
@@ -72,7 +72,7 @@
     "TQQQUSDT": 69808.0,
     "SAMSUNGUSDT": 78746.0,
     "XAUTUSDT": 646538.0,
-    "BZUSDT": 957895.0,
+    "BZUSDT": 962799.0,
     "TSLAUSDT": 324596.0,
     "CRWVUSDT": 1633178.0,
     "PIEVERSEUSDT": 40324.0,
@@ -126,16 +126,52 @@
     "sl": 2
   },
   "schema_version": 3,
-  "last_scan_at": 1796666179.4703755,
-  "updated_at": 1796666218,
+  "last_scan_at": 1796670162.0998456,
+  "updated_at": 1796670200,
   "sl_lock": {
     "KORUUSDT": 1796597367.1522534,
     "MUUSDT": 1796606282.3393195
   },
   "pause_until": 0.0,
   "news_intelligence": {
-    "fetched_at": 1796666183.2613795,
+    "fetched_at": 1796670166.271781,
     "items": [
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "Crypto M&A in 2027 will be a race for scale as Wall Street joins the hunt",
+        "summary": "",
+        "url": "https://www.coindesk.com/business/2026/11/24/crypto-m-and-a-in-2027-will-be-a-race-for-scale-as-wall-street-joins-the-hunt",
+        "published_at": 1796669696.0
+      },
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "CZ urges clear quantum security deadlines, warns of short-term disruption",
+        "summary": "Binance co-founder CZ urged clear quantum security deadlines, saying AI research curbs would only buy companies limited time to prepare.",
+        "url": "https://cointelegraph.com/news/cz-quantum-security-deadlines-warns-short-term-disruption?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796668177.0
+      },
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "Quantum-safe bitcoin payments now cost about $1, down from as much as $200",
+        "summary": "",
+        "url": "https://www.coindesk.com/tech/2026/12/07/quantum-safe-bitcoin-payments-now-cost-about-usd1-down-from-as-much-as-usd200",
+        "published_at": 1796667791.0
+      },
+      {
+        "source": "Decrypt",
+        "category": "news",
+        "trust": 0.7,
+        "title": "Tesla Stock Crashes as SpaceX Merger Talks End—What Happens to Their $1.4 Billion in Bitcoin?",
+        "summary": "Elon Musk's dream of combining Tesla and SpaceX has fallen apart, leaving more than 30,000 Bitcoin split between two companies as the crypto market struggles to recover from its crash.",
+        "url": "https://decrypt.co/384723/tesla-stock-crashes-spacex-merger-talks-end-what-happens-bitcoin",
+        "published_at": 1796667363.0
+      },
       {
         "source": "Decrypt",
         "category": "news",
@@ -659,15 +695,6 @@
         "published_at": 1796479264.0
       },
       {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "Stablecoin demand lowers U.S. Treasury yields and lifts the dollar: BIS paper",
-        "summary": "",
-        "url": "https://www.coindesk.com/business/2026/12/03/stablecoin-demand-lowers-u-s-treasury-yields-and-lifts-the-dollar-bis-paper",
-        "published_at": 1796475600.0
-      },
-      {
         "source": "Cointelegraph",
         "category": "news",
         "trust": 0.72,
@@ -675,15 +702,6 @@
         "summary": "The suspect and his co-conspirators allegedly stole crypto from more than 50 Coinbase customers by impersonating support staff, federal prosecutors said.",
         "url": "https://cointelegraph.com/news/bronx-man-charged-with-6m-crypto-theft-in-coinbase-impersonation-fraud?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
         "published_at": 1796466180.0
-      },
-      {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "Lottura unveils blockchain-based transparent global lottery powered by crypto",
-        "summary": "",
-        "url": "https://www.coindesk.com/business/2026/12/05/lottura-unveils-blockchain-based-transparent-global-lottery-powered-by-crypto",
-        "published_at": 1796461200.0
       },
       {
         "source": "Cointelegraph",
@@ -774,24 +792,6 @@
         "summary": "Artemis will focus on AI-powered investment research across asset classes, with its crypto data customers moving to Token Terminal.",
         "url": "https://cointelegraph.com/news/token-terminal-acquire-artemis-crypto-data-business?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
         "published_at": 1796413930.0
-      },
-      {
-        "source": "Decrypt",
-        "category": "news",
-        "trust": 0.7,
-        "title": "Bitcoin Crashes Below $50K as Crypto Fear Hits Record Low: What's Next?",
-        "summary": "Bitcoin has lost more than 60% of its value since its all-time high, as cryptographic security fears and deteriorating macroeconomic conditions deepen an already brutal crypto winter.",
-        "url": "https://decrypt.co/384578/bitcoin-price-crashes-below-50k-crypto-fear-hits-record-low",
-        "published_at": 1796409899.0
-      },
-      {
-        "source": "Decrypt",
-        "category": "news",
-        "trust": 0.7,
-        "title": "Elon Musk Says Bitcoin Faces 'No Immediate Risk' From AI as Crypto Security Fears Mount",
-        "summary": "Tesla CEO Elon Musk defended Bitcoin’s long-term prospects after warnings about AI’s ability to compromise cryptography sent the cryptocurrency market tumbling to its lowest levels in more than two years.",
-        "url": "https://decrypt.co/384573/elon-muskbitcoin-faces-no-immediate-risk-ai-crypto-security-fears",
-        "published_at": 1796408147.0
       }
     ],
     "fear_greed": {
@@ -801,10 +801,10 @@
     },
     "source_errors": [
       "Coinbase Blog:HTTPError",
-      "Reddit CryptoCurrency:HTTPError",
-      "Solana News:HTTPError",
       "Reddit Bitcoin:HTTPError",
-      "Reddit Ethereum:HTTPError"
+      "Reddit CryptoCurrency:HTTPError",
+      "Reddit Ethereum:HTTPError",
+      "Solana News:HTTPError"
     ],
     "feed_count": 9,
     "headline_count": 73
