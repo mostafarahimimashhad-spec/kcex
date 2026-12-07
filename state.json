@@ -1,34 +1,34 @@
 {
   "open_interest": {
-    "BTCUSDT": 57923068.0,
-    "ETHUSDT": 188225820.0,
+    "BTCUSDT": 58155916.0,
+    "ETHUSDT": 188248050.0,
     "SOLUSDT": 525566710.0,
     "ANTUSDT": 4506700.0,
-    "XAUUSDT": 2877960.0,
-    "BNBUSDT": 1540942.0,
+    "XAUUSDT": 2880328.0,
+    "BNBUSDT": 1540968.0,
     "SOXLUSDT": 148220300.0,
-    "ZECUSDT": 604825.0,
+    "ZECUSDT": 608225.0,
     "CKBUSDT": 19162925.0,
-    "DOGEUSDT": 35954852.0,
+    "DOGEUSDT": 35956810.0,
     "SKHYNIXUSDT": 226765.0,
     "NVDAUSDT": 20526240.0,
-    "EVAAUSDT": 1722157.0,
+    "EVAAUSDT": 1724567.0,
     "SNDKUSDT": 347046000.0,
     "XAGUSDT": 31613999.0,
-    "TRUMPUSDT": 15269421.0,
-    "POWERUSDT": 936146.0,
-    "HYPEUSDT": 3463590.0,
+    "TRUMPUSDT": 15270453.0,
+    "POWERUSDT": 937025.0,
+    "HYPEUSDT": 3474055.0,
     "SOXSUSDT": 220759.0,
-    "XRPUSDT": 1791672.0,
+    "XRPUSDT": 1791758.0,
     "KORUUSDT": 103302491.0,
-    "STRKUSDT": 19010588.0,
-    "BCHUSDT": 1469521.0,
+    "STRKUSDT": 19024390.0,
+    "BCHUSDT": 1469562.0,
     "MUUSDT": 196091.0,
     "AAPLUSDT": 406355.0,
     "PEPEUSDT": 69566223.0,
     "MUBARAKUSDT": 319447.0,
     "QQQUSDT": 238140.0,
-    "QNTUSDT": 44016.0,
+    "QNTUSDT": 44142.0,
     "SKHYUSDT": 1008686.0,
     "MSTRUSDT": 1561041.0,
     "AVAAIUSDT": 3711857.0,
@@ -123,16 +123,25 @@
     "sl": 2
   },
   "schema_version": 3,
-  "last_scan_at": 1796650971.104435,
-  "updated_at": 1796651006,
+  "last_scan_at": 1796651016.509461,
+  "updated_at": 1796651054,
   "sl_lock": {
     "KORUUSDT": 1796597367.1522534,
     "MUUSDT": 1796606282.3393195
   },
   "pause_until": 0.0,
   "news_intelligence": {
-    "fetched_at": 1796650561.4222834,
+    "fetched_at": 1796651021.0568206,
     "items": [
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "Strategy buys 500 Bitcoin despite $24B in unrealized losses",
+        "summary": "Strategy’s Bitcoin holdings rose to 853,000 BTC, while most of the $319.7 million it raised from common stock sales went toward preferred share buybacks.",
+        "url": "https://cointelegraph.com/news/strategy-buy-500-bitcoin-unrealized-losses?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796650185.0
+      },
       {
         "source": "Cointelegraph",
         "category": "news",
@@ -788,16 +797,16 @@
       "timestamp": 1796601600
     },
     "source_errors": [
-      "Solana News:HTTPError",
-      "Reddit CryptoCurrency:HTTPError",
       "Reddit Bitcoin:HTTPError",
-      "Reddit Ethereum:HTTPError",
-      "Coinbase Blog:HTTPError"
+      "Coinbase Blog:HTTPError",
+      "Reddit CryptoCurrency:HTTPError",
+      "Solana News:HTTPError",
+      "Reddit Ethereum:HTTPError"
     ],
     "feed_count": 9,
-    "headline_count": 72
+    "headline_count": 73
   },
-  "last_signal_or_heartbeat_at": 1796642856.8919883,
+  "last_signal_or_heartbeat_at": 1796651053.8874238,
   "loss_streak": 2,
   "scan_cursor": 0
 }
