@@ -111,11 +111,20 @@ class EntryConfirmationTests(unittest.TestCase):
         self.assertTrue(ok)
         self.assertGreaterEqual(ratio, config.MIN_15M_VOLUME_RATIO)
 
-    def test_low_volume_rejects_breakout(self):
+    def test_low_volume_does_not_block_when_volume_confirmation_is_disabled(self):
         rows = candles(40, step=900, rng=0.1)
         rows[-1] = {"time": rows[-1]["time"], "open": 100.1, "high": 102.0,
                     "low": 99.9, "close": 101.8, "volume": 50.0}
-        ok, _, _ = _confirm_15m(LONG, rows)
+        with patch.object(config, "REQUIRE_VOLUME_CONFIRMATION", False):
+            ok, _, _ = _confirm_15m(LONG, rows)
+        self.assertTrue(ok)
+
+    def test_low_volume_rejects_breakout_when_confirmation_is_enabled(self):
+        rows = candles(40, step=900, rng=0.1)
+        rows[-1] = {"time": rows[-1]["time"], "open": 100.1, "high": 102.0,
+                    "low": 99.9, "close": 101.8, "volume": 50.0}
+        with patch.object(config, "REQUIRE_VOLUME_CONFIRMATION", True):
+            ok, _, _ = _confirm_15m(LONG, rows)
         self.assertFalse(ok)
 
 
@@ -150,18 +159,25 @@ class PipelineTests(unittest.TestCase):
         self.assertIsNone(reject, detail)
         self.assertIsNotNone(candidate)
         self.assertEqual(candidate["direction"], LONG)
-        self.assertGreater(candidate["metrics"]["btc_penalty"], 0.0)
+        self.assertEqual(candidate["metrics"].get("btc_penalty", 0.0), 0.0)
+        self.assertNotIn("btc", candidate["trend"])
+        baseline, baseline_reject, baseline_detail = evaluate_symbol(
+            "TESTUSDT", ticker, [], fifteen, one_hour, {}, None,
+            block_long=False, block_short=False, btc_c1h=None,
+        )
+        self.assertIsNone(baseline_reject, baseline_detail)
+        self.assertEqual(candidate["quality_score"], baseline["quality_score"])
 
-    def test_turnover_below_10m_is_rejected(self):
+    def test_turnover_below_20m_is_rejected(self):
         ticker, fifteen, one_hour, btc_down = self._market_inputs()
-        ticker["turnover_usdt"] = 9_999_999.0
+        ticker["turnover_usdt"] = 19_999_999.0
         candidate, reject, _ = evaluate_symbol(
             "TESTUSDT", ticker, [], fifteen, one_hour, {}, None, btc_c1h=btc_down
         )
         self.assertIsNone(candidate)
         self.assertEqual(reject, "below_turnover")
 
-    def test_opposing_timeframes_are_soft_and_entry_confirmation_still_applies(self):
+    def test_opposing_timeframes_block_signal(self):
         ticker, fifteen, one_hour, btc_down = self._market_inputs()
         downtrend = candles(220, price=180.0, step=3600, rng=0.4, drift=-0.25)
         candidate, reject, _ = evaluate_symbol(
@@ -342,14 +358,12 @@ class ConfigTests(unittest.TestCase):
         self.assertLessEqual(config.MAX_SIGNALS_PER_SCAN, 3)
         self.assertLessEqual(config.MAX_LIMIT_SIGNALS_PER_SCAN, 1)
         self.assertEqual(config.TRACK_MAX_HOURS, 2.0)
-        self.assertEqual(config.MIN_24H_TURNOVER_USDT, 10_000_000.0)
-        self.assertEqual(config.MIN_QUALITY_SCORE, 55.0)
-        self.assertEqual(config.MIN_15M_VOLUME_RATIO, 1.05)
-        self.assertTrue(config.SOFT_TREND_ALIGNMENT)
+        self.assertEqual(config.MIN_24H_TURNOVER_USDT, 20_000_000.0)
         self.assertAlmostEqual(sum(config.TP_ALLOCATION), 1.0)
 
-    def test_btc_filter_is_penalty_not_hard_gate(self):
-        self.assertGreaterEqual(config.BTC_FILTER_SOFT_PENALTY, 0.0)
+    def test_bitcoin_filter_settings_are_removed(self):
+        self.assertFalse(hasattr(config, "BTC_FILTER_ENABLED"))
+        self.assertFalse(hasattr(config, "BTC_FILTER_SOFT_PENALTY"))
 
 
 if __name__ == "__main__":
