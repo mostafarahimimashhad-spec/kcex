@@ -24,7 +24,6 @@ from signal_selection import rank_entry_options, select_ranked_options
 from telegram_sender import TelegramRateLimitError, send_message
 from tracker import add_tracked, check_tracked, live_signals
 from news_intelligence import get_market_intelligence, score_symbol_intelligence
-from market_intelligence import build_market_context
 import signal_log
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 
@@ -240,7 +239,7 @@ def build_signal_message(
         "💡 پس از TP1، حد ضرر باقیمانده به نقطه ورود منتقل می‌شود.",
         "",
         f"📊 حجم کندل ۱۵m: <b>{float(metrics.get('volume_ratio', 0.0) or 0.0):.2f}× میانگین ۲۰ کندل</b>",
-        f"💧 گردش ۲۴ساعته: <b>{fmt_money(float(ticker.get('turnover_usdt') or 0.0))} USDT</b> (حداقل {config.MIN_24H_TURNOVER_USDT / 1_000_000:.0f}M)",
+        f"💧 گردش ۲۴ساعته: <b>{fmt_money(float(ticker.get('turnover_usdt') or 0.0))} USDT</b> (حداقل 20M)",
         f"📊 تغییر ۲۴ساعته: <b>{change_text}</b>",
         f"📈 تغییر Open Interest: <b>{oi_change:+.2f}%</b>" if oi_change is not None else "📈 تغییر Open Interest: ناموجود",
         f"💸 Funding KCEX: <b>{float(ticker['funding_rate']) * 100:+.4f}%</b>" if isinstance(ticker.get("funding_rate"), (int, float)) else "💸 Funding KCEX: ناموجود",
@@ -251,7 +250,6 @@ def build_signal_message(
         "",
         f"🌍 وضعیت کلی بازار: {html.escape(str(market_context.get('label', 'نامشخص')))}",
         f"📈 پهنای بازار: {'نامشخص' if market_context.get('breadth_pct') is None else f"{float(market_context.get('breadth_pct')):.0f}% ارزهای نقدشونده مثبت"}",
-        f"₿ روند ۴H بیت‌کوین: {html.escape(str(market_context.get('btc_4h', 'نامشخص')))}  |  اتریوم: {html.escape(str(market_context.get('eth_4h', 'نامشخص')))}",
         f"📰 خبر/اجتماع: {html.escape(str(symbol_intel.get('label', 'بدون داده')))} · تیتر مرتبط: {int(symbol_intel.get('headline_count', 0) or 0)}",
         "ℹ️ هشدار تحلیلی؛ این ربات سفارش واقعی ثبت نمی‌کند.",
         "━━━━━━━━━━━━━━━━━━━━━━",
@@ -401,45 +399,6 @@ def merge_flow(ticker: dict[str, Any], state: dict[str, Any], symbol: str,
     return flow_data, oi_change, native_flow
 
 
-def btc_trend_filter(client: KcexClient, contracts: dict[str, dict[str, Any]]) -> tuple[bool, bool, float | None]:
-    """Return (block_long, block_short, btc_1h_change_pct)."""
-    if not config.BTC_FILTER_ENABLED:
-        return False, False, None
-    contract = contracts.get("BTCUSDT")
-    if not contract:
-        return False, False, None
-    try:
-        candles = client.get_klines(str(contract["_api_symbol"]), "Min15", 40)
-        change = (float(candles[-1]["close"]) / float(candles[-5]["close"]) - 1.0) * 100.0
-    except Exception as exc:
-        print(f"BTC FILTER UNAVAILABLE | {type(exc).__name__}")
-        return False, False, None
-    return change <= -config.BTC_FILTER_MOVE_PCT, change >= config.BTC_FILTER_MOVE_PCT, change
-
-
-def fetch_btc_hourly(client: KcexClient, contracts: dict[str, dict[str, Any]]) -> list[dict[str, float]] | None:
-    """BTC 1h candles for the altcoin trend gate (None if unavailable)."""
-    contract = contracts.get("BTCUSDT")
-    if not contract:
-        return None
-    try:
-        return client.get_klines(str(contract["_api_symbol"]), "Min60", config.KLINE_LIMIT)
-    except Exception as exc:
-        print(f"BTC HOURLY UNAVAILABLE | {type(exc).__name__}")
-        return None
-
-
-def fetch_hourly_symbol(client: KcexClient, contracts: dict[str, dict[str, Any]], symbol: str) -> list[dict[str, float]] | None:
-    contract = contracts.get(symbol)
-    if not contract:
-        return None
-    try:
-        return client.get_klines(str(contract["_api_symbol"]), "Min60", config.KLINE_LIMIT)
-    except Exception as exc:
-        print(f"{symbol} HOURLY UNAVAILABLE | {type(exc).__name__}")
-        return None
-
-
 def run_tracking_only(client: KcexClient) -> int:
     """Run the TP/SL monitor without scanning for new setups."""
     state = load_state()
@@ -475,7 +434,6 @@ REJECT_LABELS_FA = {
     "early_rejected": "تریگر ورود زودهنگام نبود",
     "cost_rejected": "اسپرد/هزینه زیاد",
     "volatility_rejected": "نوسان نامناسب",
-    "btc_rejected": "فیلتر بیت‌کوین",
     "cooldown": "کول‌داون",
     "sl_locked": "قفل بعد از SL",
     "corr_capped": "سقف هم‌جهت",
@@ -572,7 +530,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         "change_missing": 0, "candidates": 0, "analyzed": 0,
         "consensus_rejected": 0, "coverage_rejected": 0,
         "volatility_rejected": 0, "risk_rejected": 0, "early_rejected": 0,
-        "quality_rejected": 0, "indicator_rejected": 0, "btc_rejected": 0,
+        "quality_rejected": 0, "indicator_rejected": 0,
         "cost_rejected": 0, "corr_capped": 0, "sl_locked": 0, "trend_rejected": 0,
         "professional_rejected": 0, "composite_rejected": 0, "structure_rejected": 0,
         "cooldown_suppressed": 0, "signals_found": 0, "errors": 0,
@@ -585,8 +543,6 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
 
     candidates: list[tuple[int, float, float, str, dict[str, Any], dict[str, Any]]] = []
     for symbol, contract in contracts.items():
-        if config.BTC_ONLY_MODE and symbol != config.BTC_SYMBOL:
-            continue
         ticker = tickers_by_symbol.get(symbol)
         if ticker is None:
             stats["ticker_missing"] += 1
@@ -596,7 +552,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         if turnover is None:
             stats["turnover_missing"] += 1
             continue
-        if turnover < config.MIN_24H_TURNOVER_USDT and not config.BTC_ONLY_MODE:
+        if turnover < config.MIN_24H_TURNOVER_USDT:
             stats["below_turnover"] += 1
             continue
         if change is None:
@@ -612,22 +568,19 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
     native_flow_symbols = {x[3] for x in candidates[:max(0, config.NATIVE_FLOW_MAX_SYMBOLS_PER_SCAN)]}
     external_flow_symbols = {x[3] for x in candidates[:max(0, config.EXTERNAL_FLOW_MAX_SYMBOLS_PER_SCAN)]} if config.EXTERNAL_FLOW_ENABLED else set()
     external_client = BinanceFuturesMarketData() if external_flow_symbols else None
-    block_long, block_short, btc_change = btc_trend_filter(client, contracts)
-    btc_hourly = fetch_btc_hourly(client, contracts)
-    eth_hourly = fetch_hourly_symbol(client, contracts, "ETHUSDT")
-    market_context = build_market_context(btc_hourly, eth_hourly, tickers_by_symbol, config.MIN_24H_TURNOVER_USDT)
+    market_context: dict[str, Any] = {}  # no BTC/ETH market-wide directional filter
     if config.NEWS_INTELLIGENCE_ENABLED:
         intelligence = get_market_intelligence(state)
     else:
         intelligence = {"items": [], "fear_greed": None, "headline_count": 0}
     print(f"NEWS INTELLIGENCE | headlines={intelligence.get('headline_count', 0)} feeds={intelligence.get('feed_count', 0)} errors={len(intelligence.get('source_errors', []))}")
-    print(f"MARKET REGIME | {market_context.get('regime')} breadth={market_context.get('breadth_pct')}")
+
 
     print(
         f"MARKET INVENTORY | raw_contracts={len(contracts_raw)} active_USDT={len(contracts)} "
         f"exclusions={contract_reasons} tickers={len(tickers_by_symbol)} "
         f"matched={stats['ticker_matched']} scanning={len(candidates)}/{stats['candidates']} "
-        f"btc_1h={'n/a' if btc_change is None else f'{btc_change:+.2f}%'} tracked_events={tracked_events}"
+        f"tracked_events={tracked_events}"
     )
 
     signal_candidates: list[dict[str, Any]] = []
@@ -681,8 +634,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             symbol_intel = score_symbol_intelligence(symbol, intelligence)
             candidate, reject, detail = evaluate_symbol(
                 symbol, ticker, candles_5m, candles_15m, candles_1h, flow_data, oi_change,
-                block_long=block_long, block_short=block_short, precheck=precheck,
-                btc_c1h=btc_hourly, market_context=market_context,
+                precheck=precheck, market_context=market_context,
                 symbol_intel=symbol_intel,
             )
             if candidate is None:
@@ -767,7 +719,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                         "quality": f"{float(item.get('quality_score', 0.0)):.1f}",
                         "triggers": "|".join(item.get("triggers") or []),
                         "atr_pct": f"{float(m.get('atr_pct', 0.0) or 0.0):.3f}",
-                        "btc_1h_pct": "" if btc_change is None else f"{btc_change:.2f}",
+                        "btc_1h_pct": "",
                         "turnover_usdt": int(tk.get("turnover_usdt") or 0),
                         "change_24h_pct": "" if tk.get("change_pct") is None else f"{float(tk['change_pct']):.2f}",
                         "spread_pct": f"{float(m.get('spread_pct', 0.0) or 0.0):.4f}",
@@ -793,7 +745,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         f"native_flow={stats['native_flow_symbols']} external_flow={stats['external_flow_symbols']} "
         f"structure_rejected={stats['structure_rejected']} composite_rejected={stats['composite_rejected']} "
         f"quality_rejected={stats['quality_rejected']} early_rejected={stats['early_rejected']} "
-        f"btc_rejected={stats['btc_rejected']} cost_rejected={stats['cost_rejected']} trend_rejected={stats['trend_rejected']} sl_locked={stats['sl_locked']} corr_capped={stats['corr_capped']} consensus_rejected={stats['consensus_rejected']} "
+        f"cost_rejected={stats['cost_rejected']} trend_rejected={stats['trend_rejected']} sl_locked={stats['sl_locked']} corr_capped={stats['corr_capped']} consensus_rejected={stats['consensus_rejected']} "
         f"volatility_rejected={stats['volatility_rejected']} cooldown={stats['cooldown_suppressed']} "
         f"time_cut={stats['time_budget_cut']} errors={stats['errors']} "
         f"elapsed={time.time() - started:.0f}s"

@@ -331,15 +331,9 @@ def run(data: dict[str, SymbolData], days: int, step_min: int, verbose: bool = T
             t += step
             continue
 
-        btc = views.get("BTCUSDT")
-        block_long = block_short = False
-        btc_1h = btc[3] if btc else None
-        if btc and config.BTC_FILTER_ENABLED and len(btc[2]) >= 5:
-            chg = (btc[2][-1]["close"] / btc[2][-5]["close"] - 1.0) * 100.0
-            block_long, block_short = chg <= -config.BTC_FILTER_MOVE_PCT, chg >= config.BTC_FILTER_MOVE_PCT
         eth = views.get("ETHUSDT")
         try:
-            context = build_market_context(btc_1h, eth[3] if eth else None, tickers, 0.0)
+            context = build_market_context(None, eth[3] if eth else None, tickers, 0.0)
         except Exception:
             context = {}
 
@@ -355,8 +349,7 @@ def run(data: dict[str, SymbolData], days: int, step_min: int, verbose: bool = T
             try:
                 cand, reject, _detail = evaluate_symbol(
                     sym, tickers[sym], w5, w15, w1h, {}, None,
-                    block_long=block_long, block_short=block_short, precheck=precheck,
-                    btc_c1h=btc_1h, market_context=context, symbol_intel=None,
+                    precheck=precheck, market_context=context, symbol_intel=None,
                 )
             except Exception:
                 errors += 1
@@ -468,8 +461,7 @@ def group_report(trades: list[dict[str, Any]], key, title: str, top: int = 8) ->
 def report(trades, rejects, errors, scans, days: int) -> str:
     lines = [f"BACKTEST | {days} days | scans={scans} | engine_errors={errors}",
              f"settings: min_quality={config.MIN_QUALITY_SCORE} "
-             f"soft_4h_1h_alignment={config.SOFT_TREND_ALIGNMENT} "
-             f"15m_volume_ratio={config.MIN_15M_VOLUME_RATIO} "
+             f"4h+1h_aligned=true 15m_volume_ratio={config.MIN_15M_VOLUME_RATIO} "
              f"min_turnover={config.MIN_24H_TURNOVER_USDT:.0f} TP_R={config.TP_R_MULTIPLIERS} "
              f"allocation={config.TP_ALLOCATION} timeout_hours={config.TRACK_MAX_HOURS}", ""]
     lines += summarize(trades, "ALL")

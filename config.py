@@ -42,12 +42,8 @@ FALLBACK_NAME = "MEXC"
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
-# Bitcoin-only mode: scan just BTC_SYMBOL.
-BTC_ONLY_MODE = env_bool("BTC_ONLY_MODE", False)
-BTC_SYMBOL = os.getenv("BTC_SYMBOL", "BTCUSDT").strip().upper() or "BTCUSDT"
-
 # Universe and scheduling.
-MIN_24H_TURNOVER_USDT = env_float("MIN_24H_TURNOVER_USDT", 10_000_000.0)
+MIN_24H_TURNOVER_USDT = env_float("MIN_24H_TURNOVER_USDT", 20_000_000.0)
 LONG_EXTREME_CHANGE_PCT = env_float("LONG_EXTREME_CHANGE_PCT", 100.0)
 SHORT_EXTREME_CHANGE_PCT = env_float("SHORT_EXTREME_CHANGE_PCT", -50.0)
 KLINE_LIMIT = env_int("KLINE_LIMIT", 220)
@@ -119,7 +115,7 @@ MAX_STOP_ATR_MULT = env_float("MAX_STOP_ATR_MULT", 3.00)
 STOP_STRUCTURE_BUFFER_ATR = env_float("STOP_STRUCTURE_BUFFER_ATR", 0.25)
 MIN_TP1_ROOM_R = env_float("MIN_TP1_ROOM_R", 1.10)
 MIN_5M_VOLUME_RATIO = env_float("MIN_5M_VOLUME_RATIO", 1.05)
-MIN_15M_VOLUME_RATIO = env_float("MIN_15M_VOLUME_RATIO", 1.05)
+MIN_15M_VOLUME_RATIO = env_float("MIN_15M_VOLUME_RATIO", 1.15)
 LIMIT_MIN_DISTANCE_ATR = env_float("LIMIT_MIN_DISTANCE_ATR", 0.15)
 LIMIT_MAX_DISTANCE_ATR = env_float("LIMIT_MAX_DISTANCE_ATR", 1.20)
 LIMIT_ENTRY_BUFFER_ATR = env_float("LIMIT_ENTRY_BUFFER_ATR", 0.10)
@@ -176,10 +172,6 @@ SCAN_TIME_BUDGET_SECONDS = env_int("SCAN_TIME_BUDGET_SECONDS", 480)
 ALWAYS_SCAN_TOP_N = env_int("ALWAYS_SCAN_TOP_N", 60)
 MAX_CANDIDATES_PER_SCAN = env_int("MAX_CANDIDATES_PER_SCAN", 160)
 
-# ---- BTC contextual filter: affects ranking, not directional eligibility ----
-BTC_FILTER_ENABLED = env_bool("BTC_FILTER_ENABLED", True)
-BTC_FILTER_MOVE_PCT = env_float("BTC_FILTER_MOVE_PCT", 1.2)
-
 # ---- Profitability controls (v4) ----
 SIGNAL_LOG_FILE = os.getenv("SIGNAL_LOG_FILE", "signals_log.csv")
 # Telegram follow-up messages: by default ONLY take-profit / stop-loss events are sent.
@@ -207,7 +199,6 @@ TP_ALLOCATION = (0.40, 0.30, 0.30)
 MULTI_TARGET_ROOM_FACTOR = env_float("MULTI_TARGET_ROOM_FACTOR", 1.00)
 TARGET_RR = env_float("TARGET_RR", 2.0)  # retained for legacy reports/backtests
 SINGLE_TARGET_ROOM_FACTOR = env_float("SINGLE_TARGET_ROOM_FACTOR", 0.9)
-BTC_FILTER_SOFT_PENALTY = env_float("BTC_FILTER_SOFT_PENALTY", 8.0)
 
 # Legacy trend-gate settings are retained for backward compatibility only.
 # The active v7 pipeline does not consult these indicator/Donchian gates.
@@ -247,12 +238,7 @@ assert abs(sum(PRO_GROUP_WEIGHTS.values()) - 100.0) < 1e-9
 assert abs(sum(COMPOSITE_SECTION_WEIGHTS.values()) - 100.0) < 1e-9
 
 # ---- Free market/news intelligence ----
-MIN_QUALITY_SCORE = env_float("MIN_QUALITY_SCORE", 55.0)
-# Higher-timeframe agreement is a preference, not a hard veto. If 4h and 1h
-# disagree, the stronger timeframe selects direction and quality is penalized.
-SOFT_TREND_ALIGNMENT = env_bool("SOFT_TREND_ALIGNMENT", True)
-TREND_MISMATCH_QUALITY_PENALTY = env_float("TREND_MISMATCH_QUALITY_PENALTY", 10.0)
-TREND_SINGLE_TIMEFRAME_QUALITY_PENALTY = env_float("TREND_SINGLE_TIMEFRAME_QUALITY_PENALTY", 5.0)
+MIN_QUALITY_SCORE = env_float("MIN_QUALITY_SCORE", 66.0)
 NEWS_INTELLIGENCE_ENABLED = env_bool("NEWS_INTELLIGENCE_ENABLED", True)
 NEWS_REFRESH_SECONDS = max(300, env_int("NEWS_REFRESH_SECONDS", 900))
 PUBLIC_TELEGRAM_CHANNELS = os.getenv("PUBLIC_TELEGRAM_CHANNELS", "").strip()
