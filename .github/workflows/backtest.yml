@@ -76,7 +76,12 @@ jobs:
 
       - name: Run historical backtest
         env:
-          MIN_24H_TURNOVER_USDT: "20000000"
+          MIN_QUALITY_SCORE: "55"
+          SOFT_TREND_ALIGNMENT: "true"
+          TREND_MISMATCH_QUALITY_PENALTY: "10"
+          TREND_SINGLE_TIMEFRAME_QUALITY_PENALTY: "5"
+          MIN_15M_VOLUME_RATIO: "1.05"
+          MIN_24H_TURNOVER_USDT: "10000000"
           EARLY_MIN_TRIGGERS: "2"
           EARLY_MIN_VOLUME_RATIO: "1.3"
           MIN_STOP_ATR_MULT: "1.5"
