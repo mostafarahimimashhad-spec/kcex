@@ -56,10 +56,18 @@ jobs:
       - name: Run tests
         run: python -m unittest discover -s tests -v
 
+      - name: Test KCEX connection (manual/push runs only)
+        if: github.event_name != 'schedule'
+        continue-on-error: true
+        env:
+          KCEX_API_BASES: ${{ vars.KCEX_API_BASES }}
+        run: python -u bot.py --test-api
+
       - name: Run KCEX scanner
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          KCEX_API_BASES: ${{ vars.KCEX_API_BASES }}
         run: python -u bot.py
 
       - name: Save bot state
