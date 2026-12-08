@@ -1,41 +1,41 @@
 {
   "open_interest": {
-    "BTCUSDT": 86359448.0,
-    "ETHUSDT": 575750826.0,
-    "SOLUSDT": 34946790.0,
-    "ANTUSDT": 5061450.0,
-    "XAUUSDT": 4461208.0,
-    "BNBUSDT": 1659550.0,
-    "SOXLUSDT": 169159550.0,
-    "ZECUSDT": 319100.0,
-    "CKBUSDT": 20134206.0,
-    "DOGEUSDT": 45790374.0,
-    "SKHYNIXUSDT": 226788.0,
-    "NVDAUSDT": 27677640.0,
+    "BTCUSDT": 104442828.0,
+    "ETHUSDT": 588530124.0,
+    "SOLUSDT": 36822650.0,
+    "ANTUSDT": 5085000.0,
+    "XAUUSDT": 4721792.0,
+    "BNBUSDT": 1663408.0,
+    "SOXLUSDT": 169325650.0,
+    "ZECUSDT": 388525.0,
+    "CKBUSDT": 20143951.0,
+    "DOGEUSDT": 45912392.0,
+    "SKHYNIXUSDT": 230144.0,
+    "NVDAUSDT": 27689700.0,
     "EVAAUSDT": 2414926.0,
-    "SNDKUSDT": 364379200.0,
-    "XAGUSDT": 32885329.0,
-    "TRUMPUSDT": 15585277.0,
-    "POWERUSDT": 294160.0,
-    "HYPEUSDT": 4005365.0,
-    "SOXSUSDT": 231278.0,
-    "XRPUSDT": 2015104.0,
+    "SNDKUSDT": 364923800.0,
+    "XAGUSDT": 32888276.0,
+    "TRUMPUSDT": 15604672.0,
+    "POWERUSDT": 342918.0,
+    "HYPEUSDT": 4062955.0,
+    "SOXSUSDT": 233896.0,
+    "XRPUSDT": 2020164.0,
     "KORUUSDT": 107407852.0,
-    "STRKUSDT": 47665467.0,
-    "BCHUSDT": 1583121.0,
+    "STRKUSDT": 48251587.0,
+    "BCHUSDT": 1585727.0,
     "MUUSDT": 207089.0,
     "AAPLUSDT": 414195.0,
-    "PEPEUSDT": 79279311.0,
+    "PEPEUSDT": 80081773.0,
     "MUBARAKUSDT": 334234.0,
     "QQQUSDT": 277461.0,
-    "QNTUSDT": 64955.0,
+    "QNTUSDT": 68263.0,
     "SKHYUSDT": 1008749.0,
-    "MSTRUSDT": 1573840.0,
+    "MSTRUSDT": 1574151.0,
     "AVAAIUSDT": 3844267.0,
-    "SPCXUSDT": 5336620.0,
-    "CLUSDT": 719512.0,
+    "SPCXUSDT": 5528110.0,
+    "CLUSDT": 755378.0,
     "UNITREEUSDT": 1033350.0,
-    "NEARUSDT": 470643.0,
+    "NEARUSDT": 475377.0,
     "BTWUSDT": 6561.0,
     "PONSUSDT": 12512.0,
     "FIGHTUSDT": 71527.0,
@@ -72,13 +72,13 @@
     "TQQQUSDT": 69808.0,
     "SAMSUNGUSDT": 78746.0,
     "XAUTUSDT": 646538.0,
-    "BZUSDT": 1009086.0,
+    "BZUSDT": 1009309.0,
     "TSLAUSDT": 333284.0,
     "CRWVUSDT": 1688607.0,
-    "PIEVERSEUSDT": 2818.0,
+    "PIEVERSEUSDT": 3098.0,
     "GOOGLUSDT": 542480.0,
-    "ZETAUSDT": 12692979.0,
-    "BLESSUSDT": 3634281.0
+    "ZETAUSDT": 16409579.0,
+    "BLESSUSDT": 3751666.0
   },
   "signals": {
     "MUUSDT:LONG": 1796581797.7113929,
@@ -128,16 +128,61 @@
     "sl": 2
   },
   "schema_version": 3,
-  "last_scan_at": 1796724011.1001675,
-  "updated_at": 1796724049,
+  "last_scan_at": 1796727609.6427674,
+  "updated_at": 1796727647,
   "sl_lock": {
     "KORUUSDT": 1796597367.1522534,
     "MUUSDT": 1796606282.3393195
   },
   "pause_until": 0.0,
   "news_intelligence": {
-    "fetched_at": 1796724015.2207575,
+    "fetched_at": 1796727614.1913562,
     "items": [
+      {
+        "source": "Decrypt",
+        "category": "news",
+        "trust": 0.7,
+        "title": "Jack Dorsey-Backed Bitcoin Wallet Bitkey Hit by Shipping Partner Data Breach",
+        "summary": "The Bitcoin wallet manufacturer said nearly 8,700 email addresses were exposed, but its app, hardware and users' keys were not affected.",
+        "url": "https://decrypt.co/384801/jack-dorsey-backed-bitcoin-wallet-bitkey-hit-by-shipping-partner-data-breach",
+        "published_at": 1796727136.0
+      },
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "Singapore’s largest bank opens its gold vault to retail with 1-gram tokens",
+        "summary": "DBS and POSB customers can trade gold tokens through the digibank app, with each token backed by one gram of bullion in a DBS vault in Singapore.",
+        "url": "https://cointelegraph.com/news/dbs-launches-tokenized-physical-gold-singaporean-retail-investors?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796725917.0
+      },
+      {
+        "source": "Decrypt",
+        "category": "news",
+        "trust": 0.7,
+        "title": "Anthropic, OpenAI Found Flaw in Weaker Version of Elliptic Curve Cryptography: Report",
+        "summary": "The AI-discovered flaw does not require a quantum computer to exploit, though its severity and which curves it affects remain unclear.",
+        "url": "https://decrypt.co/384794/anthropic-openai-found-flaw-in-weaker-version-of-elliptic-curve-cryptography-report",
+        "published_at": 1796724777.0
+      },
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "Bond pros prefer buying Treasury notes with the 10-year yield above 5%",
+        "summary": "",
+        "url": "https://www.coindesk.com/markets/2026/12/08/bond-pros-prefer-buying-treasury-notes-with-the-10-year-yield-above-5",
+        "published_at": 1796724411.0
+      },
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "BitTorrent creator proposes 41% smaller post-quantum Bitcoin signatures",
+        "summary": "Bram Cohen estimates his design could cut signature size from 5,777 to 3,429 bytes without increasing the cost of signing or verification.",
+        "url": "https://cointelegraph.com/news/bittorrent-creator-proposes-smaller-quantum-resistant-signatures-bitcoin?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796724186.0
+      },
       {
         "source": "CoinDesk",
         "category": "news",
@@ -688,15 +733,6 @@
         "published_at": 1796620543.0
       },
       {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "XRP Ledger tests quantum-safe security without restarting its network",
-        "summary": "",
-        "url": "https://www.coindesk.com/tech/2026/12/07/xrp-ledger-tests-quantum-safe-security-without-restarting-its-network",
-        "published_at": 1796619728.0
-      },
-      {
         "source": "Cointelegraph",
         "category": "news",
         "trust": 0.72,
@@ -778,24 +814,6 @@
         "published_at": 1796557078.0
       },
       {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "Meta has cut 1.5M teen accounts following Australia social media ban: Reuters",
-        "summary": "Regulations went into effect last December to address concerns about children’s health.",
-        "url": "https://cointelegraph.com/news/meta-has-cut-15m-teen-accounts-following-australia-social-media-ban-reuters?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796553600.0
-      },
-      {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "OpenAI, Anthropic say cryptography has weaknesses but faces no immediate threat",
-        "summary": "The AI companies said mathematical weaknesses have always existed and backed faster transition to post-quantum cryptography.",
-        "url": "https://cointelegraph.com/news/openai-anthropic-say-cryptography-has-weaknesses-but-faces-no-immediate-threat?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796542800.0
-      },
-      {
         "source": "Ethereum Blog",
         "category": "official",
         "trust": 0.95,
@@ -838,14 +856,14 @@
       "timestamp": 1796688000
     },
     "source_errors": [
+      "Reddit CryptoCurrency:HTTPError",
+      "Reddit Bitcoin:HTTPError",
       "Coinbase Blog:HTTPError",
       "Solana News:HTTPError",
-      "Reddit Bitcoin:HTTPError",
-      "Reddit Ethereum:HTTPError",
-      "Reddit CryptoCurrency:HTTPError"
+      "Reddit Ethereum:HTTPError"
     ],
     "feed_count": 9,
-    "headline_count": 77
+    "headline_count": 79
   },
   "last_signal_or_heartbeat_at": 1796724049.1222432,
   "loss_streak": 2,
