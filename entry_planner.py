@@ -135,3 +135,63 @@ def trade_cost_ratio(ticker: dict[str, Any], risk: dict[str, float]) -> tuple[fl
     risk_pct = float(risk.get("risk_pct", 0.0) or 0.0)
     ratio = cost_pct / risk_pct if risk_pct > 0 else float("inf")
     return spread_pct, ratio
+
+
+def make_pullback_limit_entry(
+    direction: str,
+    candles_15m: list[dict[str, float]],
+    atr_value: float,
+    support: float,
+    resistance: float,
+    live_price: float,
+) -> dict[str, Any] | None:
+    """Build one optional retest limit plan from the nearest 15m S/R level.
+
+    This is a pending advisory setup, not an exchange order. It is eligible only
+    when the level is close enough to be realistically retested within the
+    two-hour validity window and far enough from the live price to be a genuine
+    pullback rather than an accidental market entry.
+    """
+    if direction not in (LONG, SHORT) or len(candles_15m) < 20:
+        return None
+    if not math.isfinite(atr_value) or atr_value <= 0 or live_price <= 0:
+        return None
+
+    buffer = max(atr_value * config.LIMIT_ENTRY_BUFFER_ATR, live_price * 0.0002)
+    if direction == LONG:
+        if not (0 < support < live_price):
+            return None
+        entry = support + buffer
+        gap = live_price - entry
+    else:
+        if not (resistance > live_price and math.isfinite(resistance)):
+            return None
+        entry = resistance - buffer
+        gap = entry - live_price
+
+    if entry <= 0 or gap <= 0:
+        return None
+    distance_atr = gap / atr_value
+    if not (config.LIMIT_MIN_DISTANCE_ATR <= distance_atr <= config.LIMIT_MAX_DISTANCE_ATR):
+        return None
+
+    risk = make_risk_levels(direction, entry, atr_value, support, resistance)
+    if not risk:
+        return None
+
+    # The latest completed 15m candle must remain on the confirmed side of the
+    # entry level; this avoids placing a retest order after the setup is already
+    # invalidated.
+    last_close = float(candles_15m[-1]["close"])
+    if direction == LONG and last_close <= entry:
+        return None
+    if direction == SHORT and last_close >= entry:
+        return None
+
+    return {
+        "direction": direction,
+        "entry": float(entry),
+        "risk": risk,
+        "distance_atr": float(distance_atr),
+        "created_at": time.time(),
+    }

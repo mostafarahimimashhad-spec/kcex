@@ -10,8 +10,8 @@ from typing import Any
 import config
 
 FIELDS = [
-    "id", "time_utc", "hour_utc", "symbol", "group", "direction", "entry", "sl", "tp1", "tp2", "tp3",
-    "risk_pct", "votes_pct", "quality", "triggers", "atr_pct", "btc_1h_pct", "turnover_usdt",
+    "id", "time_utc", "hour_utc", "symbol", "group", "direction", "entry_type", "batch_id",
+    "entry", "sl", "tp1", "tp2", "tp3", "risk_pct", "votes_pct", "quality", "triggers", "atr_pct", "btc_1h_pct", "turnover_usdt",
     "change_24h_pct", "spread_pct", "cost_ratio", "result", "r_multiple", "tp_hit", "closed_utc",
 ]
 NON_CRYPTO = {"XAUUSDT", "XAUTUSDT", "PAXGUSDT", "XAGUSDT", "COPPERUSDT", "NATGASUSDT", "CLUSDT", "BZUSDT"}
@@ -62,12 +62,12 @@ def add_open(row: dict[str, Any]) -> None:
     write_rows(rows)
 
 
-def set_result(signal_id: str, result: str, r_multiple: float, tp_hit: int) -> None:
+def set_result(signal_id: str, result: str, r_multiple: float | None, tp_hit: int) -> None:
     rows = read_rows()
     for row in rows:
         if row.get("id") == signal_id:
             row["result"] = result
-            row["r_multiple"] = f"{r_multiple:.3f}"
+            row["r_multiple"] = "" if r_multiple is None else f"{r_multiple:.3f}"
             row["tp_hit"] = tp_hit
             row["closed_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
             break

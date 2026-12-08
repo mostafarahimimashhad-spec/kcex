@@ -36,6 +36,7 @@ import config
 from analysis_engine import LONG, SHORT
 from market_intelligence import build_market_context
 from pipeline import evaluate_symbol
+from signal_selection import rank_entry_options, select_ranked_options
 
 STEP_5M = 300
 WARMUP_DAYS = 12  # 220 hourly candles are needed by the engine
@@ -166,24 +167,111 @@ def synthetic_universe(days: int, count: int = 6):
 # --------------------------------------------------------------------------
 # Trade simulation
 # --------------------------------------------------------------------------
-def simulate(sd: SymbolData, i5: int, direction: str, sl: float, tp: float):
-    """Replay candles after the signal. Returns (result, exit_price, close_time) or None."""
-    max_bars = int(config.TRACK_MAX_HOURS * 12)
-    last = min(len(sd.c5), i5 + max_bars)
-    for k in range(i5, last):
-        c = sd.c5[k]
-        if direction == LONG:
-            stop_hit, tp_hit = c["low"] <= sl, c["high"] >= tp
-        else:
-            stop_hit, tp_hit = c["high"] >= sl, c["low"] <= tp
-        if stop_hit:  # stop wins when both are inside one candle
-            return "SL", sl, c["time"] + STEP_5M
-        if tp_hit:
-            return "TP", tp, c["time"] + STEP_5M
-    if i5 + max_bars <= len(sd.c5) and last > i5:
-        c = sd.c5[last - 1]
-        return "TIMEOUT", c["close"], c["time"] + STEP_5M
-    return None  # data ended before the trade resolved
+def simulate(sd: SymbolData, i5: int, direction: str, risk: dict[str, float],
+            entry_type: str = "MARKET") -> dict[str, Any] | None:
+    """Replay one market/pending-limit idea with staged exits and a 2h timeout.
+
+    Returns None if the available history ends before the idea can be resolved.
+    Ambiguous OHLC candles are handled conservatively: SL wins over TP, and a
+    pending limit is cancelled if its entry and first target are both touched.
+    """
+    entry_type = str(entry_type or "MARKET").upper()
+    planned_entry = float(risk["entry"])
+    sl = float(risk["sl"])
+    targets = [float(risk[f"tp{i}"]) for i in (1, 2, 3)]
+    max_bars = max(1, int(config.TRACK_MAX_HOURS * 12))
+    allocations = tuple(float(x) for x in config.TP_ALLOCATION)
+    if len(allocations) != 3 or abs(sum(allocations) - 1.0) > 1e-6:
+        allocations = (0.40, 0.30, 0.30)
+    initial_risk = abs(planned_entry - sl)
+    if initial_risk <= 0:
+        return None
+    sign = 1.0 if direction == LONG else -1.0
+
+    fill_index = i5
+    entry = planned_entry
+    if entry_type == "LIMIT":
+        wait_bars = max(1, int(config.PENDING_LIMIT_MAX_HOURS * 12))
+        found_fill = False
+        wait_end = min(len(sd.c5), i5 + wait_bars)
+        for k in range(i5, wait_end):
+            candle = sd.c5[k]
+            if direction == LONG:
+                touched = float(candle["low"]) <= planned_entry
+                target_missed = float(candle["high"]) >= targets[0]
+            else:
+                touched = float(candle["high"]) >= planned_entry
+                target_missed = float(candle["low"]) <= targets[0]
+            if target_missed:
+                return {"result": "LIMIT_CANCELLED_TARGET_MISSED",
+                        "entry": planned_entry, "exit_price": float(candle["close"]),
+                        "close_time": float(candle["time"]) + STEP_5M,
+                        "tp_hit": 0, "gross_r": None, "entry_type": entry_type}
+            if touched:
+                fill_index = k
+                found_fill = True
+                break
+        if not found_fill:
+            if len(sd.c5) < i5 + wait_bars:
+                return None
+            candle = sd.c5[wait_end - 1]
+            return {"result": "LIMIT_CANCELLED_TIMEOUT", "entry": planned_entry,
+                    "exit_price": float(candle["close"]),
+                    "close_time": float(candle["time"]) + STEP_5M,
+                    "tp_hit": 0, "gross_r": None, "entry_type": entry_type}
+
+    hit = 0
+    gross_r = 0.0
+    closed_result: str | None = None
+    exit_price: float | None = None
+    last_index = min(len(sd.c5), fill_index + max_bars)
+    if len(sd.c5) < fill_index + max_bars:
+        # Do not fabricate a two-hour close when the replay history is incomplete.
+        return None
+
+    for k in range(fill_index, last_index):
+        candle = sd.c5[k]
+        high, low = float(candle["high"]), float(candle["low"])
+        current_sl = entry if hit >= 1 and config.TRACK_MOVE_SL_TO_BE_AFTER_TP1 else sl
+        stop_hit = low <= current_sl if direction == LONG else high >= current_sl
+        if stop_hit:
+            exit_price = current_sl
+            if hit == 0:
+                gross_r = -1.0
+                closed_result = "SL"
+            else:
+                # Previously realized target slices remain; the remaining size exits.
+                gross_r -= max(0.0, 1.0 - sum(allocations[:hit]))
+                closed_result = "BE" if abs(current_sl - entry) <= 1e-12 else "SL"
+            break
+
+        next_index = hit
+        target_hit = False
+        if next_index < 3:
+            target = targets[next_index]
+            target_hit = high >= target if direction == LONG else low <= target
+        if target_hit:
+            leg_r = sign * (targets[next_index] - entry) / initial_risk
+            gross_r += allocations[next_index] * leg_r
+            hit += 1
+            if hit >= 3:
+                exit_price = targets[2]
+                closed_result = "TP3"
+                break
+            # At most one TP slice per 5m candle because OHLC gives no sequence.
+            continue
+
+    if closed_result is None:
+        candle = sd.c5[last_index - 1]
+        exit_price = float(candle["close"])
+        remaining = max(0.0, 1.0 - sum(allocations[:hit]))
+        gross_r += remaining * sign * (exit_price - entry) / initial_risk
+        closed_result = "TIME_EXIT"
+
+    close_time = float(sd.c5[k if closed_result != "TIME_EXIT" else last_index - 1]["time"]) + STEP_5M
+    return {"result": closed_result, "entry": entry, "exit_price": float(exit_price),
+            "close_time": close_time, "tp_hit": hit, "gross_r": gross_r,
+            "entry_type": entry_type}
 
 
 def run(data: dict[str, SymbolData], days: int, step_min: int, verbose: bool = True):
@@ -196,6 +284,7 @@ def run(data: dict[str, SymbolData], days: int, step_min: int, verbose: bool = T
     sl_lock: dict[str, float] = {}
     pause_until = 0.0
     streak_reset_at = 0.0
+    batch_busy_until = 0.0
     rejects: dict[str, int] = defaultdict(int)
     errors = scans = 0
     cost_pct = 2.0 * config.TAKER_FEE_PCT + config.ASSUMED_SLIPPAGE_PCT
@@ -205,11 +294,18 @@ def run(data: dict[str, SymbolData], days: int, step_min: int, verbose: bool = T
         scans += 1
         if verbose and scans % 100 == 0:
             print(f"  scan {scans} | {time.strftime('%Y-%m-%d', time.gmtime(t))} | trades={len(trades)} | {time.time() - started:.0f}s", flush=True)
+
+        # Live scanner does not discover a new batch until every previous idea
+        # has reached TP/SL, timed out, or had its pending limit cancelled.
+        if t < batch_busy_until:
+            t += step
+            continue
+
         closed = sorted((x for x in trades if x["close_time"] <= t and x["close_time"] > streak_reset_at),
                         key=lambda x: x["close_time"])
         streak = 0
         for x in reversed(closed):
-            if x["result"] == "SL":
+            if x["result"] == "SL" and x["r_net"] < 0:
                 streak += 1
             else:
                 break
@@ -271,45 +367,63 @@ def run(data: dict[str, SymbolData], days: int, step_min: int, verbose: bool = T
             cand["_i5"] = i5
             candidates.append(cand)
 
-        candidates.sort(key=lambda c: (float(c.get("quality_score", 0.0)),
-                                       float(c["master_vote"].get("consensus_pct", 0.0))), reverse=True)
-        sent = 0
+        ranked_options = rank_entry_options(candidates)
         by_dir = {LONG: sum(1 for x in open_now if x["direction"] == LONG),
                   SHORT: sum(1 for x in open_now if x["direction"] == SHORT)}
-        for cand in candidates:
-            if sent >= config.MAX_SIGNALS_PER_SCAN:
-                break
-            d = cand["direction"]
-            if by_dir.get(d, 0) >= config.MAX_OPEN_SAME_DIRECTION:
-                rejects["corr_capped"] += 1
-                continue
+        selected, capped = select_ranked_options(
+            ranked_options, config.MAX_SIGNALS_PER_SCAN, config.MAX_LIMIT_SIGNALS_PER_SCAN,
+            config.MAX_OPEN_SAME_DIRECTION, by_dir,
+        )
+        rejects["corr_capped"] += capped
+        if not selected:
+            t += step
+            continue
+
+        batch_close_times: list[float] = []
+        batch_incomplete = False
+        for cand in selected:
+            direction = cand["direction"]
             risk = cand["risk"]
             sd = data[cand["symbol"]]
-            outcome = simulate(sd, cand["_i5"], d, float(risk["sl"]), float(risk["tp1"]))
-            by_dir[d] = by_dir.get(d, 0) + 1
-            sent += 1
-            cooldown[(cand["symbol"], d)] = t + config.SIGNAL_COOLDOWN_MINUTES * 60
+            outcome = simulate(sd, cand["_i5"], direction, risk, cand.get("entry_type", "MARKET"))
             if outcome is None:
+                batch_incomplete = True
                 continue
-            result, exit_price, close_time = outcome
-            entry, sl = float(risk["entry"]), float(risk["sl"])
+            batch_close_times.append(float(outcome["close_time"]))
+            cooldown[(cand["symbol"], direction)] = float(outcome["close_time"]) + config.SIGNAL_COOLDOWN_MINUTES * 60
+            if str(outcome["result"]).startswith("LIMIT_CANCELLED"):
+                rejects["limit_cancelled"] += 1
+                continue
+
+            entry, sl = float(outcome["entry"]), float(risk["sl"])
             risk_dist = abs(entry - sl)
-            sign = 1.0 if d == LONG else -1.0
-            gross_r = sign * (exit_price - entry) / risk_dist if risk_dist > 0 else 0.0
+            gross_r = float(outcome["gross_r"] or 0.0)
             cost_r = cost_pct / float(risk["risk_pct"]) if float(risk["risk_pct"]) > 0 else 0.0
-            if result == "SL":
-                sl_lock[cand["symbol"]] = close_time + config.SYMBOL_SL_LOCK_HOURS * 3600
+            net_r = gross_r - cost_r
+            result = str(outcome["result"])
+            if result == "SL" and int(outcome["tp_hit"]) == 0:
+                sl_lock[cand["symbol"]] = float(outcome["close_time"]) + config.SYMBOL_SL_LOCK_HOURS * 3600
             trades.append({
                 "time_utc": time.strftime("%Y-%m-%d %H:%M", time.gmtime(t)), "ts": t,
-                "symbol": cand["symbol"], "direction": d, "entry": entry, "sl": sl,
-                "tp": float(risk["tp1"]), "risk_pct": round(float(risk["risk_pct"]), 3),
+                "symbol": cand["symbol"], "direction": direction,
+                "entry_type": str(outcome.get("entry_type", "MARKET")),
+                "entry": entry, "sl": sl,
+                "tp1": float(risk["tp1"]), "tp2": float(risk["tp2"]), "tp3": float(risk["tp3"]),
+                "tp_hit": int(outcome["tp_hit"]), "risk_pct": round(float(risk["risk_pct"]), 3),
                 "quality": round(float(cand.get("quality_score", 0.0)), 1),
-                "votes_pct": round(float(cand["master_vote"].get("consensus_pct", 0.0)), 1),
+                "volume_ratio": round(float(cand.get("metrics", {}).get("volume_ratio", 0.0)), 2),
                 "triggers": "|".join(cand.get("triggers") or []),
-                "result": result, "gross_r": round(gross_r, 3), "cost_r": round(cost_r, 3),
-                "r_net": round(gross_r - cost_r, 3), "close_time": close_time,
+                "result": result, "exit_price": float(outcome["exit_price"]),
+                "gross_r": round(gross_r, 3), "cost_r": round(cost_r, 3),
+                "r_net": round(net_r, 3), "close_time": float(outcome["close_time"]),
             })
+
+        if batch_incomplete:
+            batch_busy_until = all_end
+        elif batch_close_times:
+            batch_busy_until = max(batch_close_times)
         t += step
+
     return trades, dict(rejects), errors, scans
 
 
@@ -319,24 +433,23 @@ def run(data: dict[str, SymbolData], days: int, step_min: int, verbose: bool = T
 def summarize(trades: list[dict[str, Any]], title: str) -> list[str]:
     n = len(trades)
     if n == 0:
-        return [f"{title}: no trades"]
-    wins = sum(1 for x in trades if x["result"] == "TP")
-    losses = sum(1 for x in trades if x["result"] == "SL")
-    timeouts = n - wins - losses
-    rs = [x["r_net"] for x in trades]
+        return [f"{title}: no closed trades"]
+    rs = [float(x["r_net"]) for x in trades]
+    wins = sum(1 for r in rs if r > 1e-9)
+    losses = sum(1 for r in rs if r < -1e-9)
+    flats = n - wins - losses
     gross_win = sum(r for r in rs if r > 0)
     gross_loss = -sum(r for r in rs if r < 0)
     pf = gross_win / gross_loss if gross_loss > 0 else float("inf")
     equity = peak = max_dd = 0.0
     for x in sorted(trades, key=lambda x: x["close_time"]):
-        equity += x["r_net"]
+        equity += float(x["r_net"])
         peak = max(peak, equity)
         max_dd = max(max_dd, peak - equity)
-    avg_cost = sum(x["cost_r"] for x in trades) / n
-    breakeven = (1.0 + avg_cost) / (config.TARGET_RR + 1.0) * 100.0
+    avg_cost = sum(float(x["cost_r"]) for x in trades) / n
     return [
-        f"{title}: trades={n} TP={wins} SL={losses} timeout={timeouts} "
-        f"win_rate={wins / n * 100:.1f}% (break-even ≈ {breakeven:.1f}%)",
+        f"{title}: closed={n} wins={wins} losses={losses} flat={flats} "
+        f"win_rate={wins / n * 100:.1f}% avg_cost={avg_cost:.3f}R",
         f"   avg_R_net={sum(rs) / n:+.3f} total_R={sum(rs):+.1f} profit_factor={pf:.2f} max_drawdown={max_dd:.1f}R",
     ]
 
@@ -354,9 +467,10 @@ def group_report(trades: list[dict[str, Any]], key, title: str, top: int = 8) ->
 
 def report(trades, rejects, errors, scans, days: int) -> str:
     lines = [f"BACKTEST | {days} days | scans={scans} | engine_errors={errors}",
-             f"settings: RR={config.TARGET_RR} min_quality={config.MIN_QUALITY_SCORE} "
-             f"early_min_triggers={config.EARLY_MIN_TRIGGERS} early_min_volume={config.EARLY_MIN_VOLUME_RATIO} "
-             f"min_stop_atr={config.MIN_STOP_ATR_MULT}", ""]
+             f"settings: min_quality={config.MIN_QUALITY_SCORE} "
+             f"4h+1h_aligned=true 15m_volume_ratio={config.MIN_15M_VOLUME_RATIO} "
+             f"min_turnover={config.MIN_24H_TURNOVER_USDT:.0f} TP_R={config.TP_R_MULTIPLIERS} "
+             f"allocation={config.TP_ALLOCATION} timeout_hours={config.TRACK_MAX_HOURS}", ""]
     lines += summarize(trades, "ALL")
     if trades:
         ordered = sorted(trades, key=lambda x: x["ts"])

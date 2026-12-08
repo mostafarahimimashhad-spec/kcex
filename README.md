@@ -1,74 +1,45 @@
-# ربات هوشمند سیگنال فیوچرز KCEX — تحلیل ۱H و پیگیری ۵ دقیقه‌ای
+# KCEX Futures Signal Scanner — v7 Trend-Aligned Strategy
 
-این پروژه یک اسکنر **فقط‌خواندنی** برای قراردادهای USDT فیوچرز KCEX است. هیچ سفارش خرید/فروش، لغو سفارش یا تغییر اهرمی به صرافی ارسال نمی‌کند. خروجی فقط هشدار تلگرام است.
+This is a **read-only signal scanner and tracker**. Version 7 changes strategy, signal selection, staged target tracking, and reporting. The market-data and Telegram connection components are intentionally kept unchanged in this update.
 
-## زمان‌بندی
+> **Execution limitation:** The code in this ZIP has no exchange order-placement, cancellation, or close-position API. A two-hour timeout records the observed market price and closes the signal in the local journal; it does not close a real KCEX position or send an order to a separate execution service. LIMIT entries are monitored advisory levels only and are not submitted to the exchange. No external execution integration is modified by this release.
 
-- GitHub Actions هر **۵ دقیقه** اجرا می‌شود.
-- تست‌های واحد فقط روی Push یا اجرای دستی workflow اجرا می‌شوند، نه در هر نوبت زمان‌بندی‌شده؛ کد به کتابخانه جانبی Python نیاز ندارد.
-- پیگیری سیگنال‌های باز در هر اجرای زمان‌بندی‌شده انجام می‌شود؛ قیمت با کندل ۱ دقیقه‌ای خوانده می‌شود و در صورت نبود آن، کندل ۵ دقیقه‌ای/قیمت تیکر به‌عنوان جایگزین استفاده می‌شود.
-- کشف فرصت‌های جدید به‌صورت پیش‌فرض هر **۱۵ دقیقه** انجام می‌شود (`SCAN_INTERVAL_SECONDS=900`). در نتیجه، ربات در هر اجرای پنج‌دقیقه‌ای کل بازار را دوباره اسکن نمی‌کند.
-- برای تغییر فاصله کشف فرصت‌ها، متغیر محیطی `SCAN_INTERVAL_SECONDS` را تنظیم کن؛ حداقل مقدار مجاز ۳۰۰ ثانیه است.
+## Strategy
 
-> زمان‌بندی GitHub Actions تضمین اجرای دقیق در ثانیه مشخص نیست و ممکن است چند دقیقه تأخیر داشته باشد یا در بار زیاد عقب بیفتد. حداقل فاصله مجاز schedule در GitHub پنج دقیقه است. برای پیگیری حساس به ثانیه یا قیمت‌های داخل کندل، سرویس ابری دائمی لازم است.
->
-> **هزینه اجرا:** منابع خبری/بازاری این نسخه عمومی و بدون API Key پولی هستند. اما اجرای GitHub Actions برای مخزن عمومی روی runnerهای استاندارد رایگان است؛ مخزن خصوصی در طرح Free سهمیه ۲٬۰۰۰ دقیقه در ماه دارد و زمان‌بندی پنج‌دقیقه‌ای ممکن است از آن بیشتر شود. وضعیت عمومی/خصوصی مخزن و مصرف واقعی را در Billing بررسی کن.
+- Direction: completed 4-hour and 1-hour candle trends must agree. Price net change and linear-regression slope must confirm the same direction. LONG only when both are bullish; SHORT only when both are bearish. Mixed/neutral conditions are rejected.
+- Entry: a completed 15-minute candle must break the previous three-candle high/low in the trend direction, close near the directional end of its range, and have at least 1.15x the average volume of the previous 20 15-minute candles.
+- Liquidity: 24-hour USDT turnover must be at least 20,000,000.
+- BTC: soft ranking penalty only; opposing BTC conditions do not automatically veto a separately confirmed altcoin.
+- Indicators, EMA/RSI/MACD/Donchian/TSMOM ballots, BOS/CHoCH and SMC voting do not determine the live direction.
+- ATR is retained only for risk sizing, stop distance and volatility/extension checks.
 
-## منطق تحلیل
+## Signal selection and management
 
-1. **۱H مبنای اصلی تصمیم:** رأی اندیکاتورها، ساختار بازار، BOS/CHoCH، واگرایی، مومنتوم، نواحی عرضه/تقاضا، Order Block، FVG، فیبوناچی و پروفایل حجم عمدتاً بر اساس کندل‌های یک‌ساعته محاسبه می‌شوند.
-2. **۴H زمینه روند کلان:** روند BTC و ETH و ساختار چهارساعته بررسی می‌شود؛ این بخش به‌تنهایی جهت سیگنال هر آلت‌کوین را تعیین نمی‌کند.
-3. **۱۵m و ۵m فقط برای زمان‌بندی ورود:** تأیید شکست/بازگشت و جلوگیری از تعقیب حرکت بیش‌ازحد کشیده‌شده.
-4. **جریان سفارش و مشتقات:** دفتر سفارش و معاملات اخیر KCEX در صورت دسترس بودن، به‌علاوه داده عمومی Binance USD-M برای CVD تقریبی، حجم خرید/فروش تهاجمی (Taker Buy/Sell)، Open Interest، Funding، دفتر سفارش و نسبت Long/Short. داده Taker با بازه ۵ دقیقه و Open Interest/نسبت Long-Short با بازه ۱۵ دقیقه خوانده می‌شود تا تازگی هر خانواده جدا سنجیده شود. این endpointهای عمومی در مستندات Binance ثبت شده‌اند؛ داده Binance فقط مرجع بیرونی است، نه داده خود KCEX. نسبت معامله‌گران برتر که نیازمند API Key است استفاده نمی‌شود.
-5. **رژیم کلی بازار:** روند ۴H بیت‌کوین/اتریوم و پهنای بازار از قراردادهای نقدشونده بررسی می‌شوند.
-6. **خبر و اجتماع:** RSS عمومی CoinDesk، Cointelegraph، Decrypt و فیدهای وبلاگ رسمی منتخب، RSS عمومی Reddit و شاخص عمومی Fear & Greed از Alternative.me (با ذکر منبع در پیام). کانال‌های عمومی تلگرام و RSS تحلیلگران را می‌توان با تنظیمات اختیاری افزود.
-7. **کیفیت، نه تعداد:** اجماع، پوشش داده، فاصله رأی‌ها، هم‌جهتی خانواده‌های مستقل، ساختار، حجم، هزینه تخمینی ورود و امتیاز کیفیت باید از حداقل‌های تنظیم‌شده عبور کنند. سقف پیش‌فرض سه سیگنال در هر دور کشف است.
+- Rank all eligible entry options; send at most 3 signals per batch, at most 1 of which may be a pending LIMIT, and at most one option per symbol.
+- TP1 = 1R (40% exit), TP2 = 1.8R (30%), TP3 = 2.6R (30%). After TP1, the remaining stop moves to breakeven.
+- A pending LIMIT expires after 2 hours if not touched; if TP1 is reached before entry or in the same ambiguous candle, it is cancelled conservatively.
+- After a LIMIT activates, its 2-hour trade timer starts. An active signal that reaches neither TP nor SL within two hours is journaled as a market-price time exit.
+- No new batch is emitted while any signal in the current batch remains pending/open. A full batch report is sent once all items are closed or cancelled.
+- If stop and target are both touched in one OHLC candle, stop wins. At most one TP stage is credited per candle when intrabar order is ambiguous.
 
-## محدودیت واقعی منابع رایگان
+## Install
 
-- منابع خبری و اجتماعی فقط **زمینه کمکی** هستند؛ متن خبر با واژه‌نامه ساده امتیاز می‌گیرد و جای تحلیل انسانی/مدل زبانی را نمی‌گیرد.
-- RSS تحلیلگران و کانال‌های عمومی تلگرام می‌توانند به‌عنوان شواهد اجتماعی وارد شوند؛ اما این نسخه پست‌های آزاد را خودکار به سیگنال ساختاریافته تبدیل نمی‌کند و برای هر تحلیلگر «نرخ برد تاریخی» نمی‌سازد. چنین رتبه‌بندی‌ای بدون ثبت دقیق زمان، نماد، جهت، ورود، TP و SL قابل اعتماد نیست.
-- برای X/Twitter و ایده‌های TradingView اتصال رسمی رایگان و پایدار بدون محدودیت در این پروژه فرض نشده است؛ ربات آن‌ها را با اسکرپ غیررسمی شبیه‌سازی نمی‌کند.
-- پست‌های کانال تلگرام فقط در صورتی وارد می‌شوند که صفحه عمومی کانال قابل خواندن باشد و زمان انتشار واقعی در HTML موجود باشد؛ پیام بدون زمان قابل‌اعتماد نادیده گرفته می‌شود.
-- شناسایی قطعی کیف‌پول شرکت‌ها یا نهنگ‌ها و نقشه دقیق لیکوییدیشن به داده‌های تخصصی نیاز دارد. این نسخه فقط از نشانه‌های عمومی مانند OI، دفتر سفارش، حجم خرید/فروش تهاجمی، Funding و نسبت Long/Short استفاده می‌کند و آن‌ها را «ردیابی قطعی نهنگ» یا «نقشه قطعی لیکوییدیشن» نمی‌نامد.
-- اگر یک منبع قطع باشد، موتور باید آن خانواده داده را «ناموجود» بداند؛ نباید رأی جعلی خنثی یا مثبت/منفی بسازد.
+1. Back up the current repository.
+2. Replace the repository root with the contents of the `kcex-main` folder in the ZIP, including `.github/workflows`.
+3. Preserve the existing `state.json`, GitHub Secrets and Variables. Existing state is migrated to schema v4.
+4. Ensure GitHub Actions Secrets `TELEGRAM_TOKEN` and `TELEGRAM_CHAT_ID` remain configured.
+5. Run the `KCEX Market Intelligence` workflow and inspect the test step.
 
-## خروجی معامله
+Local checks:
 
-هر سیگنال فقط یک **LONG یا SHORT**، قیمت ورود، یک حد ضرر و **یک هدف سود** دارد. نسبت هدف به ریسک پیش‌فرض ۱:۱٫۵ است و براساس ناحیه مقابل نیز کنترل می‌شود. اهرم فقط اطلاعاتی/پیشنهادی است و هیچ سفارشی ارسال نمی‌شود.
+```bash
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python bot.py --test-api
+python bot.py --force-scan
+python backtest.py --days 180 --symbols 40 --step-min 15
+```
 
-Tracker پس از ارسال سیگنال، آن را در `state.json` نگه می‌دارد. با برخورد به TP یک پیام «هدف سود خورد» و با برخورد به SL یک پیام «حد ضرر خورد» ارسال می‌شود. اگر یک کندل هم‌زمان هر دو سطح را لمس کند و ترتیب برخورد با داده دقیقه‌ای قابل تشخیص نباشد، SL به‌صورت محافظه‌کارانه مقدم فرض می‌شود. کندلی که قبل از ایجاد سیگنال شروع شده، برای نتیجه‌گیری استفاده نمی‌شود.
+Key modules: `bot.py`, `pipeline.py`, `trend_filters.py`, `entry_planner.py`, `analysis_engine.py`, `signal_selection.py`, `tracker.py`, `signal_log.py`, `state_manager.py`, and `backtest.py`.
 
-## نصب
-
-1. فایل‌های این ZIP را در ریشه مخزن GitHub قرار بده و در شاخه `main` ذخیره کن.
-2. در `Settings → Secrets and variables → Actions` دو Secret زیر را بساز:
-   - `TELEGRAM_TOKEN`
-   - `TELEGRAM_CHAT_ID`
-3. از Actions، workflow با نام `KCEX Market Intelligence Scanner` را اجرا کن یا منتظر اجرای زمان‌بندی‌شده بمان.
-4. برای بررسی اتصال عمومی بازار، یک بار `python bot.py --test-api` را اجرا کن.
-5. تست‌های پروژه: `python -m unittest discover -s tests -v`
-
-## تنظیم منابع اختیاری
-
-- `PUBLIC_TELEGRAM_CHANNELS`: نام کانال‌های عمومی، با کاما جدا کن؛ بدون `@` یا با `@` قابل قبول است. نمونه: `channel_one,channel_two`.
-- `ANALYST_RSS_FEEDS`: فیدهای RSS سفارشی با قالب `Name|URL|category|trust`؛ چند مورد با `;` جدا می‌شوند. دسته می‌تواند `official`، `news`، `social` یا `analyst` باشد و اعتماد عددی بین ۰٫۱ تا ۱ است.
-- سایر تنظیمات آستانه و زمان‌بندی در `config.py` قرار دارند و از متغیر محیطی قابل override هستند.
-
-## فایل‌های اصلی
-
-- `bot.py`: اسکن بازار، ساخت کارت تلگرام و زمان‌بندی کشف/پیگیری
-- `analysis_engine.py`: رأی اندیکاتورها و کنترل‌های ریسک
-- `professional_engine.py`: ساختار بازار، SMC، مومنتوم، FVG، Order Block و پروفایل حجم
-- `pipeline.py`: ترکیب همه شواهد و تصمیم نهایی
-- `market_intelligence.py`: روند BTC/ETH در ۴H و پهنای بازار
-- `news_intelligence.py`: RSS، اخبار رسمی، Reddit، تلگرام عمومی و Fear & Greed
-- `external_flow.py`: داده عمومی مشتقات و جریان سفارش Binance به‌عنوان مرجع خارجی (از جمله Taker Buy/Sell)
-- `kcex_client.py`: دریافت فقط‌خواندنی داده بازار KCEX
-- `tracker.py`: پیگیری هر پنج دقیقه‌ای TP/SL
-- `state_manager.py`: نگهداری state، cooldown و نتیجه‌ها
-- `backtest.py`: ابزار بک‌تست؛ نتایج گذشته تضمین آینده نیست
-
-## نکته مهم
-
-سیگنال‌ها توصیه قطعی یا تضمین سود نیستند. آستانه بالاتر معمولاً تعداد سیگنال‌ها را کم می‌کند؛ هیچ امتیاز کیفیتی تا زمانی که روی داده خارج از نمونه و شرایط واقعی کارمزد/لغزش بررسی نشود، معادل احتمال برد نیست.
+Unit tests validate implementation behavior, not live API availability or profitability. The historical backtest is approximate because full historical order-book and derivatives data are not available. Quality scores are not win probabilities, and past results do not guarantee future performance.

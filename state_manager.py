@@ -11,7 +11,7 @@ from typing import Any
 import config
 
 _STATE_LOCK = threading.RLock()
-STATE_SCHEMA_VERSION = 3
+STATE_SCHEMA_VERSION = 4
 
 
 def _normalize_symbol_key(value: str) -> str:
@@ -37,6 +37,7 @@ def load_state() -> dict[str, Any]:
                 state["tracked_signals"] = {}  # legacy list format
             if not isinstance(state.get("stats"), dict):
                 state["stats"] = {}
+            state.setdefault("active_batch_id", None)
             # The pullback "stand-by" stage was removed; drop any leftovers.
             state.pop("pending_setups", None)
             state["schema_version"] = STATE_SCHEMA_VERSION
@@ -48,7 +49,7 @@ def load_state() -> dict[str, Any]:
         pass
     return {
         "open_interest": {}, "signals": {}, "tracked_signals": {}, "stats": {},
-        "schema_version": STATE_SCHEMA_VERSION,
+        "active_batch_id": None, "schema_version": STATE_SCHEMA_VERSION,
     }
 
 
@@ -73,8 +74,8 @@ def _merge_tracked(current: Any, incoming: Any) -> dict[str, Any]:
                 new_rev, old_rev = float(record.get("rev", 0)), float(old.get("rev", 0))
             except (TypeError, ValueError):
                 new_rev, old_rev = 0.0, 0.0
-            closed_new = record.get("status") == "closed"
-            closed_old = old.get("status") == "closed"
+            closed_new = record.get("status") in {"closed", "cancelled"}
+            closed_old = old.get("status") in {"closed", "cancelled"}
             if closed_new and not closed_old:
                 merged[key] = record
             elif closed_old and not closed_new:

@@ -1,4 +1,4 @@
-"""Configuration for the read-only, multi-factor KCEX futures scanner."""
+"""Configuration for the read-only, trend-aligned KCEX futures signal scanner."""
 
 from __future__ import annotations
 
@@ -56,16 +56,17 @@ REQUEST_DELAY_SECONDS = env_float("REQUEST_DELAY_SECONDS", 0.15)
 TELEGRAM_SEND_DELAY_SECONDS = env_float("TELEGRAM_SEND_DELAY_SECONDS", 0.35)
 # Status report to Telegram when no signal was sent for this many hours (0 = off).
 HEARTBEAT_HOURS = env_float("HEARTBEAT_HOURS", 3.0)
-# Quality-first limit: at most four signals can be sent in one discovery run.
-_raw_max_signals = env_int("MAX_SIGNALS_PER_SCAN", 4)
-MAX_SIGNALS_PER_SCAN = min(4, max(1, _raw_max_signals if _raw_max_signals > 0 else 4))
+# Quality-first batch limit: at most three signals are sent in one cycle.
+_raw_max_signals = env_int("MAX_SIGNALS_PER_SCAN", 3)
+MAX_SIGNALS_PER_SCAN = min(3, max(1, _raw_max_signals if _raw_max_signals > 0 else 3))
+MAX_LIMIT_SIGNALS_PER_SCAN = min(1, max(0, env_int("MAX_LIMIT_SIGNALS_PER_SCAN", 1)))
 SIGNAL_COOLDOWN_MINUTES = env_int("SIGNAL_COOLDOWN_MINUTES", 90)
 # The workflow wakes every 5m; new market discovery runs at most every 4 minutes.
 SCAN_INTERVAL_SECONDS = max(240, env_int("SCAN_INTERVAL_SECONDS", 240))
 TRACK_CHECK_INTERVAL_SECONDS = max(300, env_int("TRACK_CHECK_INTERVAL_SECONDS", 300))
 
-# Main engine: 15 legacy technical votes are retained as one input, not as the
-# sole gate. The composite engine dynamically renormalizes missing data.
+# Legacy analysis thresholds remain for backward compatibility. The active
+# trend-first signal pipeline does not use indicator ballots as entry gates.
 MIN_CONSENSUS_PCT = env_float("MIN_CONSENSUS_PCT", 60.0)
 MIN_VOTE_COVERAGE_PCT = env_float("MIN_VOTE_COVERAGE_PCT", 55.0)
 MIN_BASE_COVERAGE_FOR_SIGNAL = env_float("MIN_BASE_COVERAGE_FOR_SIGNAL", 55.0)
@@ -118,6 +119,10 @@ MAX_STOP_ATR_MULT = env_float("MAX_STOP_ATR_MULT", 3.00)
 STOP_STRUCTURE_BUFFER_ATR = env_float("STOP_STRUCTURE_BUFFER_ATR", 0.25)
 MIN_TP1_ROOM_R = env_float("MIN_TP1_ROOM_R", 1.10)
 MIN_5M_VOLUME_RATIO = env_float("MIN_5M_VOLUME_RATIO", 1.05)
+MIN_15M_VOLUME_RATIO = env_float("MIN_15M_VOLUME_RATIO", 1.15)
+LIMIT_MIN_DISTANCE_ATR = env_float("LIMIT_MIN_DISTANCE_ATR", 0.15)
+LIMIT_MAX_DISTANCE_ATR = env_float("LIMIT_MAX_DISTANCE_ATR", 1.20)
+LIMIT_ENTRY_BUFFER_ATR = env_float("LIMIT_ENTRY_BUFFER_ATR", 0.10)
 MAX_EMA20_EXTENSION_ATR = env_float("MAX_EMA20_EXTENSION_ATR", 3.80)
 REQUIRE_1H_TREND = env_bool("REQUIRE_1H_TREND", False)
 REQUIRE_5M_CONFIRMATION = env_bool("REQUIRE_5M_CONFIRMATION", False)
@@ -145,10 +150,8 @@ LEVERAGE_LOW_VOL = env_int("LEVERAGE_LOW_VOL", 5)
 ATR_HIGH_VOL_PCT = env_float("ATR_HIGH_VOL_PCT", 3.0)
 ATR_MEDIUM_VOL_PCT = env_float("ATR_MEDIUM_VOL_PCT", 1.5)
 
-# ---- Early entry (signal before the move, no pullback waiting stage) ----
-# Entry price is the current price. The move must still be young: price close
-# to EMA20 and at least two early triggers (5m break / 5m RSI cross of 50 / 15m squeeze
-# release) must fire together with above-average volume.
+# ---- Legacy trigger settings (retained for compatibility/tests) ----
+# The active pipeline uses a closed 15m breakout candle with volume confirmation.
 EARLY_MAX_EXTENSION_ATR = env_float("EARLY_MAX_EXTENSION_ATR", 2.0)
 EARLY_MIN_TRIGGERS = env_int("EARLY_MIN_TRIGGERS", 2)
 EARLY_BREAK_LOOKBACK = env_int("EARLY_BREAK_LOOKBACK", 8)  # 15m candles
@@ -159,8 +162,9 @@ STRUCTURE_GATE_RELAXED = env_bool("STRUCTURE_GATE_RELAXED", True)
 
 # ---- Open-signal tracking (SL / TP notifications) ----
 TRACKING_ENABLED = env_bool("TRACKING_ENABLED", True)
-TRACK_MAX_HOURS = env_float("TRACK_MAX_HOURS", 8.0)
-TRACK_MOVE_SL_TO_BE_AFTER_TP1 = False  # single-target mode closes at the one TP
+TRACK_MAX_HOURS = env_float("TRACK_MAX_HOURS", 2.0)
+PENDING_LIMIT_MAX_HOURS = env_float("PENDING_LIMIT_MAX_HOURS", 2.0)
+TRACK_MOVE_SL_TO_BE_AFTER_TP1 = True  # protect the remaining 60% after TP1
 TRACK_CLOSED_KEEP_HOURS = env_float("TRACK_CLOSED_KEEP_HOURS", 72.0)
 MAX_TRACKED_SIGNALS = env_int("MAX_TRACKED_SIGNALS", 100)
 
@@ -172,7 +176,7 @@ SCAN_TIME_BUDGET_SECONDS = env_int("SCAN_TIME_BUDGET_SECONDS", 480)
 ALWAYS_SCAN_TOP_N = env_int("ALWAYS_SCAN_TOP_N", 60)
 MAX_CANDIDATES_PER_SCAN = env_int("MAX_CANDIDATES_PER_SCAN", 160)
 
-# ---- BTC market filter (do not fight a sharp BTC move on alts) ----
+# ---- BTC contextual filter: affects ranking, not directional eligibility ----
 BTC_FILTER_ENABLED = env_bool("BTC_FILTER_ENABLED", True)
 BTC_FILTER_MOVE_PCT = env_float("BTC_FILTER_MOVE_PCT", 1.2)
 
@@ -195,15 +199,18 @@ SYMBOL_SL_LOCK_HOURS = env_float("SYMBOL_SL_LOCK_HOURS", 1.5)
 LOSS_STREAK_PAUSE_COUNT = env_int("LOSS_STREAK_PAUSE_COUNT", 4)
 LOSS_STREAK_PAUSE_MINUTES = env_int("LOSS_STREAK_PAUSE_MINUTES", 60)
 
-# ---- v6: single target + trend gates (classic trend-following filters) ----
-# One take-profit and one stop, nothing else: win = target first, loss = stop first.
-SINGLE_TARGET_MODE = True  # fixed by the requested signal format: one TP + one SL
-TARGET_RR = env_float("TARGET_RR", 1.5)  # target distance = TARGET_RR x stop distance
+# ---- v7: three staged targets + aligned multi-timeframe trend ----
+# Partial exits are 40% / 30% / 30%; targets are expressed in initial-risk units.
+SINGLE_TARGET_MODE = False
+TP_R_MULTIPLIERS = (1.0, 1.8, 2.6)
+TP_ALLOCATION = (0.40, 0.30, 0.30)
+MULTI_TARGET_ROOM_FACTOR = env_float("MULTI_TARGET_ROOM_FACTOR", 1.00)
+TARGET_RR = env_float("TARGET_RR", 2.0)  # retained for legacy reports/backtests
 SINGLE_TARGET_ROOM_FACTOR = env_float("SINGLE_TARGET_ROOM_FACTOR", 0.9)
+BTC_FILTER_SOFT_PENALTY = env_float("BTC_FILTER_SOFT_PENALTY", 8.0)
 
-# Higher-timeframe trend gates (1h candles): Turtle/Donchian position, time-series
-# momentum (24h/72h/168h returns) and a 200-period EMA (Paul Tudor Jones style),
-# plus BTC regime for altcoins. TREND_GATE_SET picks which ones are required.
+# Legacy trend-gate settings are retained for backward compatibility only.
+# The active v7 pipeline does not consult these indicator/Donchian gates.
 TREND_GATES_ENABLED = env_bool("TREND_GATES_ENABLED", True)
 TREND_GATE_SET = os.getenv("TREND_GATE_SET", "4h,donchian")
 TSMOM_MIN_AGREE = env_int("TSMOM_MIN_AGREE", 2)

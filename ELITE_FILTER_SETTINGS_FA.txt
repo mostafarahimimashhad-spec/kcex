@@ -1,14 +1,19 @@
-تنظیمات اصلی اسکنر KCEX
+تنظیمات فعال استراتژی نسخه 7
 
-MIN_24H_TURNOVER_USDT=5000000
-MIN_CONSENSUS_PCT=70
-MIN_COMPOSITE_COVERAGE_PCT=70
-MIN_VOTE_COVERAGE_PCT=70
-MAX_SIGNALS_PER_SCAN=4
-SIGNAL_COOLDOWN_MINUTES=60
-SCAN_INTERVAL_SECONDS=600
-NATIVE_FLOW_MAX_SYMBOLS_PER_SCAN=20
-EXTERNAL_FLOW_ENABLED=true
-EXTERNAL_FLOW_MAX_SYMBOLS_PER_SCAN=12
+MIN_24H_TURNOVER_USDT=20000000
+MAX_SIGNALS_PER_SCAN=3
+MAX_LIMIT_SIGNALS_PER_SCAN=1
+MIN_15M_VOLUME_RATIO=1.15
+TRACK_MAX_HOURS=2
+PENDING_LIMIT_MAX_HOURS=2
+MIN_QUALITY_SCORE=66
+BTC_FILTER_SOFT_PENALTY=8
 
-اسکنر فقط هشدار می‌فرستد. هیچ سفارشی ثبت نمی‌کند. رادار و Tracker حذف شده‌اند.
+TP_R_MULTIPLIERS=1.0,1.8,2.6
+TP_ALLOCATION=0.40,0.30,0.30
+
+قواعد سخت‌گیرانه در کد نیز اعمال شده‌اند: حداکثر 3 سیگنال و 1 لیمیت، حتی اگر متغیر محیطی عدد بیشتری بدهد.
+
+روند از قیمت کندل‌های بسته‌شده 4H و 1H محاسبه می‌شود؛ ورود شکست + حجم در 15m است. رأی اندیکاتورها و الگوهای SMC/BOS/CHoCH جهت معامله را تعیین نمی‌کنند.
+
+این پروژه فقط سیگنال و پیگیری دفتر ثبت دارد؛ سفارش واقعی ثبت یا بسته نمی‌کند.

@@ -979,7 +979,12 @@ def make_risk_levels(direction: str, entry: float, atr_value: float,
                 return None
             tps = (entry + target_distance,) * 3
         else:
-            tps = (entry + risk, entry + 1.8 * risk, entry + 2.6 * risk)
+            multiples = tuple(float(x) for x in config.TP_R_MULTIPLIERS)
+            if len(multiples) != 3 or not (0 < multiples[0] < multiples[1] < multiples[2]):
+                return None
+            if room < risk * multiples[2] * config.MULTI_TARGET_ROOM_FACTOR:
+                return None
+            tps = tuple(entry + risk * multiple for multiple in multiples)
         return {
             "entry": entry, "sl": stop,
             "tp1": tps[0], "tp2": tps[1],
@@ -989,6 +994,7 @@ def make_risk_levels(direction: str, entry: float, atr_value: float,
             "structure_level": support,
             "opposing_level": resistance,
             "tp1_room_r": room / risk if math.isfinite(room) else float("inf"),
+            "tp3_room_r": room / risk if math.isfinite(room) else float("inf"),
         }
 
     if direction == SHORT:
@@ -1011,7 +1017,12 @@ def make_risk_levels(direction: str, entry: float, atr_value: float,
                 return None
             tps = (entry - target_distance,) * 3
         else:
-            tps = (entry - risk, entry - 1.8 * risk, entry - 2.6 * risk)
+            multiples = tuple(float(x) for x in config.TP_R_MULTIPLIERS)
+            if len(multiples) != 3 or not (0 < multiples[0] < multiples[1] < multiples[2]):
+                return None
+            if room < risk * multiples[2] * config.MULTI_TARGET_ROOM_FACTOR:
+                return None
+            tps = tuple(entry - risk * multiple for multiple in multiples)
         return {
             "entry": entry, "sl": stop,
             "tp1": tps[0], "tp2": tps[1],
@@ -1021,6 +1032,7 @@ def make_risk_levels(direction: str, entry: float, atr_value: float,
             "structure_level": resistance,
             "opposing_level": support,
             "tp1_room_r": room / risk if math.isfinite(room) else float("inf"),
+            "tp3_room_r": room / risk if math.isfinite(room) else float("inf"),
         }
     return None
 

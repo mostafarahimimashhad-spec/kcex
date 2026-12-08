@@ -10,12 +10,7 @@ import time
 from typing import Any
 
 import config
-from analysis_engine import (
-    LONG, SHORT, NEUTRAL,
-    build_votes, calculate_consensus, make_risk_levels, entry_quality_filters, score_signal_quality,
-    calculate_master_vote_consensus, indicator_vote_gate, professional_confluence_gate,
-    structural_direction_gate,
-)
+from analysis_engine import LONG, SHORT, NEUTRAL
 from kcex_client import (
     KcexAPIError, KcexClient, normalize_symbol, normalize_ticker,
 )
@@ -23,11 +18,11 @@ from state_manager import (
     get_oi_change, load_state, mark_signal_sent, save_state,
     signal_is_on_cooldown, symbol_sl_locked, trading_paused,
 )
-from professional_engine import analyze_professional, blend_decision
 from external_flow import BinanceFuturesMarketData, build_kcex_flow_snapshot
-from pipeline import NON_CRYPTO_NO_BTC_FILTER, evaluate_symbol
+from pipeline import evaluate_symbol
+from signal_selection import rank_entry_options, select_ranked_options
 from telegram_sender import TelegramRateLimitError, send_message
-from tracker import add_tracked, check_tracked, finalize_close, open_signals
+from tracker import add_tracked, check_tracked, live_signals
 from news_intelligence import get_market_intelligence, score_symbol_intelligence
 from market_intelligence import build_market_context
 import signal_log
@@ -161,6 +156,7 @@ def recommended_leverage(change_pct: float | None, atr_pct: float) -> int:
 
 TRIGGER_LABELS = {
     "break_15m": "شکست رنج ۱۵m",
+    "volume_confirm_15m": "تأیید حجم ۱۵m",
     "rsi_cross_50_15m": "عبور RSI از ۵۰ در ۱۵m",
     "squeeze_release_15m": "خروج از فشردگی (Squeeze) ۱۵m",
 }
@@ -185,8 +181,9 @@ def build_signal_message(
     market_context: dict[str, Any] | None = None,
     trend: dict[str, bool] | None = None,
     quality_score: float | None = None,
+    entry_type: str = "MARKET",
 ) -> str:
-    """Compact Telegram signal card: one clean early-entry signal (no stand-by stage)."""
+    """Telegram signal card for a market alert or a pending pullback limit."""
     professional = professional or {}
     decision = decision or {}
     master_vote = master_vote or {}
@@ -202,55 +199,61 @@ def build_signal_message(
     leverage = recommended_leverage(
         change, atr_pct if isinstance(atr_pct, (int, float)) and math.isfinite(float(atr_pct)) else 99.0
     )
-    vote_pct = float(master_vote.get("consensus_pct", decision.get("master_consensus_pct", 0.0)) or 0.0)
     sl_pct = directional_return_pct(direction, entry, float(risk["sl"]))
-    tp_pct = directional_return_pct(direction, entry, float(risk["tp1"]))
     change_text = signed_pct(float(change)) if isinstance(change, (int, float)) else "ناموجود"
     evidence = [str(x) for x in professional.get("evidence", []) if x]
     if not evidence:
         evidence = [
-            f"ساختار ۱H: {'صعودی' if is_long else 'نزولی'}",
-            f"حمایت/مقاومت: {'هم‌جهت با لانگ' if is_long else 'هم‌جهت با شورت'}",
+            f"روند قیمت ۴H: {'صعودی' if is_long else 'نزولی'}",
+            f"تأیید روند قیمت ۱H: {'صعودی' if is_long else 'نزولی'}",
+            f"حجم کندل تأیید ۱۵m: {float(metrics.get('volume_ratio', 0.0) or 0.0):.2f} برابر میانگین",
         ]
     reasons = "\n".join(f"• {item}" for item in evidence[:3])
     trigger_text = "، ".join(TRIGGER_LABELS.get(t, t) for t in (triggers or [])) or "—"
 
-    if config.SINGLE_TARGET_MODE:
-        target_lines = [
-            f"هدف سود   │ <code>{fmt_price(float(risk['tp1']))}</code> <b>({signed_pct(tp_pct)})</b>",
-            f"ریسک به سود │ <b>1 : {config.TARGET_RR:g}</b>",
-        ]
-    else:
-        target_lines = [
-            f"هدف سود   │ <code>{fmt_price(float(risk['tp1']))}</code> <b>({signed_pct(tp_pct)})</b>",
-        ]
+    allocation = config.TP_ALLOCATION
+    target_lines = [
+        f"TP1 │ <code>{fmt_price(float(risk['tp1']))}</code> · خروج {allocation[0] * 100:.0f}% · {config.TP_R_MULTIPLIERS[0]:g}R",
+        f"TP2 │ <code>{fmt_price(float(risk['tp2']))}</code> · خروج {allocation[1] * 100:.0f}% · {config.TP_R_MULTIPLIERS[1]:g}R",
+        f"TP3 │ <code>{fmt_price(float(risk['tp3']))}</code> · خروج {allocation[2] * 100:.0f}% · {config.TP_R_MULTIPLIERS[2]:g}R",
+    ]
+    entry_type = str(entry_type or "MARKET").upper()
+    entry_label = "نقطه ورود لیمیت پیشنهادی (سفارش ثبت نمی‌شود)" if entry_type == "LIMIT" else "ورود پیشنهادی / قیمت فعلی"
+    entry_status = (
+        f"⏳ اعتبار نقطه ورود لیمیت: {config.PENDING_LIMIT_MAX_HOURS:g} ساعت؛ فقط در صورت لمس قیمت فعال می‌شود"
+        if entry_type == "LIMIT" else "⚡ ورود هم‌جهت با روند تأییدشده"
+    )
     lines = [
         "━━━━━━━━━━━━━━━━━━━━━━",
         f"{direction_emoji} <b>KCEX FUTURES | {direction}</b>",
         f"💠 <b>{symbol}</b>  ·  {priority}",
-        "🕐 مبنای تحلیل: ۱H  |  روند کلان: ۴H  |  تأیید ورود: ۱۵m/۵m",
+        "🕐 روند اصلی: ۴H  |  تأیید روند: ۱H  |  نقطه ورود: ۱۵m",
         f"🔔 تریگر: {trigger_text}",
+        entry_status,
         "",
-        f"🗳 رأی نهایی وزنی: <b>{vote_pct:.1f}%</b>",
-        f"🧠 امتیاز کیفیت فنی: <b>{float(quality_score):.1f}/100</b>" if quality_score is not None else "",
+        f"🧠 امتیاز انتخاب: <b>{float(quality_score):.1f}/100</b>" if quality_score is not None else "",
         "",
         "<b>🎯 سطوح معامله</b>",
-        f"ورود      │ <code>{fmt_price(entry)}</code>",
-        f"حد ضرر    │ <code>{fmt_price(float(risk['sl']))}</code> <b>({signed_pct(sl_pct)})</b>",
+        f"{entry_label} │ <code>{fmt_price(entry)}</code>",
+        f"حد ضرر │ <code>{fmt_price(float(risk['sl']))}</code> <b>({signed_pct(sl_pct)})</b>",
         *target_lines,
+        "💡 پس از TP1، حد ضرر باقیمانده به نقطه ورود منتقل می‌شود.",
         "",
+        f"📊 حجم کندل ۱۵m: <b>{float(metrics.get('volume_ratio', 0.0) or 0.0):.2f}× میانگین ۲۰ کندل</b>",
+        f"💧 گردش ۲۴ساعته: <b>{fmt_money(float(ticker.get('turnover_usdt') or 0.0))} USDT</b> (حداقل 20M)",
         f"📊 تغییر ۲۴ساعته: <b>{change_text}</b>",
         f"📈 تغییر Open Interest: <b>{oi_change:+.2f}%</b>" if oi_change is not None else "📈 تغییر Open Interest: ناموجود",
         f"💸 Funding KCEX: <b>{float(ticker['funding_rate']) * 100:+.4f}%</b>" if isinstance(ticker.get("funding_rate"), (int, float)) else "💸 Funding KCEX: ناموجود",
         f"⚙️ اهرم پیشنهادی: <b>{leverage}×</b>",
         "",
-        "<b>🔎 شواهد تکنیکال ۱H</b>",
+        "<b>🔎 تأییدهای استراتژی</b>",
         reasons,
         "",
         f"🌍 وضعیت کلی بازار: {html.escape(str(market_context.get('label', 'نامشخص')))}",
         f"📈 پهنای بازار: {'نامشخص' if market_context.get('breadth_pct') is None else f"{float(market_context.get('breadth_pct')):.0f}% ارزهای نقدشونده مثبت"}",
         f"₿ روند ۴H بیت‌کوین: {html.escape(str(market_context.get('btc_4h', 'نامشخص')))}  |  اتریوم: {html.escape(str(market_context.get('eth_4h', 'نامشخص')))}",
         f"📰 خبر/اجتماع: {html.escape(str(symbol_intel.get('label', 'بدون داده')))} · تیتر مرتبط: {int(symbol_intel.get('headline_count', 0) or 0)}",
+        "ℹ️ هشدار تحلیلی؛ این ربات سفارش واقعی ثبت نمی‌کند.",
         "━━━━━━━━━━━━━━━━━━━━━━",
     ]
     fng = symbol_intel.get("fear_greed") if isinstance(symbol_intel, dict) else None
@@ -441,8 +444,8 @@ def run_tracking_only(client: KcexClient) -> int:
     """Run the TP/SL monitor without scanning for new setups."""
     state = load_state()
     tracked_events = 0
-    if not config.TRACKING_ENABLED or not open_signals(state):
-        print("TRACKER | no open signals")
+    if not config.TRACKING_ENABLED or (not live_signals(state) and not state.get("active_batch_id")):
+        print("TRACKER | no open or pending signals")
         return 0
     tickers_by_symbol: dict[str, dict[str, Any]] = {}
     try:
@@ -454,14 +457,18 @@ def run_tracking_only(client: KcexClient) -> int:
     except Exception as exc:
         print(f"TRACKING ERROR | {type(exc).__name__}: {exc}")
     save_state(state)
-    print(f"TRACKER COMPLETE | open={len(open_signals(state))} events={tracked_events}")
+    print(f"TRACKER COMPLETE | live={len(live_signals(state))} events={tracked_events}")
     return tracked_events
 
 
 REJECT_LABELS_FA = {
     "composite_rejected": "اجماع اندیکاتورها کافی نبود",
     "consensus_rejected": "جهت مشخص نشد",
-    "trend_rejected": "فیلتر روند (EMA200)",
+    "trend_rejected": "فیلتر روند",
+    "trend_alignment_rejected": "روند ۴H و ۱H هم‌جهت نبود",
+    "entry_confirmation_rejected": "تأیید قیمت/حجم ۱۵ دقیقه کافی نبود",
+    "late_entry_rejected": "ورود بیش از حد دیرهنگام بود",
+    "risk_or_room_rejected": "حد ضرر یا فضای کافی تا TP3 وجود نداشت",
     "structure_rejected": "ساختار بازار تأیید نکرد",
     "quality_rejected": "فیلتر کیفیت ورود",
     "quality_score_rejected": "امتیاز کیفیت پایین بود",
@@ -540,6 +547,20 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         except Exception as exc:
             print(f"TRACKING ERROR | {type(exc).__name__}: {exc}")
 
+    active_batch_id = state.get("active_batch_id")
+    if active_batch_id and any(
+        str(sig.get("batch_id") or "") == str(active_batch_id)
+        for sig in live_signals(state).values()
+    ):
+        print(f"BATCH ACTIVE | {len([s for s in live_signals(state).values() if str(s.get('batch_id') or '') == str(active_batch_id)])} signal(s) still pending/open; discovery paused")
+        save_state(state)
+        return 0, 0, 0
+    # Also respect any live records from a pre-batch version of the bot.
+    if live_signals(state):
+        print(f"LEGACY TRACKING ACTIVE | {len(live_signals(state))} signal(s) still open; discovery paused")
+        save_state(state)
+        return 0, 0, 0
+
     if trading_paused(state):
         print("SIGNALS PAUSED | loss-streak circuit breaker active; tracking only")
         save_state(state)
@@ -557,6 +578,9 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         "cooldown_suppressed": 0, "signals_found": 0, "errors": 0,
         "native_flow_symbols": 0, "external_flow_symbols": 0, "time_budget_cut": 0,
         "quality_score_rejected": 0, "critical_news_risk": 0, "fetch_errors": 0,
+        "trend_alignment_rejected": 0, "entry_confirmation_rejected": 0,
+        "late_entry_rejected": 0, "spike_rejected": 0,
+        "risk_or_room_rejected": 0, "invalid_price": 0,
     }
 
     candidates: list[tuple[int, float, float, str, dict[str, Any], dict[str, Any]]] = []
@@ -647,7 +671,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
 
             def precheck(direction: str) -> str | None:
                 # No duplicates: SL lock, cooldown, or an identical trade still open.
-                open_same = any(s.get("symbol") == symbol for s in open_signals(state).values())
+                open_same = any(s.get("symbol") == symbol for s in live_signals(state).values())
                 if symbol_sl_locked(state, symbol):
                     return "sl_locked"
                 if open_same or signal_is_on_cooldown(state, symbol, direction):
@@ -662,8 +686,8 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                 symbol_intel=symbol_intel,
             )
             if candidate is None:
-                stats[reject] += 1
-                if reject in ("structure_rejected", "quality_rejected", "cost_rejected") and detail:
+                stats[reject] = stats.get(reject, 0) + 1
+                if reject in ("risk_or_room_rejected", "quality_score_rejected", "volatility_rejected") and detail:
                     print(f"{reject.upper()} | {symbol} {detail}")
                 continue
             candidate["api_symbol"] = api_symbol
@@ -671,7 +695,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             stats["signals_found"] += 1
             print(
                 f"SIGNAL CANDIDATE | {symbol} {candidate['direction']} "
-                f"votes={candidate['master_vote'].get('consensus_pct', 0.0):.1f}% "
+                f"quality={candidate['quality_score']:.1f}/100 "
                 f"triggers={candidate['triggers']} quality={candidate['quality_score']:.1f}/100"
             )
         except Exception as exc:
@@ -679,34 +703,30 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             print(f"ANALYSIS ERROR | {symbol}: {type(exc).__name__}: {exc}")
     executor.shutdown(wait=False, cancel_futures=True)
 
-    signal_candidates.sort(
-        key=lambda item: (
-            float(item.get("quality_score", 0.0)),
-            float(item.get("master_vote", {}).get("consensus_pct", 0.0)),
-            float(item["decision"].get("confidence", 0.0)),
-            float(item["ticker"].get("turnover_usdt") or 0.0),
-        ),
-        reverse=True,
-    )
-    # Hard cap: no more than MAX_SIGNALS_PER_SCAN (4) signals per discovery run.
-    max_send = config.MAX_SIGNALS_PER_SCAN
+    ranked_options = rank_entry_options(signal_candidates)
+    # Up to three ideas per batch, at most one pending limit; choose the best
+    # ranked option for each symbol and never emit duplicate entry styles.
     open_by_direction = {LONG: 0, SHORT: 0}
-    for open_sig in open_signals(state).values():
+    for open_sig in live_signals(state).values():
         if open_sig.get("direction") in open_by_direction:
             open_by_direction[open_sig["direction"]] += 1
-    signals_to_send = []
-    for item in signal_candidates:
-        if len(signals_to_send) >= max_send:
-            break
-        if open_by_direction.get(item["direction"], 0) >= config.MAX_OPEN_SAME_DIRECTION:
-            stats["corr_capped"] += 1
-            continue
-        open_by_direction[item["direction"]] = open_by_direction.get(item["direction"], 0) + 1
-        signals_to_send.append(item)
-    if len(signal_candidates) > len(signals_to_send):
-        print(f"TOP-N | sent_limit={len(signals_to_send)} held_back={len(signal_candidates) - len(signals_to_send)} corr_capped={stats['corr_capped']}")
+    signals_to_send, direction_capped = select_ranked_options(
+        ranked_options,
+        max_signals=config.MAX_SIGNALS_PER_SCAN,
+        max_limits=config.MAX_LIMIT_SIGNALS_PER_SCAN,
+        max_same_direction=config.MAX_OPEN_SAME_DIRECTION,
+        open_by_direction=open_by_direction,
+    )
+    stats["corr_capped"] += direction_capped
+    limit_count = sum(1 for x in signals_to_send if x.get("entry_type") == "LIMIT")
+    if len(ranked_options) > len(signals_to_send):
+        print(
+            f"TOP-N | selected={len(signals_to_send)} max_total={config.MAX_SIGNALS_PER_SCAN} "
+            f"limit_selected={limit_count} held_back={len(ranked_options) - len(signals_to_send)}"
+        )
 
     sent = 0
+    batch_id = f"B{int(started * 1000)}"
     for item in signals_to_send:
         symbol, direction = item["symbol"], item["direction"]
         message = build_signal_message(
@@ -717,26 +737,33 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
             symbol_intel=item.get("symbol_intel"),
             market_context=item.get("market_context"), trend=item.get("trend"),
             quality_score=float(item.get("quality_score", 0.0)),
+            entry_type=item.get("entry_type", "MARKET"),
         )
         try:
-            # Open alert records are not auto-closed by an opposite alert.
-            # The tracker closes them only when their own single TP or SL is hit.
+            # Signals are grouped into a batch. A pending LIMIT is monitored
+            # until fill/cancel; active trades are tracked through TP1/TP2/TP3,
+            # SL or the two-hour market-price time exit.
             if getattr(client, "using_fallback", False):
                 message += f"\n\nℹ️ منبع داده: {config.FALLBACK_NAME} (دسترسی به KCEX ممکن نبود؛ قیمت‌ها نزدیک ولی نه دقیقاً KCEX است)"
             send_with_retry(message)
             mark_signal_sent(state, symbol, direction)
             if config.TRACKING_ENABLED:
-                track_id = add_tracked(state, symbol, item["api_symbol"], direction, item["risk"])
+                track_id = add_tracked(
+                    state, symbol, item["api_symbol"], direction, item["risk"],
+                    batch_id=batch_id, entry_type=item.get("entry_type", "MARKET"),
+                )
+                state["active_batch_id"] = batch_id
                 try:
                     m = item["metrics"]
                     tk = item["ticker"]
                     rk = item["risk"]
                     signal_log.add_open({
                         "id": track_id, "symbol": symbol, "group": signal_log.symbol_group(symbol),
-                        "direction": direction, "entry": rk["entry"], "sl": rk["sl"],
+                        "direction": direction, "entry_type": item.get("entry_type", "MARKET"),
+                        "batch_id": batch_id, "entry": rk["entry"], "sl": rk["sl"],
                         "tp1": rk["tp1"], "tp2": rk["tp2"], "tp3": rk["tp3"],
                         "risk_pct": f"{rk['risk_pct']:.3f}",
-                        "votes_pct": f"{float(item['master_vote'].get('consensus_pct', 0.0)):.1f}",
+                        "votes_pct": "",
                         "quality": f"{float(item.get('quality_score', 0.0)):.1f}",
                         "triggers": "|".join(item.get("triggers") or []),
                         "atr_pct": f"{float(m.get('atr_pct', 0.0) or 0.0):.3f}",
@@ -748,7 +775,7 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
                     })
                 except Exception as log_exc:
                     print(f"SIGNAL LOG ERROR | {symbol}: {type(log_exc).__name__}: {log_exc}")
-            print(f"SIGNAL SENT | {symbol} {direction} entry={item['risk']['entry']:.8g}")
+            print(f"SIGNAL SENT | {symbol} {direction} type={item.get('entry_type', 'MARKET')} entry={item['risk']['entry']:.8g} batch={batch_id}")
             save_state(state)
             sent += 1
             time.sleep(config.TELEGRAM_SEND_DELAY_SECONDS)
