@@ -468,7 +468,8 @@ def group_report(trades: list[dict[str, Any]], key, title: str, top: int = 8) ->
 def report(trades, rejects, errors, scans, days: int) -> str:
     lines = [f"BACKTEST | {days} days | scans={scans} | engine_errors={errors}",
              f"settings: min_quality={config.MIN_QUALITY_SCORE} "
-             f"4h+1h_aligned=true 15m_volume_ratio={config.MIN_15M_VOLUME_RATIO} "
+             f"soft_4h_1h_alignment={config.SOFT_TREND_ALIGNMENT} "
+             f"15m_volume_ratio={config.MIN_15M_VOLUME_RATIO} "
              f"min_turnover={config.MIN_24H_TURNOVER_USDT:.0f} TP_R={config.TP_R_MULTIPLIERS} "
              f"allocation={config.TP_ALLOCATION} timeout_hours={config.TRACK_MAX_HOURS}", ""]
     lines += summarize(trades, "ALL")

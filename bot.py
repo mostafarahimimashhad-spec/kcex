@@ -240,7 +240,7 @@ def build_signal_message(
         "💡 پس از TP1، حد ضرر باقیمانده به نقطه ورود منتقل می‌شود.",
         "",
         f"📊 حجم کندل ۱۵m: <b>{float(metrics.get('volume_ratio', 0.0) or 0.0):.2f}× میانگین ۲۰ کندل</b>",
-        f"💧 گردش ۲۴ساعته: <b>{fmt_money(float(ticker.get('turnover_usdt') or 0.0))} USDT</b> (حداقل 20M)",
+        f"💧 گردش ۲۴ساعته: <b>{fmt_money(float(ticker.get('turnover_usdt') or 0.0))} USDT</b> (حداقل {config.MIN_24H_TURNOVER_USDT / 1_000_000:.0f}M)",
         f"📊 تغییر ۲۴ساعته: <b>{change_text}</b>",
         f"📈 تغییر Open Interest: <b>{oi_change:+.2f}%</b>" if oi_change is not None else "📈 تغییر Open Interest: ناموجود",
         f"💸 Funding KCEX: <b>{float(ticker['funding_rate']) * 100:+.4f}%</b>" if isinstance(ticker.get("funding_rate"), (int, float)) else "💸 Funding KCEX: ناموجود",

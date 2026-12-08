@@ -129,8 +129,9 @@ def evaluate_symbol(
     """Return a qualified candidate or a single rejection reason.
 
     Indicator ballots and SMC/market-structure reversal votes do not determine
-    direction. 4h sets the direction, 1h must agree, and 15m price+volume
-    confirmation times the entry. 5m data is retained for API compatibility.
+    direction. 4h/1h trends rank direction (agreement preferred, disagreement
+    penalized rather than rejected); 15m price+volume confirms entry.
+    5m data is retained for API compatibility.
     """
     del candles_5m, oi_change, apply_trend_gates
     turnover = ticker.get("turnover_usdt")
@@ -142,9 +143,31 @@ def evaluate_symbol(
         return None, "below_turnover", ""
 
     trend = aligned_trend(candles_1h)
-    direction = str(trend.get("direction", NEUTRAL))
-    if direction not in (LONG, SHORT):
-        return None, "trend_alignment_rejected", f"4h={trend.get('4h')} 1h={trend.get('1h')}"
+    d4 = str(trend.get("4h", NEUTRAL))
+    d1 = str(trend.get("1h", NEUTRAL))
+    if d4 in (LONG, SHORT) and d1 in (LONG, SHORT) and d4 == d1:
+        direction = d4
+        trend_penalty = 0.0
+    elif config.SOFT_TREND_ALIGNMENT and (d4 in (LONG, SHORT) or d1 in (LONG, SHORT)):
+        # When timeframes conflict, use the stronger measured trend rather than
+        # discarding the setup. Equal-strength ties prefer the slower 4h trend.
+        if d4 not in (LONG, SHORT):
+            direction = d1
+            trend_penalty = config.TREND_SINGLE_TIMEFRAME_QUALITY_PENALTY
+        elif d1 not in (LONG, SHORT):
+            direction = d4
+            trend_penalty = config.TREND_SINGLE_TIMEFRAME_QUALITY_PENALTY
+        elif float(trend.get("4h_strength", 0.0)) >= float(trend.get("1h_strength", 0.0)):
+            direction = d4
+            trend_penalty = config.TREND_MISMATCH_QUALITY_PENALTY
+        else:
+            direction = d1
+            trend_penalty = config.TREND_MISMATCH_QUALITY_PENALTY
+    else:
+        direction = str(trend.get("direction", NEUTRAL))
+        trend_penalty = 0.0
+        if direction not in (LONG, SHORT):
+            return None, "trend_alignment_rejected", f"4h={d4} 1h={d1}"
 
     if precheck is not None:
         reason = precheck(direction)
@@ -223,7 +246,7 @@ def evaluate_symbol(
     base_risk = market_risk or options[0]["risk"]
     quality_score = _quality_score(
         direction, trend, volume_ratio, turnover_value, base_risk,
-        btc_penalty, flow_data, market_context,
+        btc_penalty + trend_penalty, flow_data, market_context,
     )
     if symbol_intel and direction == LONG and symbol_intel.get("critical_bearish") and float(
         symbol_intel.get("official_share", 0.0) or 0.0
@@ -252,8 +275,8 @@ def evaluate_symbol(
         "coverage_pct": 100.0,
         "groups": {}, "features": {},
         "evidence": [
-            f"روند قیمت ۴H: {'صعودی' if trend['4h'] == LONG else 'نزولی'}",
-            f"تأیید روند قیمت ۱H: {'صعودی' if trend['1h'] == LONG else 'نزولی'}",
+            f"روند ۴H: {'صعودی' if d4 == LONG else 'نزولی' if d4 == SHORT else 'خنثی'}",
+            f"روند ۴H: {'صعودی' if d4 == LONG else 'نزولی' if d4 == SHORT else 'خنثی'}؛ روند ۱H: {'صعودی' if d1 == LONG else 'نزولی' if d1 == SHORT else 'خنثی'}",
             f"تأیید شکست و حجم ۱۵m: {volume_ratio:.2f} برابر میانگین",
         ],
     }
@@ -264,20 +287,21 @@ def evaluate_symbol(
         "atr": atr_15m, "atr_pct": atr_pct, "entry_reference": live_price,
         "recent_support": support, "recent_resistance": resistance,
         "volume_ratio": volume_ratio, "extension_atr": extension_atr,
-        "trend_4h_match": 1.0, "trend_1h_match": 1.0,
-        "btc_penalty": btc_penalty,
+        "trend_4h_match": 1.0 if d4 == direction else 0.0,
+        "trend_1h_match": 1.0 if d1 == direction else 0.0,
+        "trend_alignment_penalty": trend_penalty, "btc_penalty": btc_penalty,
     }
     return {
         "symbol": symbol, "direction": direction, "ticker": ticker,
         "consensus": consensus, "votes": {}, "metrics": metrics,
         "risk": default_option["risk"], "entry_type": default_option["entry_type"],
         "entry_options": options,
-        "oi_change": None, "priority": "روند هم‌جهت ۴H/۱H · تأیید حجم ۱۵m",
+        "oi_change": None, "priority": "روند ۴H/۱H با ترجیح هم‌جهتی · تأیید حجم ۱۵m",
         "professional": professional, "decision": decision,
         "quality_score": quality_score, "master_vote": master_vote,
         "triggers": triggers, "symbol_intel": symbol_intel or {},
         "market_context": market_context or {}, "trend": {
-            "4h": trend["4h"] == direction, "1h": trend["1h"] == direction,
+            "4h": d4 == direction, "1h": d1 == direction,
             "btc": btc_penalty == 0.0,
         },
     }, None, ""
