@@ -152,16 +152,16 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(candidate["direction"], LONG)
         self.assertGreater(candidate["metrics"]["btc_penalty"], 0.0)
 
-    def test_turnover_below_20m_is_rejected(self):
+    def test_turnover_below_10m_is_rejected(self):
         ticker, fifteen, one_hour, btc_down = self._market_inputs()
-        ticker["turnover_usdt"] = 19_999_999.0
+        ticker["turnover_usdt"] = 9_999_999.0
         candidate, reject, _ = evaluate_symbol(
             "TESTUSDT", ticker, [], fifteen, one_hour, {}, None, btc_c1h=btc_down
         )
         self.assertIsNone(candidate)
         self.assertEqual(reject, "below_turnover")
 
-    def test_opposing_timeframes_block_signal(self):
+    def test_opposing_timeframes_are_soft_and_entry_confirmation_still_applies(self):
         ticker, fifteen, one_hour, btc_down = self._market_inputs()
         downtrend = candles(220, price=180.0, step=3600, rng=0.4, drift=-0.25)
         candidate, reject, _ = evaluate_symbol(
@@ -342,7 +342,10 @@ class ConfigTests(unittest.TestCase):
         self.assertLessEqual(config.MAX_SIGNALS_PER_SCAN, 3)
         self.assertLessEqual(config.MAX_LIMIT_SIGNALS_PER_SCAN, 1)
         self.assertEqual(config.TRACK_MAX_HOURS, 2.0)
-        self.assertEqual(config.MIN_24H_TURNOVER_USDT, 20_000_000.0)
+        self.assertEqual(config.MIN_24H_TURNOVER_USDT, 10_000_000.0)
+        self.assertEqual(config.MIN_QUALITY_SCORE, 55.0)
+        self.assertEqual(config.MIN_15M_VOLUME_RATIO, 1.05)
+        self.assertTrue(config.SOFT_TREND_ALIGNMENT)
         self.assertAlmostEqual(sum(config.TP_ALLOCATION), 1.0)
 
     def test_btc_filter_is_penalty_not_hard_gate(self):
