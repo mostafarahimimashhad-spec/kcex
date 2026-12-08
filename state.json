@@ -1,43 +1,43 @@
 {
   "open_interest": {
-    "BTCUSDT": 142134300.0,
-    "ETHUSDT": 611239428.0,
-    "SOLUSDT": 39302630.0,
-    "ANTUSDT": 5106750.0,
-    "XAUUSDT": 5120528.0,
-    "BNBUSDT": 1672772.0,
-    "SOXLUSDT": 169638500.0,
-    "ZECUSDT": 502775.0,
-    "CKBUSDT": 20186812.0,
-    "DOGEUSDT": 46350798.0,
-    "SKHYNIXUSDT": 230171.0,
-    "NVDAUSDT": 27765300.0,
+    "BTCUSDT": 376488280.0,
+    "ETHUSDT": 536123268.0,
+    "SOLUSDT": 28372460.0,
+    "ANTUSDT": 4979450.0,
+    "XAUUSDT": 3236840.0,
+    "BNBUSDT": 1653248.0,
+    "SOXLUSDT": 167486700.0,
+    "ZECUSDT": 661600.0,
+    "CKBUSDT": 20081968.0,
+    "DOGEUSDT": 44945890.0,
+    "SKHYNIXUSDT": 226779.0,
+    "NVDAUSDT": 27269360.0,
     "EVAAUSDT": 2414926.0,
-    "SNDKUSDT": 364976500.0,
-    "XAGUSDT": 32910034.0,
-    "TRUMPUSDT": 15623710.0,
-    "POWERUSDT": 418335.0,
-    "HYPEUSDT": 4194268.0,
-    "SOXSUSDT": 233906.0,
-    "XRPUSDT": 2032644.0,
-    "KORUUSDT": 107407852.0,
-    "STRKUSDT": 48806240.0,
-    "BCHUSDT": 1587745.0,
-    "MUUSDT": 207089.0,
-    "AAPLUSDT": 414321.0,
-    "PEPEUSDT": 80499979.0,
-    "MUBARAKUSDT": 334234.0,
-    "QQQUSDT": 277461.0,
-    "QNTUSDT": 68270.0,
+    "SNDKUSDT": 364147950.0,
+    "XAGUSDT": 32767552.0,
+    "TRUMPUSDT": 15570224.0,
+    "POWERUSDT": 775984.0,
+    "HYPEUSDT": 3446313.0,
+    "SOXSUSDT": 230562.0,
+    "XRPUSDT": 2001807.0,
+    "KORUUSDT": 107366902.0,
+    "STRKUSDT": 44286946.0,
+    "BCHUSDT": 1568930.0,
+    "MUUSDT": 207047.0,
+    "AAPLUSDT": 414190.0,
+    "PEPEUSDT": 76953931.0,
+    "MUBARAKUSDT": 333854.0,
+    "QQQUSDT": 259301.0,
+    "QNTUSDT": 62343.0,
     "SKHYUSDT": 1008749.0,
-    "MSTRUSDT": 1574351.0,
+    "MSTRUSDT": 1573763.0,
     "AVAAIUSDT": 3844267.0,
-    "SPCXUSDT": 5590030.0,
-    "CLUSDT": 809542.0,
+    "SPCXUSDT": 5329270.0,
+    "CLUSDT": 706775.0,
     "UNITREEUSDT": 1033350.0,
-    "NEARUSDT": 480039.0,
-    "BTWUSDT": 6561.0,
-    "PONSUSDT": 12512.0,
+    "NEARUSDT": 358008.0,
+    "BTWUSDT": 6218.0,
+    "PONSUSDT": 11504.0,
     "FIGHTUSDT": 71527.0,
     "ENAUSDT": 8046953.0,
     "PUMPFUNUSDT": 5585877.0,
@@ -72,13 +72,13 @@
     "TQQQUSDT": 69808.0,
     "SAMSUNGUSDT": 78746.0,
     "XAUTUSDT": 646538.0,
-    "BZUSDT": 1009584.0,
-    "TSLAUSDT": 333284.0,
+    "BZUSDT": 1008021.0,
+    "TSLAUSDT": 332607.0,
     "CRWVUSDT": 1688607.0,
-    "PIEVERSEUSDT": 3098.0,
-    "GOOGLUSDT": 542480.0,
-    "ZETAUSDT": 4237520.0,
-    "BLESSUSDT": 3850782.0
+    "PIEVERSEUSDT": 1554.0,
+    "GOOGLUSDT": 542326.0,
+    "ZETAUSDT": 1230164.0,
+    "BLESSUSDT": 3269107.0
   },
   "signals": {
     "MUUSDT:LONG": 1796581797.7113929,
@@ -128,133 +128,16 @@
     "sl": 2
   },
   "schema_version": 3,
-  "last_scan_at": 1796731447.2041645,
-  "updated_at": 1796731482,
+  "last_scan_at": 1796710891.2796395,
+  "updated_at": 1796710931,
   "sl_lock": {
     "KORUUSDT": 1796597367.1522534,
     "MUUSDT": 1796606282.3393195
   },
   "pause_until": 0.0,
   "news_intelligence": {
-    "fetched_at": 1796731450.6677895,
+    "fetched_at": 1796710895.141906,
     "items": [
-      {
-        "source": "Decrypt",
-        "category": "news",
-        "trust": 0.7,
-        "title": "EU Proposes Ban on KuCoin in New Russia Sanctions Package: Report",
-        "summary": "The European Commission says KuCoin has been \"significantly frustrating\" sanctions, a day after Austria's regulator halted its EU operations.",
-        "url": "https://decrypt.co/384809/eu-proposes-ban-on-kucoin-in-new-russia-sanctions-package-report",
-        "published_at": 1796731169.0
-      },
-      {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "XRP Ledger's quantum-security push reaches third signature system in five days",
-        "summary": "",
-        "url": "https://www.coindesk.com/tech/2026/12/08/xrp-ledger-s-quantum-security-push-reaches-third-signature-system-in-five-days",
-        "published_at": 1796729983.0
-      },
-      {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "Bitcoin little changed as ETF inflows return and fear lingers in options before Fed decision",
-        "summary": "",
-        "url": "https://www.coindesk.com/markets/2026/12/08/bitcoin-little-changed-as-etf-inflows-return-and-fear-lingers-in-options-before-fed-decision",
-        "published_at": 1796729820.0
-      },
-      {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "While bitcoin races to address quantum risk , only 8% of European banks have a plan in motion",
-        "summary": "",
-        "url": "https://www.coindesk.com/markets/2026/12/08/while-bitcoin-races-to-address-quantum-risk-only-8-of-european-banks-have-a-plan-in-motion",
-        "published_at": 1796728507.0
-      },
-      {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "ApeChain plans restart after $9.9M exploit and OpenAI security checks",
-        "summary": "Yuga Labs said a patch passed initial tests and was under external review ahead of ApeChain’s planned restart, a week after the $9.9 million exploit.",
-        "url": "https://cointelegraph.com/news/apechain-restart-following-ai-cybersecurity-checks?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796727647.0
-      },
-      {
-        "source": "Decrypt",
-        "category": "news",
-        "trust": 0.7,
-        "title": "Jack Dorsey-Backed Bitcoin Wallet Bitkey Hit by Shipping Partner Data Breach",
-        "summary": "The Bitcoin wallet manufacturer said nearly 8,700 email addresses were exposed, but its app, hardware and users' keys were not affected.",
-        "url": "https://decrypt.co/384801/jack-dorsey-backed-bitcoin-wallet-bitkey-hit-by-shipping-partner-data-breach",
-        "published_at": 1796727136.0
-      },
-      {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "Singapore’s largest bank opens its gold vault to retail with 1-gram tokens",
-        "summary": "DBS and POSB customers can trade gold tokens through the digibank app, with each token backed by one gram of bullion in a DBS vault in Singapore.",
-        "url": "https://cointelegraph.com/news/dbs-launches-tokenized-physical-gold-singaporean-retail-investors?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796725917.0
-      },
-      {
-        "source": "Decrypt",
-        "category": "news",
-        "trust": 0.7,
-        "title": "Anthropic, OpenAI Found Flaw in Weaker Version of Elliptic Curve Cryptography: Report",
-        "summary": "The AI-discovered flaw does not require a quantum computer to exploit, though its severity and which curves it affects remain unclear.",
-        "url": "https://decrypt.co/384794/anthropic-openai-found-flaw-in-weaker-version-of-elliptic-curve-cryptography-report",
-        "published_at": 1796724777.0
-      },
-      {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "Bond pros prefer buying Treasury notes with the 10-year yield above 5%",
-        "summary": "",
-        "url": "https://www.coindesk.com/markets/2026/12/08/bond-pros-prefer-buying-treasury-notes-with-the-10-year-yield-above-5",
-        "published_at": 1796724411.0
-      },
-      {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "BitTorrent creator proposes 41% smaller post-quantum Bitcoin signatures",
-        "summary": "Bram Cohen estimates his design could cut signature size from 5,777 to 3,429 bytes without increasing the cost of signing or verification.",
-        "url": "https://cointelegraph.com/news/bittorrent-creator-proposes-smaller-quantum-resistant-signatures-bitcoin?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796724186.0
-      },
-      {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "Aptos targets quantum-resistant wallets by year-end as crypto grapples with encryption fears",
-        "summary": "",
-        "url": "https://www.coindesk.com/tech/2026/12/04/aptos-targets-quantum-resistant-wallets-by-year-end-as-crypto-grapples-with-encryption-fears",
-        "published_at": 1796723643.0
-      },
-      {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "Fidelity’s $340M haul drags Bitcoin ETFs out of slump",
-        "summary": "US Bitcoin ETFs took in a net $214 million on Monday as inflows to Fidelity’s fund outweighed $120 million in withdrawals from BlackRock’s IBIT.",
-        "url": "https://cointelegraph.com/markets/fidelitys-340m-haul-bitcoin-etfs-out-slump?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796718717.0
-      },
-      {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "Ionic Digital sells remaining Bitcoin for $175M to fund data center push",
-        "summary": "Ionic Digital sold its Bitcoin at an average price of $58,446 per BTC and plans to use the net proceeds to ramp up data center development throughout 2027.",
-        "url": "https://cointelegraph.com/news/ionic-digital-sells-bitcoin-data-center-push?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796715829.0
-      },
       {
         "source": "Cointelegraph",
         "category": "news",
@@ -733,6 +616,15 @@
         "published_at": 1796638110.0
       },
       {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "Fed and Bank of Canada rate decisions, U.S. inflation data: Crypto Week Ahead",
+        "summary": "",
+        "url": "https://www.coindesk.com/markets/2026/12/07/fed-and-bank-of-canada-rate-decisions-u-s-inflation-data-crypto-week-ahead",
+        "published_at": 1796637195.0
+      },
+      {
         "source": "Cointelegraph",
         "category": "news",
         "trust": 0.72,
@@ -749,6 +641,42 @@
         "summary": "Dozens of crypto protocols, networks and developer tools currently or previously relied on BN254 in some way.",
         "url": "https://cointelegraph.com/news/bn254-explained-what-ethereums-warning-means-for-crypto?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
         "published_at": 1796623211.0
+      },
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "Bitcoin jumps 2% after steepest weekly slide since Three Arrows' collapse",
+        "summary": "",
+        "url": "https://www.coindesk.com/markets/2026/12/07/bitcoin-jumps-2-after-steepest-weekly-slide-since-three-arrows-collapse",
+        "published_at": 1796621236.0
+      },
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "U.K.'s third-largest lender, Lloyds Bank, joins the FCA’s crypto asset register",
+        "summary": "",
+        "url": "https://www.coindesk.com/business/2026/12/07/u-k-highstreet-lender-lloyds-bank-joins-the-fca-s-crypto-asset-register",
+        "published_at": 1796620543.0
+      },
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "XRP Ledger tests quantum-safe security without restarting its network",
+        "summary": "",
+        "url": "https://www.coindesk.com/tech/2026/12/07/xrp-ledger-tests-quantum-safe-security-without-restarting-its-network",
+        "published_at": 1796619728.0
+      },
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "Google, OpenAI and Anthropic reportedly froze AI encryption research at the NSA's request",
+        "summary": "",
+        "url": "https://www.coindesk.com/tech/2026/12/07/google-openai-and-anthropic-reportedly-froze-ai-encryption-research-at-the-nsa-s-request",
+        "published_at": 1796619248.0
       },
       {
         "source": "Cointelegraph",
@@ -814,6 +742,15 @@
         "published_at": 1796565662.0
       },
       {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "France’s DeFi liability proposal could leave platforms paying",
+        "summary": "France’s proposed DeFi rules could make licensed crypto platforms liable for protocol failures, pushing European users towards less regulated access.",
+        "url": "https://cointelegraph.com/opinion/frances-defi-liability-proposal-could-leave-platforms-paying?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796565600.0
+      },
+      {
         "source": "Decrypt",
         "category": "news",
         "trust": 0.7,
@@ -821,6 +758,24 @@
         "summary": "The AI firms say their discoveries don't affect post-quantum standards, as Bitcoin holders lock in a record $9 billion in losses in two days.",
         "url": "https://decrypt.co/384652/ai-found-cryptography-weaknesses-not-an-immediate-threat-say-anthropic-and-openai",
         "published_at": 1796557078.0
+      },
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "Meta has cut 1.5M teen accounts following Australia social media ban: Reuters",
+        "summary": "Regulations went into effect last December to address concerns about children’s health.",
+        "url": "https://cointelegraph.com/news/meta-has-cut-15m-teen-accounts-following-australia-social-media-ban-reuters?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796553600.0
+      },
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "OpenAI, Anthropic say cryptography has weaknesses but faces no immediate threat",
+        "summary": "The AI companies said mathematical weaknesses have always existed and backed faster transition to post-quantum cryptography.",
+        "url": "https://cointelegraph.com/news/openai-anthropic-say-cryptography-has-weaknesses-but-faces-no-immediate-threat?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796542800.0
       },
       {
         "source": "Ethereum Blog",
@@ -850,6 +805,15 @@
         "published_at": 1796486462.0
       },
       {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "Binance announces post-quantum upgrade for blockchain security",
+        "summary": "The plan includes a cold-wallet migration and at least $10 million for blockchain security work.",
+        "url": "https://cointelegraph.com/news/binance-announces-post-quantum-upgrade-for-blockchain-security?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796480580.0
+      },
+      {
         "source": "Decrypt",
         "category": "news",
         "trust": 0.7,
@@ -857,6 +821,15 @@
         "summary": "Developers are fast-tracking post-quantum upgrades after this week's warnings—but some smaller networks already offer protection.",
         "url": "https://decrypt.co/384554/from-bitcoin-to-zcash-how-crypto-projects-are-moving-to-go-quantum-safe",
         "published_at": 1796479264.0
+      },
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "Bronx man charged with $6M crypto theft in Coinbase impersonation fraud",
+        "summary": "The suspect and his co-conspirators allegedly stole crypto from more than 50 Coinbase customers by impersonating support staff, federal prosecutors said.",
+        "url": "https://cointelegraph.com/news/bronx-man-charged-with-6m-crypto-theft-in-coinbase-impersonation-fraud?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796466180.0
       }
     ],
     "fear_greed": {
@@ -865,16 +838,16 @@
       "timestamp": 1796688000
     },
     "source_errors": [
-      "Coinbase Blog:HTTPError",
-      "Solana News:HTTPError",
       "Reddit Bitcoin:HTTPError",
+      "Coinbase Blog:HTTPError",
       "Reddit CryptoCurrency:HTTPError",
+      "Solana News:HTTPError",
       "Reddit Ethereum:HTTPError"
     ],
     "feed_count": 9,
-    "headline_count": 80
+    "headline_count": 77
   },
-  "last_signal_or_heartbeat_at": 1796724049.1222432,
+  "last_signal_or_heartbeat_at": 1796710930.9670181,
   "loss_streak": 2,
   "scan_cursor": 0
 }

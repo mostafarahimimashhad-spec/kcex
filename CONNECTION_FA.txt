@@ -1,0 +1,23 @@
+اتصال به KCEX
+==============
+علت احتمالی خطا: KCEX برای آمریکا بسته است و سرورهای GitHub Actions در آمریکا هستند؛
+پس فایروال KCEX درخواست را رد می‌کند (HTTP 403 یا 451).
+
+راه حل‌ها (از ساده به مطمئن):
+
+۱) فال‌بک خودکار (در این نسخه فعال است)
+   اگر KCEX در دسترس نباشد، ربات خودش به API عمومی MEXC (همان فرمت فیوچرز) می‌رود.
+   قیمت‌ها نزدیک‌اند ولی دقیقاً KCEX نیستند؛ در پیام سیگنال «منبع داده: MEXC» نوشته می‌شود.
+   غیرفعال کردن: متغیر FALLBACK_API_BASES=none
+
+۲) Cloudflare Worker رایگان (ممکن است باز هم IP آمریکا ببیند؛ تضمینی نیست)
+   cloudflare_worker.js را در Workers بساز، سپس در GitHub > Settings > Secrets and variables >
+   Actions > Variables: KCEX_API_BASES = https://NAME.ACCOUNT.workers.dev/api/v1
+
+۳) تنها راه مطمئن برای داده دقیق KCEX: اجرا از خارج آمریکا
+   - کامپیوتر/لپ‌تاپ یا گوشی (Termux):   python scripts/run_local.py
+     (قبلش TELEGRAM_TOKEN و TELEGRAM_CHAT_ID را export کن؛ هر ۵ دقیقه اجرا می‌شود)
+   - سرور رایگان در اروپا (مثلاً Oracle Cloud Always Free) با همان دستور.
+   - یا Self-hosted runner گیت‌هاب روی همان کامپیوتر: در main.yml مقدار runs-on را self-hosted بگذار.
+
+تست اتصال: python bot.py --test-api (خط fallback_used منبع را نشان می‌دهد)

@@ -284,7 +284,7 @@ def test_api(client: KcexClient) -> None:
             if change >= config.LONG_EXTREME_CHANGE_PCT or change <= config.SHORT_EXTREME_CHANGE_PCT:
                 liquid_movers.append((symbol, change, turnover))
 
-    print(f"API base (last successful endpoint): {client.last_base}")
+    print(f"API base (last successful endpoint): {client.last_base} | fallback_used={client.using_fallback}")
     print(f"Raw contracts: {len(contracts_raw)} | active USDT contracts: {len(contracts)}")
     print(f"Contract exclusions: {contract_reasons}")
     print(f"Raw tickers: {len(tickers_raw)} | normalized tickers: {len(ticker_map)} | symbol matches: {len(matched)}")
@@ -294,7 +294,7 @@ def test_api(client: KcexClient) -> None:
 
     btc_contract = contracts.get("BTCUSDT")
     if not btc_contract:
-        raise KcexAPIError("BTCUSDT was not found among active USDT futures contracts")
+        raise KcexAPIError("BTCUSDT was not found among active KCEX USDT markets")
     candles = client.get_klines(str(btc_contract["_api_symbol"]), "Min60", 100)
     print(f"BTC 1h completed candles: {len(candles)}")
     print(f"Latest closed BTC candle: {candles[-1]}")
@@ -721,6 +721,8 @@ def run_scan(client: KcexClient) -> tuple[int, int, int]:
         try:
             # Open alert records are not auto-closed by an opposite alert.
             # The tracker closes them only when their own single TP or SL is hit.
+            if getattr(client, "using_fallback", False):
+                message += f"\n\nℹ️ منبع داده: {config.FALLBACK_NAME} (دسترسی به KCEX ممکن نبود؛ قیمت‌ها نزدیک ولی نه دقیقاً KCEX است)"
             send_with_retry(message)
             mark_signal_sent(state, symbol, direction)
             if config.TRACKING_ENABLED:

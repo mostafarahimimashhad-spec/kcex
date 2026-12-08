@@ -24,15 +24,21 @@ def env_bool(name: str, default: bool) -> bool:
     return os.getenv(name, str(default)).strip().lower() in {"1", "true", "yes", "on"}
 
 
-# Public, read-only KCEX market-data gateways. No order routes are used.
+# Official public KCEX REST API (free, no key). Override with KCEX_API_BASES
+# (comma-separated), e.g. a free Cloudflare Worker relay if the firewall blocks GitHub.
 API_BASES = [
     item.strip().rstrip("/")
-    for item in os.getenv(
-        "KCEX_API_BASES",
-        "https://www.kcex.com/fapi/v1,https://api.kcex.com/api/v1",
+    for item in (
+        os.getenv("KCEX_API_BASES")
+        or "https://api.kcex.com/api/v1,https://api.kcex.com/api/v3"
     ).split(",")
     if item.strip()
 ]
+# Automatic fallback when KCEX is unreachable (KCEX blocks US IPs; GitHub runners are in the US).
+# Same futures data format as KCEX. Set FALLBACK_API_BASES=none to disable.
+_fb = (os.getenv("FALLBACK_API_BASES") or "https://contract.mexc.com/api/v1").strip()
+FALLBACK_API_BASES = [] if _fb.lower() == "none" else [x.strip().rstrip("/") for x in _fb.split(",") if x.strip()]
+FALLBACK_NAME = "MEXC"
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
