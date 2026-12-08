@@ -1,43 +1,43 @@
 {
   "open_interest": {
-    "BTCUSDT": 355156452.0,
-    "ETHUSDT": 520835076.0,
-    "SOLUSDT": 23692620.0,
+    "BTCUSDT": 376488280.0,
+    "ETHUSDT": 536123268.0,
+    "SOLUSDT": 28372460.0,
     "ANTUSDT": 4979450.0,
-    "XAUUSDT": 2899040.0,
-    "BNBUSDT": 1649836.0,
-    "SOXLUSDT": 165469300.0,
-    "ZECUSDT": 608100.0,
-    "CKBUSDT": 20022839.0,
-    "DOGEUSDT": 44901224.0,
+    "XAUUSDT": 3236840.0,
+    "BNBUSDT": 1653248.0,
+    "SOXLUSDT": 167486700.0,
+    "ZECUSDT": 661600.0,
+    "CKBUSDT": 20081968.0,
+    "DOGEUSDT": 44945890.0,
     "SKHYNIXUSDT": 226779.0,
-    "NVDAUSDT": 27140540.0,
+    "NVDAUSDT": 27269360.0,
     "EVAAUSDT": 2414926.0,
-    "SNDKUSDT": 363756950.0,
-    "XAGUSDT": 32767509.0,
-    "TRUMPUSDT": 15568379.0,
-    "POWERUSDT": 736533.0,
-    "HYPEUSDT": 3366584.0,
-    "SOXSUSDT": 230517.0,
-    "XRPUSDT": 1997312.0,
+    "SNDKUSDT": 364147950.0,
+    "XAGUSDT": 32767552.0,
+    "TRUMPUSDT": 15570224.0,
+    "POWERUSDT": 775984.0,
+    "HYPEUSDT": 3446313.0,
+    "SOXSUSDT": 230562.0,
+    "XRPUSDT": 2001807.0,
     "KORUUSDT": 107366902.0,
-    "STRKUSDT": 41946693.0,
-    "BCHUSDT": 1566505.0,
-    "MUUSDT": 206857.0,
-    "AAPLUSDT": 413190.0,
-    "PEPEUSDT": 76737337.0,
-    "MUBARAKUSDT": 333840.0,
+    "STRKUSDT": 44286946.0,
+    "BCHUSDT": 1568930.0,
+    "MUUSDT": 207047.0,
+    "AAPLUSDT": 414190.0,
+    "PEPEUSDT": 76953931.0,
+    "MUBARAKUSDT": 333854.0,
     "QQQUSDT": 259301.0,
-    "QNTUSDT": 61894.0,
+    "QNTUSDT": 62343.0,
     "SKHYUSDT": 1008749.0,
     "MSTRUSDT": 1573763.0,
     "AVAAIUSDT": 3844267.0,
     "SPCXUSDT": 5329270.0,
-    "CLUSDT": 704901.0,
+    "CLUSDT": 706775.0,
     "UNITREEUSDT": 1033350.0,
     "NEARUSDT": 358008.0,
-    "BTWUSDT": 6098.0,
-    "PONSUSDT": 11361.0,
+    "BTWUSDT": 6218.0,
+    "PONSUSDT": 11504.0,
     "FIGHTUSDT": 71527.0,
     "ENAUSDT": 8046953.0,
     "PUMPFUNUSDT": 5585877.0,
@@ -73,12 +73,12 @@
     "SAMSUNGUSDT": 78746.0,
     "XAUTUSDT": 646538.0,
     "BZUSDT": 1008021.0,
-    "TSLAUSDT": 331945.0,
-    "CRWVUSDT": 1687785.0,
-    "PIEVERSEUSDT": 1112.0,
+    "TSLAUSDT": 332607.0,
+    "CRWVUSDT": 1688607.0,
+    "PIEVERSEUSDT": 1554.0,
     "GOOGLUSDT": 542326.0,
-    "ZETAUSDT": 16738649.0,
-    "BLESSUSDT": 3142105.0
+    "ZETAUSDT": 1230164.0,
+    "BLESSUSDT": 3269107.0
   },
   "signals": {
     "MUUSDT:LONG": 1796581797.7113929,
@@ -128,16 +128,52 @@
     "sl": 2
   },
   "schema_version": 3,
-  "last_scan_at": 1796706896.8346279,
-  "updated_at": 1796706936,
+  "last_scan_at": 1796710891.2796395,
+  "updated_at": 1796710931,
   "sl_lock": {
     "KORUUSDT": 1796597367.1522534,
     "MUUSDT": 1796606282.3393195
   },
   "pause_until": 0.0,
   "news_intelligence": {
-    "fetched_at": 1796706900.5244842,
+    "fetched_at": 1796710895.141906,
     "items": [
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "Here’s what happened in crypto today",
+        "summary": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.",
+        "url": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796709600.0
+      },
+      {
+        "source": "Cointelegraph",
+        "category": "news",
+        "trust": 0.72,
+        "title": "Can Bitcoin ETFs meet redemptions during a quantum upgrade?",
+        "summary": "BlackRock’s Bitcoin ETF delivered $2.04 billion in BTC through in-kind redemptions. A future redemption could come due halfway through a move to quantum-resistant addresses.",
+        "url": "https://cointelegraph.com/news/can-bitcoin-etfs-meet-redemptions-during-a-quantum-upgrade?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+        "published_at": 1796709430.0
+      },
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "Fed's December rate hike is priced in. Projections for 2027 are the real test",
+        "summary": "",
+        "url": "https://www.coindesk.com/markets/2026/12/08/fed-s-december-rate-hike-is-priced-in-projections-for-2027-are-the-real-test",
+        "published_at": 1796707783.0
+      },
+      {
+        "source": "CoinDesk",
+        "category": "news",
+        "trust": 0.78,
+        "title": "Bitcoin crash prompted four firms to sell or hand over 1,100 BTC to repay loans",
+        "summary": "",
+        "url": "https://www.coindesk.com/markets/2026/12/08/bitcoin-crash-prompted-four-firms-to-sell-or-hand-over-1-100-btc-to-repay-loans",
+        "published_at": 1796707271.0
+      },
       {
         "source": "Cointelegraph",
         "category": "news",
@@ -436,15 +472,6 @@
         "published_at": 1796654222.0
       },
       {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "Here’s what happened in crypto today",
-        "summary": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.",
-        "url": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796652609.0
-      },
-      {
         "source": "Decrypt",
         "category": "news",
         "trust": 0.7,
@@ -652,15 +679,6 @@
         "published_at": 1796619248.0
       },
       {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "Binance moves 248,600 bitcoin, worth $11 billion, to new wallets after AI warnings",
-        "summary": "",
-        "url": "https://www.coindesk.com/markets/2026/12/07/binance-moves-248-600-bitcoin-worth-usd11-billion-to-new-wallets-after-ai-warnings",
-        "published_at": 1796618372.0
-      },
-      {
         "source": "Cointelegraph",
         "category": "news",
         "trust": 0.72,
@@ -686,15 +704,6 @@
         "summary": "The crypto industry is in the fight of its life as the race to PQAI begins. Some cryptographers and politicians believe AI may be uncovering attacks already known to the NSA.",
         "url": "https://cointelegraph.com/magazine/crypto-fights-back-did-ai-find-a-secret-nsa-backdoor-hodlers-digest?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
         "published_at": 1796599098.0
-      },
-      {
-        "source": "CoinDesk",
-        "category": "news",
-        "trust": 0.78,
-        "title": "Unpacking the way AI threats to cryptography were disclosed: State of Crypto",
-        "summary": "",
-        "url": "https://www.coindesk.com/policy/2026/12/06/unpacking-the-way-ai-threats-to-cryptography-were-disclosed-state-of-crypto",
-        "published_at": 1796585400.0
       },
       {
         "source": "Decrypt",
@@ -821,15 +830,6 @@
         "summary": "The suspect and his co-conspirators allegedly stole crypto from more than 50 Coinbase customers by impersonating support staff, federal prosecutors said.",
         "url": "https://cointelegraph.com/news/bronx-man-charged-with-6m-crypto-theft-in-coinbase-impersonation-fraud?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
         "published_at": 1796466180.0
-      },
-      {
-        "source": "Cointelegraph",
-        "category": "news",
-        "trust": 0.72,
-        "title": "Trump Media transfers $25M to cover margin call on Bitcoin-backed loan: Report",
-        "summary": "The company borrowed $450 million through two loans to help retire its outstanding convertible notes, before the financing faced a reported margin call days later.",
-        "url": "https://cointelegraph.com/news/trump-media-transfers-25m-to-cover-margin-call-on-bitcoin-backed-loan-report?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-        "published_at": 1796456760.0
       }
     ],
     "fear_greed": {
@@ -839,15 +839,15 @@
     },
     "source_errors": [
       "Reddit Bitcoin:HTTPError",
+      "Coinbase Blog:HTTPError",
       "Reddit CryptoCurrency:HTTPError",
       "Solana News:HTTPError",
-      "Reddit Ethereum:HTTPError",
-      "Coinbase Blog:HTTPError"
+      "Reddit Ethereum:HTTPError"
     ],
     "feed_count": 9,
     "headline_count": 77
   },
-  "last_signal_or_heartbeat_at": 1796698828.9273863,
+  "last_signal_or_heartbeat_at": 1796710930.9670181,
   "loss_streak": 2,
   "scan_cursor": 0
 }
