@@ -1,15 +1,12 @@
-name: News bot
+name: News digest
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "0 7 * * *"
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
-  run:
+  digest:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,13 +14,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install requests
-      - run: python news_bot.py
+      - run: python news_bot.py digest
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      - name: Save state
-        run: |
-          git config user.name "news-bot"
-          git config user.email "news-bot@users.noreply.github.com"
-          git add sent.json
-          git diff --cached --quiet || (git commit -m "update state" && git push)
