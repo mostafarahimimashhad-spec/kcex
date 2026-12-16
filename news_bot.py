@@ -64,10 +64,10 @@ def iso(dt):
     return dt.strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
 
-def fetch_events(now):
+def fetch_events(now, back=2, fwd=1):
     params = {
-        "from": iso(now - timedelta(hours=2)),
-        "to": iso(now + timedelta(hours=1)),
+        "from": iso(now - timedelta(hours=back)),
+        "to": iso(now + timedelta(hours=fwd)),
         "countries": COUNTRIES,
     }
     r = requests.get(CAL_URL, params=params, headers=CAL_HEADERS, timeout=25)
@@ -245,5 +245,35 @@ def main():
     print("done, sent:", sent)
 
 
+def digest():
+    now = datetime.now(timezone.utc)
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    try:
+        events = fetch_events(start, back=0, fwd=24)
+    except Exception as ex:
+        send(f"خلاصه صبحگاهی: خطا در دریافت تقویم ({type(ex).__name__})")
+        return
+    day = [e for e in events if important(e) and e.get("date")]
+    day.sort(key=lambda e: e["date"])
+    if not day:
+        send(f"☀️ خلاصه خبرهای امروز ({start:%Y-%m-%d})\nخبر مهمی ثبت نشده است.")
+        return
+    lines = [f"☀️ خلاصه خبرهای مهم امروز ({start:%Y-%m-%d}) — ساعت UTC", ""]
+    for e in day[:15]:
+        t = parse_time(e["date"])
+        mark = "🔥" if e.get("importance", -1) >= 1 else "•"
+        f, p = e.get("forecast"), e.get("previous")
+        lines.append(
+            f"{mark} {t:%H:%M} | {e.get('currency')} | {e.get('title')}\n"
+            f"    پیش‌بینی: {f if f is not None else '-'} | قبلی: {p if p is not None else '-'}"
+        )
+    lines.append("\n🔥 = اهمیت زیاد. هنگام انتشار، سیگنال جداگانه می‌آید.")
+    send("\n".join(lines))
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "digest":
+        digest()
+    else:
+        main()
